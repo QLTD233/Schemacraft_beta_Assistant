@@ -24,7 +24,7 @@ def number(img, box, value):
     crop[:] = 0
     text = str(value)
     for i, c in enumerate(text):
-        if c in "01234":
+        if c in "01234" and (SHOTS / "初始/1.png").is_file():
             path, source = [
                 ("初始/1.png", rest.EGO), ("初始/第4层.png", rest.EGO),
                 ("初始/2.png", rest.EGO), ("初始/第4层.png", rest.PERSONAL),
@@ -76,7 +76,9 @@ def test_fifth_screens(width):
     assert [c.sinner for c in cards if c.status == "blocked"] == ["02", "03", "04", "06", "08", "10"]
 
 
-def test_numbers():
+def test_numbers(monkeypatch):
+    # 合成画面没有标题，单测数字模板时固定布局，无需调用系统 OCR。
+    monkeypatch.setattr(rest, "_layout_shift", lambda _: 0)
     img = np.zeros((1440, 2560, 3), np.uint8)
     assert rest.balance(img, rest.EGO) is None
     for value in [*range(10), 10, 19, 27]:

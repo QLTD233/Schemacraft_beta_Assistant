@@ -18,6 +18,9 @@ def _screen(root: Path, scenario: str, step: str, color: tuple[int, int, int], o
     folder.mkdir(parents=True, exist_ok=True)
     img = np.full((720, 1280, 3), 30, np.uint8)
     cv2.circle(img, (200 + offset, 120), 40, color, -1)
+    # 全屏相关匹配会忽略位置和亮度，第二页标记还需有不同形状。
+    if step == "2":
+        cv2.circle(img, (200 + offset, 120), 22, (30, 30, 30), -1)
     cv2.rectangle(img, (600 + offset, 400), (860 + offset, 470), color, -1)
     png = folder / f"{step}.png"
     cv2.imencode(".png", img)[1].tofile(str(png))
