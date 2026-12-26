@@ -131,6 +131,9 @@ def reconstruct(old: Path, delta: Path, output: Path, size: int) -> None:
 def stage(exe: Path, release: Release) -> Path:
     if exe.name != EXE or digest(exe) != release.base:
         raise ValueError("当前程序已改变或被重命名，请重新检查更新")
+    target = exe.with_name(f".sca-update-{release.full.sha}.exe")
+    if target.is_file() and digest(target) == release.full.sha:
+        return target
     asset = release.delta or release.full
     url = f"https://github.com/{REPO}/releases/download/{release.tag}/{asset.name}"
     with tempfile.TemporaryDirectory(dir=exe.parent, prefix=".sca-") as folder:
@@ -147,7 +150,6 @@ def stage(exe: Path, release: Release) -> Path:
             reconstruct(exe, download, ready, release.full.size)
             if digest(ready) != release.full.sha:
                 raise ValueError("增量合成结果校验失败")
-        target = exe.with_name(f".sca-update-{release.full.sha}.exe")
         os.replace(ready, target)
         return target
 

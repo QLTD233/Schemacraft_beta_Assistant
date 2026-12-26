@@ -65,3 +65,33 @@ def test_no_digest_rejected(tmp_path):
     del data["assets"][0]["digest"]
     with pytest.raises(ValueError, match="校验值"):
         u.select_release(data, old, "0.1.0")
+
+
+def test_update_deferred_until_idle(monkeypatch, tmp_path):
+    from unittest.mock import Mock
+
+    from schemacraft_assistant.tools import app_gui as gui
+
+    app = Mock()
+    app._process = Mock(pid=123)
+    app._stopped = False
+    app._release = Mock(tag="v0.1.2")
+    app._end_update.side_effect = lambda text: gui.AppWindow._end_update(app, text)
+    app._restart_updated.side_effect = lambda: gui.AppWindow._restart_updated(app)
+    monkeypatch.setenv("SCHEMACRAFT_RUN_DIR", str(tmp_path))
+    monkeypatch.setattr(gui, "pause_request", lambda pid: tmp_path / str(pid))
+    monkeypatch.setattr(gui.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(gui.sys, "executable", str(tmp_path / u.EXE))
+    confirm = Mock(return_value=False)
+    monkeypatch.setattr(gui.messagebox, "askyesno", confirm)
+    release = u.Release("v0.1.2", u.Asset(u.EXE, 123, "a"), None, "b")
+    gui.AppWindow._offer_update(app, release)
+    app._update_button.configure.assert_called_with(state="normal", text="更新")
+    assert "v0.1.2" in app._log.call_args.args[0]
+    gui.AppWindow._downloaded(app, tmp_path / "ready.exe")
+    confirm.assert_not_called()
+    app._process.terminate.assert_not_called()
+    gui.AppWindow._script_finished(app, gui.PAUSED)
+    confirm.assert_called_once()
+    app._update_button.configure.assert_called_with(text="重启更新", state="normal")
+    app.destroy.assert_not_called()

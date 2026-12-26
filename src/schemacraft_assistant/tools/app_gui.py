@@ -20,7 +20,7 @@ from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 from typing import Any
 
-from schemacraft_assistant import GAME_BASELINE, GAME_VERSION, __version__
+from schemacraft_assistant import GAME_BASELINE, __version__
 from schemacraft_assistant.app import diagnostics, paths, updater
 from schemacraft_assistant.app.config import (
     RESOLUTIONS,
@@ -59,11 +59,15 @@ class AppWindow(tk.Tk):
     ) -> None:
         super().__init__()
         paths.install_defaults()
-        self.title(f"Schemacraft 助手 v{__version__}    |    适配游戏版本 {GAME_BASELINE}（{GAME_VERSION}）")
+        version = ".".join(map(str, updater.public_version(__version__)))
+        self.title(f"Schemacraft 助手 v{version}    |    适配游戏版本 {GAME_BASELINE}")
         if os.name == "nt":
             self.iconbitmap(default=str(ICON))
         self._notifier = TaskNotifier(self)
         self._updating = False
+        self._release: updater.Release | None = None
+        self._ready: Path | None = None
+        self._deferred = False
         self._stopped = False
         self._result = ""
         self.geometry("1180x820")
@@ -103,6 +107,8 @@ class AppWindow(tk.Tk):
         self._build_ui()
         self._apply_config(self._config)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
+        if getattr(sys, "frozen", False):
+            self.after_idle(self._check_update)
 
     # ---------- UI ----------
     def _build_ui(self) -> None:
@@ -500,77 +506,79 @@ class AppWindow(tk.Tk):
         self._start()
 
     def _check_update(self) -> None:
-        if self._process is not None or self._updating:
-            messagebox.showinfo("检查更新", "请等待脚本停止后再检查。", parent=self)
+        if self._updating:
             return
-        if self._advanced is not None and self._advanced.is_dirty():
-            messagebox.showinfo("检查更新", "请先保存高级设置。", parent=self)
-            return
-        if not self._prompt_save_if_dirty():
+        if self._ready:
+            self._restart_updated()
             return
         self._updating = True
-        self._update_button.configure(state="disabled")
-        self._run_button.configure(state="disabled")
-        self._status.configure(text="正在检查 GitHub Releases…")
-        threading.Thread(target=self._download, daemon=True).start()
+        self._update_button.configure(state="disabled", text="下载中…" if self._release else "检查中…")
+        if self._release:
+            self._log(f"正在下载并校验 {self._release.tag}，不会中断当前任务。")
+        threading.Thread(target=self._download, args=(self._release,), daemon=True).start()
 
-    def _download(self, release: updater.Release | None = None) -> None:
+    def _download(self, release: updater.Release | None) -> None:
         try:
             exe = Path(sys.executable)
             if release is None:
                 self.after(0, self._offer_update, updater.check(exe))
             else:
-                self.after(0, self._restart_updated, updater.stage(exe, release), release)
+                self.after(0, self._downloaded, updater.stage(exe, release))
         except Exception as exc:
             self.after(0, self._end_update, f"更新未完成，{exc}")
 
     def _end_update(self, text: str) -> None:
         self._updating = False
-        self._update_button.configure(state="normal")
-        self._run_button.configure(state="normal")
-        self._status.configure(text="就绪")
-        if journal.pending().exists():
-            self._show_recovery()
+        self._update_button.configure(state="normal", text="更新" if self._release else "检查更新")
         self._log(text)
-        messagebox.showinfo("检查更新", text, parent=self)
 
     def _offer_update(self, release: updater.Release | None) -> None:
         if release is None:
-            self._end_update("没有更新的公开版本。")
+            self._end_update("当前已是最新公开版本。")
             return
         if not getattr(sys, "frozen", False) or Path(sys.executable).name != updater.EXE:
             self._end_update(f"发现 {release.tag}。请从 GitHub Releases 下载，在线安装仅支持原名 EXE。")
             return
-        if journal.pending().exists() or checkpoint().exists():
-            self._end_update(f"发现 {release.tag}，请先完成本局续跑或待核对操作，再安装更新。")
-            return
+        self._release = release
         asset = release.delta or release.full
-        mode = "增量补丁" if release.delta else "完整程序（无匹配补丁）"
-        if not messagebox.askyesno("检查更新", f"发现 {release.tag}，下载{mode}约 {asset.size/1048576:.1f} MiB。"
-                                   "\n将备份当前 EXE，保留个人配置并重启助手。现在更新吗？", parent=self):
-            self._updating = False
-            self._update_button.configure(state="normal")
-            self._run_button.configure(state="normal")
-            self._status.configure(text="已取消更新")
-            return
-        self._status.configure(text="正在下载并校验更新…")
-        threading.Thread(target=self._download, args=(release,), daemon=True).start()
+        mode = "增量补丁" if release.delta else "完整程序"
+        self._end_update(f"发现新版 {release.tag}，{mode}约 {asset.size/1048576:.1f} MiB。"
+                         "点击「更新」下载，任务结束后可重启安装。")
 
-    def _restart_updated(self, path: Path, release: updater.Release) -> None:
-        if (self._process is not None or checkpoint().exists() or journal.pending().exists()
-                or self._is_dirty() or (self._advanced is not None and self._advanced.is_dirty())):
-            self._end_update("运行状态或设置已变化，未安装更新。请保存设置后重新检查。")
+    def _downloaded(self, path: Path) -> None:
+        self._ready = path
+        self._updating = False
+        self._deferred = self._process is not None
+        self._update_button.configure(text="重启更新", state="disabled" if self._deferred else "normal")
+        self._log("更新校验通过。等待当前任务结束后重启。" if self._deferred else "更新校验通过。")
+        if not self._deferred:
+            self._restart_updated()
+
+    def _restart_updated(self) -> None:
+        path, release = self._ready, self._release
+        if self._process is not None or not path or not release:
+            return
+        self._deferred = False
+        self._update_button.configure(text="重启更新", state="normal")
+        note = "续跑记录会保留，重启后请手动恢复。" if checkpoint().exists() or journal.pending().exists() else ""
+        if not messagebox.askyesno("更新已就绪", f"现在重启助手并安装 {release.tag} 吗？{note}"
+                                   "\n选择否可稍后点击「重启更新」。", parent=self):
+            return
+        if not self._prompt_save_if_dirty() or self._process is not None:
             return
         try:
+            if updater.digest(path) != release.full.sha:
+                raise ValueError("待安装文件校验失败")
             updater.launch(path, "--install-update", release.base)
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
+            self._ready = None
             self._end_update(f"安装程序启动失败，{exc}")
             return
         self._notifier.close()
         self.destroy()
 
     def _start(self) -> None:
-        if self._process is not None or self._updating:
+        if self._process is not None:
             return
         try:
             config = self._collect()
@@ -695,6 +703,8 @@ class AppWindow(tk.Tk):
             else:
                 self._notifier.show("本局失败" in self._result, self._result or "本次作战任务已完成。")
         self._stopped = False
+        if self._deferred:
+            self._restart_updated()
 
     def _stop(self) -> None:
         if self._process is None:
