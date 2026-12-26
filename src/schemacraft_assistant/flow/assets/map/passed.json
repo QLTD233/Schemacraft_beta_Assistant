@@ -1,0 +1,44 @@
+{
+  "schema": "schemacraft.template/1",
+  "name": "passed",
+  "box": [
+    1423,
+    380,
+    1530,
+    487
+  ],
+  "size": [
+    107,
+    107
+  ],
+  "masked": true,
+  "mask_source": "polygon",
+  "tolerance": 18,
+  "seeds": [],
+  "files": {
+    "template": "passed.png",
+    "mask": "passed.mask.png"
+  },
+  "created_at": "2026-12-07T19:30:37+0800",
+  "shape": {
+    "kind": "polygon",
+    "points": [
+      [
+        1475,
+        380
+      ],
+      [
+        1423,
+        433
+      ],
+      [
+        1476,
+        486
+      ],
+      [
+        1529,
+        432
+      ]
+    ]
+  }
+}

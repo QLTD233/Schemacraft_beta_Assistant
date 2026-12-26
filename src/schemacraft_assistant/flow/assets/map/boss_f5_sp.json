@@ -1,0 +1,23 @@
+{
+  "schema": "schemacraft.template/1",
+  "name": "boss_f5_sp",
+  "box": [
+    2040,
+    403,
+    2095,
+    458
+  ],
+  "size": [
+    55,
+    55
+  ],
+  "masked": false,
+  "mask_source": "none",
+  "tolerance": 18,
+  "seeds": [],
+  "files": {
+    "template": "boss_f5_sp.png",
+    "mask": null
+  },
+  "created_at": "2026-12-22T19:44:24+0800"
+}

@@ -1,0 +1,108 @@
+{
+  "sinner": "ドンキホーテ",
+  "sinner_zh": "堂吉诃德",
+  "sinner_index": "03",
+  "count": 11,
+  "items": [
+    {
+      "id": "20301",
+      "name_zh": "桑丘之血",
+      "name_jp": "ラ・サングレ・デ・サンチョ",
+      "rarity": "zayin",
+      "sinner": "03",
+      "name_en": "La Sangre de Sancho",
+      "name_kr": "라 샹그레 데 산쵸"
+    },
+    {
+      "id": "20302",
+      "name_zh": "液囊",
+      "name_jp": "水袋",
+      "rarity": "he",
+      "sinner": "03",
+      "name_en": "Fluid Sac",
+      "name_kr": "물주머니"
+    },
+    {
+      "id": "20303",
+      "name_zh": "电线杆",
+      "name_jp": "電信柱",
+      "rarity": "he",
+      "sinner": "03",
+      "name_en": "Telepole",
+      "name_kr": "전봇대"
+    },
+    {
+      "id": "20304",
+      "name_zh": "一生炖菜",
+      "name_jp": "一生シチュー",
+      "rarity": "teth",
+      "sinner": "03",
+      "name_en": "Lifetime Stew",
+      "name_kr": "평생 스튜"
+    },
+    {
+      "id": "20305",
+      "name_zh": "祈愿石",
+      "name_jp": "願いの石",
+      "rarity": "teth",
+      "sinner": "03",
+      "name_en": "Wishing Cairn",
+      "name_kr": "소망석"
+    },
+    {
+      "id": "20306",
+      "name_zh": "电子哀鸣",
+      "name_jp": "電気哀鳴",
+      "rarity": "teth",
+      "sinner": "03",
+      "name_en": "Electric Screaming",
+      "name_kr": "전기울음"
+    },
+    {
+      "id": "20307",
+      "name_zh": "渴望-蜜卡拉",
+      "name_jp": "渇望-ミルカラ",
+      "rarity": "waw",
+      "sinner": "03",
+      "name_en": "Yearning-Mircalla",
+      "name_kr": "갈망-미르칼라"
+    },
+    {
+      "id": "20308",
+      "name_zh": "朱符",
+      "name_jp": "紅籍",
+      "rarity": "he",
+      "sinner": "03",
+      "name_en": "Red Sheet",
+      "name_kr": "홍적"
+    },
+    {
+      "id": "20309",
+      "name_zh": "以爱与憎之名",
+      "name_jp": "愛と憎悪の名の下に",
+      "rarity": "waw",
+      "sinner": "03",
+      "name_en": "In the Name of Love and Hate",
+      "name_kr": "사랑과 증오의 이름으로"
+    },
+    {
+      "id": "20310",
+      "name_zh": "我出剪刀，你呢？",
+      "name_jp": "私はチョキを出すね、そっちは？",
+      "rarity": "zayin",
+      "sinner": "03",
+      "name_en": "I'll Go fer Scissors. How 'Bout You?",
+      "name_kr": "난 가위를 낼게, 너는?"
+    },
+    {
+      "id": "20311",
+      "name_zh": "特辑：圣诞劳动",
+      "name_jp": "特別編成：クリスマスの労働",
+      "rarity": "he",
+      "sinner": "03",
+      "name_en": "TV Special: Christmas Shift",
+      "name_kr": "특별 편성 : 크리스마스의 노동",
+      "preview": true
+    }
+  ]
+}

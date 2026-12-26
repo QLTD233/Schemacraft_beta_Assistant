@@ -1,0 +1,521 @@
+{
+  "schema": 1,
+  "name": "seed42",
+  "seed": 42,
+  "planes": [
+    {
+      "index": 1,
+      "start": 0,
+      "boss": 4,
+      "rest": 3,
+      "seed": 478163327,
+      "graph": {
+        "nodes": [
+          {
+            "id": 0,
+            "col": 2,
+            "row": 4,
+            "type": "start"
+          },
+          {
+            "id": 1,
+            "col": 2,
+            "row": 3,
+            "type": "event"
+          },
+          {
+            "id": 2,
+            "col": 3,
+            "row": 3,
+            "type": "elite"
+          },
+          {
+            "id": 3,
+            "col": 4,
+            "row": 3,
+            "type": "rest"
+          },
+          {
+            "id": 4,
+            "col": 4,
+            "row": 2,
+            "type": "boss"
+          },
+          {
+            "id": 5,
+            "col": 1,
+            "row": 3,
+            "type": "event"
+          },
+          {
+            "id": 6,
+            "col": 1,
+            "row": 4,
+            "type": "event"
+          },
+          {
+            "id": 7,
+            "col": 3,
+            "row": 4,
+            "type": "battle"
+          },
+          {
+            "id": 8,
+            "col": 4,
+            "row": 4,
+            "type": "event"
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            6
+          ]
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "start": 0,
+      "boss": 4,
+      "rest": 3,
+      "seed": 107420369,
+      "graph": {
+        "nodes": [
+          {
+            "id": 0,
+            "col": 2,
+            "row": 4,
+            "type": "start"
+          },
+          {
+            "id": 1,
+            "col": 2,
+            "row": 3,
+            "type": "battle"
+          },
+          {
+            "id": 2,
+            "col": 2,
+            "row": 2,
+            "type": "event"
+          },
+          {
+            "id": 3,
+            "col": 1,
+            "row": 2,
+            "type": "rest"
+          },
+          {
+            "id": 4,
+            "col": 0,
+            "row": 2,
+            "type": "boss"
+          },
+          {
+            "id": 5,
+            "col": 3,
+            "row": 3,
+            "type": "elite"
+          },
+          {
+            "id": 6,
+            "col": 3,
+            "row": 4,
+            "type": "event"
+          },
+          {
+            "id": 7,
+            "col": 3,
+            "row": 2,
+            "type": "battle"
+          },
+          {
+            "id": 8,
+            "col": 3,
+            "row": 1,
+            "type": "battle"
+          },
+          {
+            "id": 9,
+            "col": 1,
+            "row": 1,
+            "type": "battle"
+          },
+          {
+            "id": 10,
+            "col": 0,
+            "row": 1,
+            "type": "battle"
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            9
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            9,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "start": 0,
+      "boss": 5,
+      "rest": 4,
+      "seed": 1181241943,
+      "graph": {
+        "nodes": [
+          {
+            "id": 0,
+            "col": 2,
+            "row": 4,
+            "type": "start"
+          },
+          {
+            "id": 1,
+            "col": 2,
+            "row": 3,
+            "type": "battle"
+          },
+          {
+            "id": 2,
+            "col": 2,
+            "row": 2,
+            "type": "event"
+          },
+          {
+            "id": 3,
+            "col": 3,
+            "row": 2,
+            "type": "battle"
+          },
+          {
+            "id": 4,
+            "col": 3,
+            "row": 1,
+            "type": "rest"
+          },
+          {
+            "id": 5,
+            "col": 3,
+            "row": 0,
+            "type": "boss"
+          },
+          {
+            "id": 6,
+            "col": 3,
+            "row": 4,
+            "type": "event"
+          },
+          {
+            "id": 7,
+            "col": 3,
+            "row": 3,
+            "type": "battle"
+          },
+          {
+            "id": 8,
+            "col": 1,
+            "row": 3,
+            "type": "battle"
+          },
+          {
+            "id": 9,
+            "col": 2,
+            "row": 1,
+            "type": "special"
+          },
+          {
+            "id": 10,
+            "col": 2,
+            "row": 0,
+            "type": "battle"
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            8
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            9
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            9,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "index": 4,
+      "start": 0,
+      "boss": 3,
+      "rest": 2,
+      "seed": 1051802512,
+      "graph": {
+        "nodes": [
+          {
+            "id": 0,
+            "col": 2,
+            "row": 4,
+            "type": "start"
+          },
+          {
+            "id": 1,
+            "col": 1,
+            "row": 4,
+            "type": "battle"
+          },
+          {
+            "id": 2,
+            "col": 1,
+            "row": 3,
+            "type": "rest"
+          },
+          {
+            "id": 3,
+            "col": 1,
+            "row": 2,
+            "type": "boss"
+          },
+          {
+            "id": 4,
+            "col": 3,
+            "row": 4,
+            "type": "elite"
+          },
+          {
+            "id": 5,
+            "col": 3,
+            "row": 3,
+            "type": "event"
+          },
+          {
+            "id": 6,
+            "col": 2,
+            "row": 3,
+            "type": "event"
+          },
+          {
+            "id": 7,
+            "col": 2,
+            "row": 2,
+            "type": "special"
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            6,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "index": 5,
+      "start": 0,
+      "boss": 3,
+      "rest": 2,
+      "seed": 958682846,
+      "graph": {
+        "nodes": [
+          {
+            "id": 0,
+            "col": 2,
+            "row": 4,
+            "type": "start"
+          },
+          {
+            "id": 1,
+            "col": 2,
+            "row": 3,
+            "type": "battle"
+          },
+          {
+            "id": 2,
+            "col": 2,
+            "row": 2,
+            "type": "rest"
+          },
+          {
+            "id": 3,
+            "col": 2,
+            "row": 1,
+            "type": "boss"
+          },
+          {
+            "id": 4,
+            "col": 1,
+            "row": 3,
+            "type": "battle"
+          },
+          {
+            "id": 5,
+            "col": 1,
+            "row": 2,
+            "type": "event"
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      }
+    }
+  ],
+  "rules": {
+    "min_roll": 1,
+    "max_roll": 3,
+    "throws_per_plane": 5,
+    "boss_gate_rest": true,
+    "allow_revisit": true
+  },
+  "generator": {
+    "cols": 5,
+    "rows": 5
+  }
+}

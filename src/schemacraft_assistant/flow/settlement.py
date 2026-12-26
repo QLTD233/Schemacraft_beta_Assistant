@@ -1,0 +1,108 @@
+"""图式结算。构筑结果与自动退出流程是否完成分别记录。"""
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+import cv2
+
+from ..waiting import polls
+from . import clearance, entry
+from . import rewardpick as rp
+
+TITLE = (51, 58, 359, 80)
+STATUS = (51, 142, 178, 56)  # 仅取四字状态，避开右侧的失败关卡说明
+RESULT_OK = (2063, 1286, 356, 61)
+XP_TITLE = (1137, 529, 288, 71)
+XP_OK = (1180, 995, 218, 56)
+RESULTS = {"放弃构筑": False, "构筑失败": False, "构筑成功": True}
+Box = tuple[int, int, int, int]
+
+
+@dataclass(frozen=True)
+class Reading:
+    page: str = "unknown"
+    status: str = ""
+    success: bool | None = None
+    point: tuple[int, int] | None = None
+
+
+def read(frame: Any) -> Reading:
+    if frame is None or not frame.size:
+        return Reading()
+    scale = frame.shape[1] / 2560
+
+    def crop(box: Box) -> Any:
+        return rp._crop(frame, rp._scale_rect(box, scale))
+
+    def confirm(box: Box) -> tuple[int, int] | None:
+        if "确认" not in clearance.read_button(crop(box), "确认"):
+            return None
+        x, y, w, h = rp._scale_rect(box, scale)
+        return x + w // 2, y + h // 2
+
+    # 经验弹窗后方仍能看到上一页的标题与按钮。
+    if "通行证等级提升" in rp._compact(rp._ocr_any(crop(XP_TITLE))):
+        return Reading("experience", point=confirm(XP_OK))
+    if "最终战斗结果" not in rp._compact(rp._ocr_any(crop(TITLE))):
+        return Reading()
+    point = confirm(RESULT_OK)
+    if not point:
+        return Reading()
+    area = crop(STATUS)
+    if not area.size:
+        return Reading("result")
+    # 蓝色字在灰度图上容易丢笔画。只接受完整的状态词。
+    blue = cv2.cvtColor(area[:, :, 0], cv2.COLOR_GRAY2BGR)
+    for region in (blue, area):
+        text = rp._ocr_any(cv2.resize(region, (356, 112)))
+        status = "".join(ch for ch in text if ch.isalnum())
+        if status in RESULTS:
+            return Reading("result", status, RESULTS[status], point)
+    return Reading("result")
+
+
+def describe(state: Reading) -> str:
+    if state.success is not None:
+        return f"最终战斗结果 {state.status}，本局{'成功' if state.success else '失败'}"
+    if state.page == "experience":
+        return "通行证等级提升，未从弹窗推断构筑结果"
+    return "未核对结算状态或确认按钮，停止"
+
+
+def at_home(frame: Any) -> bool:
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    reading = entry.read_entry_button(rgb)
+    return reading.text == "进入" and not reading.restart
+
+
+def run(
+    state: Reading, grab: Callable[[], Any], click: Callable[[int, int], None], log: Callable[[str], None],
+) -> bool:
+    """每个按钮只点一次。等待加载时不重复提交，也不自动开始下一局。"""
+    if state.point is None:
+        return False
+    if state.page == "result":
+        click(*state.point)
+        for _ in polls(0.5):
+            frame = grab()
+            state = read(frame)
+            if state.page == "experience" and state.point:
+                break
+            if state.page == "unknown" and at_home(frame):
+                log("已直接返回图式构筑首页")
+                return True
+        else:
+            log("未确认进入经验结算页或首页，停止")
+            return False
+    if state.page != "experience" or state.point is None:
+        return False
+    log("确认通行证等级提升")
+    click(*state.point)
+    for _ in polls(0.5):
+        if at_home(grab()):
+            log("已返回图式构筑首页")
+            return True
+    log("未确认返回首页，停止")
+    return False

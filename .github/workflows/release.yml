@@ -1,0 +1,73 @@
+name: Windows release
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install build dependencies
+        run: python -m pip install ".[windows]" pytest
+      - name: Check release tests
+        run: python -m pytest tests/test_user_runtime.py tests/test_public_release.py tests/test_updater.py tests/test_temptation.py
+      - name: Build Windows executable
+        run: python tools/build_exe.py
+      - name: Verify executable and prepare downloads
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = (Resolve-Path 'dist/用户端/SchemacraftAssistant.exe').Path
+          python -c "import subprocess,sys; r=subprocess.run([sys.argv[1],'-m','schemacraft_assistant.cli','--version'],capture_output=True,check=True,timeout=120);print(r.stdout);assert (sys.argv[2][1:]+'.0').encode() in r.stdout" $exe $env:GITHUB_REF_NAME
+          if ($LASTEXITCODE) { throw 'Version check failed' }
+          $previous = gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty'
+          if ($LASTEXITCODE) { throw 'Could not list releases' }
+          if ($previous) {
+            gh release download $previous --pattern 'SchemacraftAssistant.exe' --dir previous
+            if ($LASTEXITCODE) { throw 'Could not fetch previous release' }
+            python tools/prepare_release.py $env:GITHUB_REF_NAME --previous previous/SchemacraftAssistant.exe
+          } else {
+            python tools/prepare_release.py $env:GITHUB_REF_NAME
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 5
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: release
+      - name: Publish stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Schemacraft 助手 $GITHUB_REF_NAME" \
+            --notes "公开测试版。首次使用请下载 SchemacraftAssistant.exe，放入可写目录后运行。SHA256SUMS.txt 用于校验，若有 .scd 文件则供助手自动更新使用。详见 README 和 CHANGELOG。请先备份自定义配置和存档。" \
+            ./*

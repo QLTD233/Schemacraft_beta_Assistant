@@ -1,0 +1,264 @@
+{
+  "sinner": "ホンル",
+  "sinner_zh": "鸿璐",
+  "sinner_index": "06",
+  "count": 17,
+  "items": [
+    {
+      "id": "10601",
+      "name_zh": "LCB 罪人",
+      "name_jp": "LCB 囚人",
+      "rarity": 1,
+      "cost": 0,
+      "sins": [
+        "傲慢",
+        "怠惰",
+        "色欲"
+      ],
+      "sinner": "06",
+      "name_en": "LCB Sinner",
+      "name_kr": "LCB 수감자"
+    },
+    {
+      "id": "10602",
+      "name_zh": "黑云会 若众",
+      "name_jp": "黒雲会 若衆",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "色欲",
+        "傲慢",
+        "怠惰"
+      ],
+      "sinner": "06",
+      "name_en": "Kurokumo Clan Wakashu",
+      "name_kr": "흑운회 와카슈"
+    },
+    {
+      "id": "10603",
+      "name_zh": "豆豆帮 帮主",
+      "name_jp": "ぽんぽん派 ボス",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "嫉妒",
+        "色欲",
+        "暴食"
+      ],
+      "sinner": "06",
+      "name_en": "Tingtang Gang Gangleader",
+      "name_kr": "콩콩이파 두목"
+    },
+    {
+      "id": "10604",
+      "name_zh": "六协会 南部5科",
+      "name_jp": "南部リウ協会 5課",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "忧郁",
+        "色欲",
+        "愤怒"
+      ],
+      "sinner": "06",
+      "name_en": "Liu Assoc. South Section 5",
+      "name_kr": "남부 리우 협회 5과"
+    },
+    {
+      "id": "10605",
+      "name_zh": "K公司 3级 摘除人员",
+      "name_jp": "K社 3級 摘出職職員",
+      "rarity": 3,
+      "sins": [
+        "傲慢",
+        "暴食",
+        "怠惰"
+      ],
+      "sinner": "06",
+      "cost": 3,
+      "name_en": "K Corp. Class 3 Excision Staff",
+      "name_kr": "K사 3등급 적출직 직원"
+    },
+    {
+      "id": "10606",
+      "name_zh": "W公司 2级 清扫人员",
+      "name_jp": "W社 2級 整理要員",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "傲慢",
+        "愤怒",
+        "暴食"
+      ],
+      "sinner": "06",
+      "name_en": "W Corp. L2 Cleanup Agent",
+      "name_kr": "W사 2등급 정리 요원"
+    },
+    {
+      "id": "10607",
+      "name_zh": "吊钩事务所 收尾人",
+      "name_jp": "鈎事務所 フィクサー",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "愤怒",
+        "色欲",
+        "傲慢"
+      ],
+      "sinner": "06",
+      "name_en": "Hook Office Fixer",
+      "name_kr": "갈고리 사무소 해결사"
+    },
+    {
+      "id": "10608",
+      "name_zh": "Dieci协会 南部4科",
+      "name_jp": "南部ディエーチ協会 4課",
+      "rarity": 3,
+      "cost": 2,
+      "sins": [
+        "愤怒",
+        "忧郁",
+        "怠惰"
+      ],
+      "sinner": "06",
+      "name_en": "Dieci Assoc. South Section 4",
+      "name_kr": "남부 디에치 협회 4과"
+    },
+    {
+      "id": "10609",
+      "name_zh": "20区 圣愚",
+      "name_jp": "20区 ユロージヴィ",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "忧郁",
+        "怠惰",
+        "暴食"
+      ],
+      "sinner": "06",
+      "name_en": "District 20 Yurodivy",
+      "name_kr": "20구 유로지비"
+    },
+    {
+      "id": "10610",
+      "name_zh": "猎牙事务所 收尾人",
+      "name_jp": "牙狩事務所 フィクサー",
+      "rarity": 2,
+      "cost": 3,
+      "sins": [
+        "暴食",
+        "傲慢",
+        "愤怒"
+      ],
+      "sinner": "06",
+      "name_en": "Fanghunt Office Fixer",
+      "name_kr": "송곳니 사냥 사무소 해결사"
+    },
+    {
+      "id": "10611",
+      "name_zh": "句点事务所 代表",
+      "name_jp": "終止符事務所 代表",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "怠惰",
+        "忧郁",
+        "傲慢"
+      ],
+      "sinner": "06",
+      "name_en": "Full-Stop Office Rep",
+      "name_kr": "마침표 사무소 대표"
+    },
+    {
+      "id": "10612",
+      "name_zh": "R公司 第四集团军 驯鹿队",
+      "name_jp": "R社第4群 トナカイチーム",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "暴食",
+        "嫉妒",
+        "愤怒"
+      ],
+      "sinner": "06",
+      "name_en": "R Corp. 4th Pack Reindeer",
+      "name_kr": "R사 제 4무리 순록팀"
+    },
+    {
+      "id": "10613",
+      "name_zh": "鸿园的君主",
+      "name_jp": "鴻園の君主",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "忧郁",
+        "暴食",
+        "傲慢"
+      ],
+      "sinner": "06",
+      "name_en": "The Lord of Hongyuan",
+      "name_kr": "홍원 군주"
+    },
+    {
+      "id": "10614",
+      "name_zh": "蜘蛛巢 环指 父辈",
+      "name_jp": "蜘蛛の巣 薬指の親方",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "傲慢",
+        "嫉妒",
+        "色欲"
+      ],
+      "sinner": "06",
+      "name_en": "The House of Spiders: The Ring Nursefather",
+      "name_kr": "거미집 약지 아비"
+    },
+    {
+      "id": "10615",
+      "name_zh": "S公司 推奴人",
+      "name_jp": "S社 チュノックン",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "暴食",
+        "色欲",
+        "傲慢"
+      ],
+      "sinner": "06",
+      "name_en": "S Corp. Ch'unokkun",
+      "name_kr": "S사 추노꾼"
+    },
+    {
+      "id": "10616",
+      "name_zh": "Cinq协会 东部3科",
+      "name_jp": "東部センク協会 3課",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "None",
+        "None",
+        "None"
+      ],
+      "sinner": "06",
+      "name_en": "Cinq Assoc. East Section 3",
+      "name_kr": "동부 섕크 협회 3과"
+    },
+    {
+      "id": "10617",
+      "name_zh": "高级定制:: 黑派 3F 广播室",
+      "name_jp": "オートクチュール:: ル・ノワール 3F 放送室",
+      "rarity": 3,
+      "cost": 6,
+      "sins": [
+        "忧郁",
+        "嫉妒",
+        "怠惰"
+      ],
+      "sinner": "06",
+      "date": "2026-10-29",
+      "name_en": "Haute Couture:: Le Noir 3F Public Address Room",
+      "name_kr": "오트쿠튀르:: 르누아르 3F 방송실"
+    }
+  ]
+}

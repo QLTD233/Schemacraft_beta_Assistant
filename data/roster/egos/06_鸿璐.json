@@ -1,0 +1,107 @@
+{
+  "sinner": "ホンル",
+  "sinner_zh": "鸿璐",
+  "sinner_index": "06",
+  "count": 11,
+  "items": [
+    {
+      "id": "20601",
+      "name_zh": "太虚幻境",
+      "name_jp": "虚幻境",
+      "rarity": "zayin",
+      "sinner": "06",
+      "name_en": "Land of Illusion",
+      "name_kr": "허환경"
+    },
+    {
+      "id": "20602",
+      "name_zh": "粉红欲望",
+      "name_jp": "桃色の欲望",
+      "rarity": "teth",
+      "sinner": "06",
+      "name_en": "Roseate Desire",
+      "name_kr": "분홍욕망"
+    },
+    {
+      "id": "20603",
+      "name_zh": "次元撕裂者",
+      "name_jp": "次元裂き",
+      "rarity": "he",
+      "sinner": "06",
+      "name_en": "Dimension Shredder",
+      "name_kr": "차원찢개"
+    },
+    {
+      "id": "20604",
+      "name_zh": "美味苏打",
+      "name_jp": "ソーダ",
+      "rarity": "teth",
+      "sinner": "06",
+      "name_en": "Soda",
+      "name_kr": "소다"
+    },
+    {
+      "id": "20605",
+      "name_zh": "沸腾腐蚀",
+      "name_jp": "沸き立つ腐食",
+      "rarity": "he",
+      "sinner": "06",
+      "name_en": "Effervescent Corrosion",
+      "name_kr": "들끓는 부식"
+    },
+    {
+      "id": "20606",
+      "name_zh": "低泣",
+      "name_jp": "低いなきごえ",
+      "rarity": "teth",
+      "sinner": "06",
+      "name_en": "Cavernous Wailing",
+      "name_kr": "낮은울음"
+    },
+    {
+      "id": "20607",
+      "name_zh": "套索",
+      "name_jp": "投げ縄",
+      "rarity": "teth",
+      "sinner": "06",
+      "name_en": "Lasso",
+      "name_kr": "올가미"
+    },
+    {
+      "id": "20608",
+      "name_zh": "污血泣泪",
+      "name_jp": "汚血泣涙",
+      "rarity": "waw",
+      "sinner": "06",
+      "name_en": "Tears of the Tarnished Blood [汚血泣淚]",
+      "name_kr": "오혈읍루 [汚血泣淚]"
+    },
+    {
+      "id": "20609",
+      "name_zh": "宁作吾",
+      "name_jp": "寧ろ吾をなさん",
+      "rarity": "he",
+      "sinner": "06",
+      "name_en": "To Remain Oneself [宁作吾]",
+      "name_kr": "영작오 [宁作吾]"
+    },
+    {
+      "id": "20610",
+      "name_zh": "拒绝宣告",
+      "name_jp": "拒絶宣布",
+      "rarity": "zayin",
+      "sinner": "06",
+      "name_en": "Repudiation",
+      "name_kr": "거절선포"
+    },
+    {
+      "id": "20611",
+      "name_zh": "泪锋之剑",
+      "name_jp": "涙で研ぎ澄まされた剣",
+      "rarity": "he",
+      "sinner": "06",
+      "name_en": "The Sword Sharpened with Tears",
+      "name_kr": "눈물로 벼려낸 검"
+    }
+  ]
+}

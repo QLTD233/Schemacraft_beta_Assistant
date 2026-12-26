@@ -1,0 +1,107 @@
+{
+  "sinner": "イシュメール",
+  "sinner_zh": "以实玛利",
+  "sinner_index": "08",
+  "count": 11,
+  "items": [
+    {
+      "id": "20801",
+      "name_zh": "捕鲸叉",
+      "name_jp": "銛穿ち",
+      "rarity": "zayin",
+      "sinner": "08",
+      "name_en": "Snagharpoon",
+      "name_kr": "작살박이"
+    },
+    {
+      "id": "20802",
+      "name_zh": "粉红欲望",
+      "name_jp": "桃色の欲望",
+      "rarity": "teth",
+      "sinner": "08",
+      "name_en": "Roseate Desire",
+      "name_kr": "분홍욕망"
+    },
+    {
+      "id": "20803",
+      "name_zh": "红艳煞",
+      "name_jp": "紅炎殺",
+      "rarity": "he",
+      "sinner": "08",
+      "name_en": "Ardor Blossom Star",
+      "name_kr": "홍염살"
+    },
+    {
+      "id": "20804",
+      "name_zh": "斗牛披风",
+      "name_jp": "カポーテ",
+      "rarity": "teth",
+      "sinner": "08",
+      "name_en": "Capote",
+      "name_kr": "카포테"
+    },
+    {
+      "id": "20805",
+      "name_zh": "盲目",
+      "name_jp": "盲目",
+      "rarity": "waw",
+      "sinner": "08",
+      "name_en": "Blind Obsession",
+      "name_kr": "맹목"
+    },
+    {
+      "id": "20806",
+      "name_zh": "翅振",
+      "name_jp": "羽ばたき",
+      "rarity": "he",
+      "sinner": "08",
+      "name_en": "Wingbeat",
+      "name_kr": "날갯짓"
+    },
+    {
+      "id": "20807",
+      "name_zh": "往昔",
+      "name_jp": "過ぎし日",
+      "rarity": "teth",
+      "sinner": "08",
+      "name_en": "Bygone Days",
+      "name_kr": "지난 날"
+    },
+    {
+      "id": "20808",
+      "name_zh": "圣诞梦魇",
+      "name_jp": "クリスマスの悪夢",
+      "rarity": "he",
+      "sinner": "08",
+      "name_en": "Christmas Nightmare",
+      "name_kr": "크리스마스 악몽"
+    },
+    {
+      "id": "20809",
+      "name_zh": "蝍蛆杀",
+      "name_jp": "蝍蛆殺",
+      "rarity": "zayin",
+      "sinner": "08",
+      "name_en": "Hundred-Footed Death Maggot [蝍蛆殺]",
+      "name_kr": "즉저살 [蝍蛆殺]"
+    },
+    {
+      "id": "20810",
+      "name_zh": "涌潮悲歌",
+      "name_jp": "海嘯の悲歌",
+      "rarity": "he",
+      "sinner": "08",
+      "name_en": "Tidal Elegy",
+      "name_kr": "파도의 만가"
+    },
+    {
+      "id": "20811",
+      "name_zh": "污血泣泪",
+      "name_jp": "汚血泣涙",
+      "rarity": "waw",
+      "sinner": "08",
+      "name_en": "Tears of the Tarnished Blood [汚血泣淚]",
+      "name_kr": "오혈읍루 [汚血泣淚]"
+    }
+  ]
+}

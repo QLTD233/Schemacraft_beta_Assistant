@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Local scratch output (the committed figures live in artifacts/)
+*.log
+
+# Agent scratch space (screenshots, working notes) — not part of the project
+.agent_work/
+.agent-work/
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# PyInstaller
+*.spec
+!SchemacraftAssistant.spec
+
+# built exe
+/SchemacraftAssistant.exe
+
+/userdata/
+/failures/
+/data/strategy/weights/

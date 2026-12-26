@@ -1,0 +1,10 @@
+{
+  "schema": "schemacraft.layout/1",
+  "name": "persona_card",
+  "label": "人格卡（装备/奖励通用）",
+  "source_image": ".agent_work\\tools\\shots\\卡包选择\\战斗奖励_卡包选择\\shot_latest1\\shot_latest1.png.roi.json",
+  "width": 2560,
+  "height": 1440,
+  "created": "2026-12-11 23:19:27",
+  "note": "persona"
+}

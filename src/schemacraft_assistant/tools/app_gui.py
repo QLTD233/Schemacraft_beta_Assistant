@@ -1,0 +1,738 @@
+"""主界面：设置栏（初始人格/优先人格/寻路模式/额外选项）+ 日志栏。
+
+启动方式：
+    schemacraft app
+    python -m schemacraft_assistant.tools.app_gui
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+import threading
+import time
+import tkinter as tk
+from functools import partial
+from pathlib import Path
+from tkinter import messagebox, ttk
+from tkinter.scrolledtext import ScrolledText
+from typing import Any
+
+from schemacraft_assistant import GAME_BASELINE, GAME_VERSION, __version__
+from schemacraft_assistant.app import diagnostics, paths, updater
+from schemacraft_assistant.app.config import (
+    RESOLUTIONS,
+    RUN_MODES,
+    AppConfig,
+    ConfigError,
+    TeamSlot,
+    load_config,
+    save_config,
+)
+from schemacraft_assistant.app.notifications import ICON, TaskNotifier
+from schemacraft_assistant.app.options import (
+    SCENARIO_ROOT,
+    IdentityChoice,
+    build_flow_command,
+    load_choices,
+    recommended_plan_text,
+)
+from schemacraft_assistant.flow.session import PAUSED, READY, checkpoint, pause_request
+from schemacraft_assistant.run import journal
+
+ROOT = paths.root()
+DEFAULT_CONFIG = ROOT / "userdata" / "app_config.json"
+DEFAULT_WINDOW = "LimbusCompany"
+DEFAULT_CLASS = "UnityWndClass"
+
+
+class AppWindow(tk.Tk):
+    def __init__(
+        self,
+        *,
+        config_path: Path,
+        scenario_root: Path,
+        window_title: str,
+        class_name: str,
+    ) -> None:
+        super().__init__()
+        paths.install_defaults()
+        self.title(f"Schemacraft 助手 v{__version__}    |    适配游戏版本 {GAME_BASELINE}（{GAME_VERSION}）")
+        if os.name == "nt":
+            self.iconbitmap(default=str(ICON))
+        self._notifier = TaskNotifier(self)
+        self._updating = False
+        self._stopped = False
+        self._result = ""
+        self.geometry("1180x820")
+        self.minsize(960, 580)
+        self._config_path = config_path
+        self._scenario_root = scenario_root
+        self._window_title = window_title
+        self._class_name = class_name
+        self._choices = load_choices()
+        self._sinner_names = {c.sinner: c.sinner_zh for c in self._choices}
+        seen: dict[str, str] = {}
+        for choice in self._choices:
+            seen.setdefault(choice.sinner, choice.sinner_zh)
+        self._sinners: list[tuple[str, str]] = sorted(seen.items())
+        self._process: subprocess.Popen[str] | None = None
+        self._config = load_config(config_path)
+        self._sinner_entries: list[tk.StringVar] = [tk.StringVar() for _ in range(4)]
+        self._sinner_combos: list[ttk.Combobox] = []
+        self._all_sinners: list[str] = [code for code, _zh in self._sinners]
+        self._sinner_label_map: dict[str, str] = {
+            self._sinner_text(code): code for code in self._all_sinners
+        }
+        self._identity_label_map: dict[str, IdentityChoice] = {}
+        self._slots: list[TeamSlot | None] = [None, None, None, None]
+        self._run_text = tk.StringVar(value="继续" if checkpoint().exists() else "启动")
+        self._saved_config = self._config
+        self._priority_slot: TeamSlot | None = None
+        self._priority_sinner = tk.StringVar()
+        self._priority_identity = tk.StringVar()
+        self._route = tk.StringVar(value=self._config.route_mode)
+        self._guard_ryoshu = tk.BooleanVar(value=self._config.guard_ryoshu)
+        self._boss4 = tk.BooleanVar(value=self._config.manual_boss_4)
+        self._boss5 = tk.BooleanVar(value=self._config.manual_boss_5)
+        self._mode = tk.StringVar()
+        self._resolution = tk.StringVar()
+        self._language = tk.StringVar(value="中文")
+        self._build_ui()
+        self._apply_config(self._config)
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
+
+    # ---------- UI ----------
+    def _build_ui(self) -> None:
+        paned = ttk.PanedWindow(self, orient="horizontal")
+        self._paned = paned
+        paned.pack(fill="both", expand=True, padx=8, pady=8)
+        self._advanced: Any = None
+
+        column = ttk.Frame(paned)
+        actions = ttk.Frame(column, padding=4)
+        actions.pack(side="bottom", fill="x")
+        canvas = tk.Canvas(column, width=490, highlightthickness=0)
+        scroll = ttk.Scrollbar(column, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        left = ttk.Frame(canvas, padding=4)
+        content = canvas.create_window(0, 0, window=left, anchor="nw")
+        left.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(content, width=e.width))
+
+        def wheel(event: Any) -> None:
+            if str(event.widget).startswith(str(canvas)) and left.winfo_height() > canvas.winfo_height():
+                canvas.yview_scroll(-int(event.delta / 120), "units")
+
+        self.bind("<MouseWheel>", wheel, add="+")
+        right = ttk.Frame(paned, padding=4)
+        paned.add(column, weight=0)
+        paned.add(right, weight=1)
+
+        sinners = ttk.LabelFrame(left, text="初始罪人（按顺序，4 个）", padding=8)
+        sinners.pack(fill="x", pady=(0, 8))
+        for index in range(4):
+            row = ttk.Frame(sinners)
+            row.pack(fill="x", pady=2)
+            ttk.Label(row, text=f"#{index + 1}", width=3).pack(side="left")
+            combo = ttk.Combobox(
+                row,
+                textvariable=self._sinner_entries[index],
+                state="readonly",
+                width=34,
+                values=[],
+            )
+            combo.pack(side="left", fill="x", expand=True, padx=4)
+            combo.bind("<<ComboboxSelected>>", partial(self._on_sinner_selected, index))
+            self._sinner_combos.append(combo)
+            ttk.Button(row, text="清除", width=5, command=partial(self._clear_team, index)).pack(
+                side="left", padx=(4, 0)
+            )
+
+        priority = ttk.LabelFrame(left, text="优先选择人格", padding=8)
+        priority.pack(fill="x", pady=(0, 8))
+        prow = ttk.Frame(priority)
+        prow.pack(fill="x", pady=2)
+        ttk.Label(prow, text="优先罪人", width=9).pack(side="left")
+        self._priority_sinner_combo = ttk.Combobox(
+            prow, textvariable=self._priority_sinner, state="readonly", width=34, values=[]
+        )
+        self._priority_sinner_combo.pack(side="left", fill="x", expand=True, padx=4)
+        self._priority_sinner_combo.bind("<<ComboboxSelected>>", lambda _e: self._on_priority_sinner_selected())
+        irow = ttk.Frame(priority)
+        irow.pack(fill="x", pady=2)
+        ttk.Label(irow, text="优先人格", width=9).pack(side="left")
+        self._priority_identity_combo = ttk.Combobox(
+            irow, textvariable=self._priority_identity, state="readonly", width=34, values=[]
+        )
+        self._priority_identity_combo.pack(side="left", fill="x", expand=True, padx=4)
+        self._priority_identity_combo.bind("<<ComboboxSelected>>", lambda _e: self._on_priority_identity_selected())
+        ttk.Button(irow, text="清除", width=5, command=self._clear_priority).pack(side="left", padx=(4, 0))
+
+        ttk.Label(priority, wraplength=440, foreground="#355579", justify="left",
+                  text="如需使用高级设置中的「黑堂挂机」队，请选择堂吉诃德的「高级定制:: 黑派 品牌经理」人格。").pack(
+                      anchor="w", pady=(4, 0))
+        route = ttk.LabelFrame(left, text="寻路模式", padding=8)
+        route.pack(fill="x", pady=(0, 8))
+        ttk.Radiobutton(route, text="推荐（前三层全打）", value="recommended", variable=self._route).pack(anchor="w")
+        ttk.Radiobutton(
+            route, text="自定义（后续开放）", value="custom", variable=self._route, state="disabled"
+        ).pack(anchor="w")
+        ttk.Label(route, text=recommended_plan_text(), wraplength=440, justify="left").pack(anchor="w", pady=(4, 0))
+
+        ttk.Checkbutton(left, text="防小指良砍队友", variable=self._guard_ryoshu).pack(anchor="w", pady=(0, 6))
+
+        extra = ttk.LabelFrame(left, text="额外选项（连续通关不建议勾选）", padding=8)
+        extra.pack(fill="x", pady=(0, 8))
+        ttk.Checkbutton(extra, text="第 4 图式手动进行首领战", variable=self._boss4).pack(anchor="w")
+        ttk.Checkbutton(extra, text="第 5 图式手动进行首领战", variable=self._boss5).pack(anchor="w")
+        ttk.Label(
+            extra,
+            text="勾选后请手动编队、战斗和重试。战斗结束后请停留在战斗报告页。",
+            wraplength=440,
+            justify="left",
+            foreground="#666",
+        ).pack(anchor="w", pady=(4, 0))
+
+        settings = ttk.LabelFrame(left, text="脚本设置", padding=8)
+        settings.pack(fill="x", pady=(0, 8))
+        for label, values, var in (
+            ("游戏画面", RESOLUTIONS, self._resolution),
+            ("作战模式", tuple(RUN_MODES.values()), self._mode),
+            ("游戏语言", ("中文",), self._language),
+        ):
+            row = ttk.Frame(settings)
+            row.pack(fill="x", pady=2)
+            ttk.Label(row, text=label, width=10).pack(side="left")
+            box = ttk.Combobox(row, values=values, textvariable=var, state="readonly")
+            box.pack(side="left", expand=True, fill="x")
+            box.current(0)
+        ttk.Label(settings, text="自动锁定客户区尺寸 · 后台窗口输入").pack(anchor="w", pady=(4, 0))
+
+        row1 = ttk.Frame(actions)
+        row1.pack(fill="x", pady=(4, 4))
+        ttk.Button(row1, text="保存配置", command=self._save).pack(side="left")
+        ttk.Button(row1, text="高级设置", command=self._show_advanced).pack(side="left", padx=8)
+        self._update_button = ttk.Button(row1, text="检查更新", command=self._check_update)
+        self._update_button.pack(side="left")
+        row3 = ttk.Frame(actions)
+        row3.pack(fill="x", pady=(2, 0))
+        self._run_button = tk.Button(
+            row3,
+            textvariable=self._run_text,
+            command=self._toggle_run,
+            font=("Microsoft YaHei UI", 12, "bold"),
+            padx=24,
+            pady=6,
+        )
+        self._run_button.pack(side="left")
+        self._pause_button = ttk.Button(row3, text="暂停", command=self._pause, state="disabled")
+        self._pause_button.pack(side="left", padx=8)
+        ttk.Button(row3, text="保存现场", command=self._snapshot).pack(side="left", padx=4)
+        self._discard = ttk.Button(row3, text="放弃续跑", command=self._discard_pause)
+        if checkpoint().exists():
+            self._discard.pack(side="left")
+        self._status = ttk.Label(actions, text="就绪", foreground="#555")
+        self._status.pack(anchor="w", pady=(6, 0))
+        if journal.pending().exists():
+            self._show_recovery()
+
+        log_box = ttk.LabelFrame(right, text="日志", padding=6)
+        log_box.pack(fill="both", expand=True)
+        self._tips = ttk.Label(
+            log_box, wraplength=440, justify="left", padding=10, foreground="#355579",
+            text=(
+                "请在图式构筑首页开始任务，如有未完成的图式构筑需先结束。\n\n"
+                "请将游戏画面切至窗口化。\n\n"
+                "选择中文时，请尽可能保证使用的是零协汉化包，且更新到最新版本，防止人格名称识别失败。\n\n"
+                "请保证优先选择的罪人在「高级设置」中，权重和优先度尽可能高。\n\n"
+                "后台点击，地图滚轮会短暂切至前台。请勿最小化游戏。请勿干预脚本方案，尽可能不要操作鼠标。\n\n"
+                "目前画面识别基本依赖文字 OCR，可能出现意料之外的问题。"
+            ),
+        )
+        self._tips.pack(fill="x")
+        self._log_text = ScrolledText(log_box, wrap="word", state="disabled", font=("Consolas", 9))
+        self._log_text.pack(fill="both", expand=True)
+        log_actions = ttk.Frame(log_box)
+        log_actions.pack(fill="x", pady=(6, 0))
+        ttk.Button(log_actions, text="清空日志", command=self._clear_log).pack(side="left")
+        ttk.Label(log_actions, text=f"配置：{self._config_path}", foreground="#777").pack(side="right")
+
+    # ---------- 高级设置 ----------
+    def _show_advanced(self) -> None:
+        from schemacraft_assistant.tools.app_advanced import AdvancedPage
+
+        if not self._prompt_save_if_dirty():
+            return
+        if self._advanced is None:
+            self._advanced = AdvancedPage(
+                self,
+                root=ROOT,
+                initial_strategy=self._config.strategy,
+                on_back=self._show_basic,
+                on_strategy_change=self._on_strategy_change,
+            )
+        self._paned.pack_forget()
+        self._advanced.pack(fill="both", expand=True, padx=8, pady=8)
+        priority_id = self._priority_slot.identity_id if self._priority_slot else ""
+        self._advanced.open_initial(
+            self._config.strategy, priority_id, self._config.ego_strategy, self._config.pack_strategy
+        )
+
+    def _show_basic(self) -> None:
+        if not self._prompt_save_if_dirty():
+            return
+        if self._advanced is not None:
+            self._advanced.pack_forget()
+        self._paned.pack(fill="both", expand=True, padx=8, pady=8)
+
+    def _on_strategy_change(self, name: str) -> None:
+        if self._save():
+            self._log(f"已切换人格 {name}，E.G.O {self._config.ego_strategy}，卡包 {self._config.pack_strategy}")
+
+    # ---------- 配置 <-> 界面 ----------
+    def _apply_config(self, config: AppConfig) -> None:
+        self._slots = [None, None, None, None]
+        for index in range(4):
+            self._sinner_entries[index].set("")
+        for index, slot in enumerate(config.initial_team[:4]):
+            sinner = slot.sinner
+            self._slots[index] = TeamSlot(sinner, "", 0, "") if sinner else None
+            if sinner:
+                self._sinner_entries[index].set(self._sinner_text(sinner))
+        team_sinners = {slot.sinner for slot in self._slots if slot is not None and slot.sinner}
+        self._priority_slot = None
+        self._priority_sinner.set("")
+        self._priority_identity.set("")
+        if config.priority is not None and config.priority.sinner in team_sinners:
+            saved = config.priority
+            self._priority_slot = next(
+                (TeamSlot(c.sinner, c.name, c.cost, c.identity_id) for c in self._choices
+                 if c.sinner == saved.sinner and (c.identity_id == saved.identity_id or c.name == saved.name)),
+                saved,
+            )
+        self._route.set(config.route_mode if config.route_mode in ("recommended", "custom") else "recommended")
+        self._guard_ryoshu.set(config.guard_ryoshu)
+        self._boss4.set(config.manual_boss_4)
+        self._boss5.set(config.manual_boss_5)
+        self._mode.set(RUN_MODES[config.run_mode])
+        self._language.set(config.game_language)
+        self._resolution.set(config.resolution if config.resolution in RESOLUTIONS else RESOLUTIONS[0])
+        self._refresh_combos(preserve_priority=True)
+
+    def _sinner_text(self, sinner: str) -> str:
+        return f"{sinner} {self._sinner_names.get(sinner, '')}".strip()
+
+    def _slot_text(self, slot: TeamSlot) -> str:
+        return f"{slot.name}（cost {slot.cost}）" if slot.name else ""
+
+    def _current_slots(self) -> list[TeamSlot]:
+        return [slot for slot in self._slots if slot is not None and slot.sinner]
+
+    def _collect(self) -> AppConfig:
+        team = self._current_slots()
+        sinners = {slot.sinner for slot in team}
+        priority = self._priority_slot
+        if priority is not None and priority.sinner not in sinners:
+            priority = None
+        return AppConfig(
+            initial_team=[TeamSlot(slot.sinner, "", 0, "") for slot in team],
+            priority=priority,
+            route_mode=self._route.get(),
+            guard_ryoshu=self._guard_ryoshu.get(),
+            manual_boss_4=bool(self._boss4.get()),
+            manual_boss_5=bool(self._boss5.get()),
+            ego_strategy=self._advanced.saved_strategy("egos") if self._advanced else self._config.ego_strategy,
+            pack_strategy=self._advanced.saved_strategy("packs") if self._advanced else self._config.pack_strategy,
+            strategy=(
+                self._advanced.saved_strategy()
+                if self._advanced is not None
+                else self._config.strategy
+            ),
+            run_mode=next(key for key, label in RUN_MODES.items() if label == self._mode.get()),
+            resolution=self._resolution.get() or RESOLUTIONS[0],
+            lock_resolution=True,
+            game_language=self._language.get(),
+        )
+
+    # ---------- 交互（下拉框）----------
+    def _sinner_code(self, label: str) -> str:
+        if not label or label in ("不优先", "按权重自动选择"):
+            return ""
+        code = label.split(" ", 1)[0].strip()
+        return code if code in self._sinner_names else ""
+
+    def _identity_label(self, choice: IdentityChoice) -> str:
+        return f"{choice.name}（cost {choice.cost}）"
+
+    def _team_sinners(self) -> list[str]:
+        return [slot.sinner for slot in self._current_slots() if slot.sinner]
+
+    def _refresh_combos(self, preserve_priority: bool = False) -> None:
+        team_sinners = self._team_sinners()
+        used = set(team_sinners)
+        for index, combo in enumerate(self._sinner_combos):
+            slot = self._slots[index]
+            own = slot.sinner if slot is not None else ""
+            values = [
+                self._sinner_text(code)
+                for code in self._all_sinners
+                if code not in used or code == own
+            ]
+            combo.configure(values=values)
+            self._sinner_entries[index].set(self._sinner_text(own) if own else "")
+        self._priority_sinner_combo.configure(
+            values=[self._sinner_text(code) for code in team_sinners]
+        )
+        if self._priority_slot is not None and self._priority_slot.sinner not in team_sinners:
+            self._priority_slot = None
+        if self._priority_slot is None:
+            self._identity_label_map.clear()
+            self._priority_sinner.set("")
+            self._priority_identity.set("")
+            self._priority_identity_combo.configure(values=[])
+            self._identity_label_map = {}
+            return
+        self._priority_sinner.set(self._sinner_text(self._priority_slot.sinner))
+        choices = sorted(
+            (c for c in self._choices if c.sinner == self._priority_slot.sinner),
+            key=lambda c: (-c.cost, -c.rarity, c.identity_id),
+        )
+        self._identity_label_map = {self._identity_label(c): c for c in choices}
+        self._priority_identity_combo.configure(values=list(self._identity_label_map))
+        if self._priority_slot.name:
+            self._priority_identity.set(
+                f"{self._priority_slot.name}（cost {self._priority_slot.cost}）"
+            )
+        elif not preserve_priority:
+            self._priority_identity.set("")
+
+    def _on_sinner_selected(self, index: int, _event: Any = None) -> None:
+        sinner = self._sinner_code(self._sinner_entries[index].get())
+        self._slots[index] = TeamSlot(sinner, "", 0, "") if sinner else None
+        self._refresh_combos()
+
+    def _clear_team(self, index: int) -> None:
+        self._slots[index] = None
+        self._refresh_combos()
+
+    def _on_priority_sinner_selected(self) -> None:
+        sinner = self._sinner_code(self._priority_sinner.get())
+        if sinner and sinner in self._team_sinners():
+            same = self._priority_slot is not None and self._priority_slot.sinner == sinner
+            if not same:
+                self._priority_slot = TeamSlot(sinner, "", 0, "")
+        else:
+            self._priority_slot = None
+        self._refresh_combos()
+
+    def _on_priority_identity_selected(self) -> None:
+        choice = self._identity_label_map.get(self._priority_identity.get())
+        if choice is None:
+            return
+        self._priority_slot = TeamSlot(choice.sinner, choice.name, choice.cost, choice.identity_id)
+        self._refresh_combos(preserve_priority=True)
+
+    def _clear_priority(self) -> None:
+        self._priority_slot = None
+        self._refresh_combos()
+
+    # ---------- 日志 ----------
+    def _log(self, message: str) -> None:
+        if "最终战斗结果 " in message:
+            self._result = message.split("最终战斗结果 ", 1)[1]
+        elif "已返回首页，准备下一局" in message:
+            self._result = ""
+        stamp = time.strftime("%H:%M:%S")
+        self._log_text.configure(state="normal")
+        self._log_text.insert("end", f"[{stamp}] {message}\n")
+        self._log_text.see("end")
+        self._log_text.configure(state="disabled")
+
+    def _clear_log(self) -> None:
+        self._log_text.configure(state="normal")
+        self._log_text.delete("1.0", "end")
+        self._log_text.configure(state="disabled")
+
+    # ---------- 动作 ----------
+    def _is_dirty(self) -> bool:
+        return self._collect() != self._saved_config or (
+            self._advanced is not None and self._advanced.is_dirty()
+        )
+
+    def _prompt_save_if_dirty(self) -> bool:
+        """有未保存改动时询问“存在未保存配置，是否进行保存”；返回是否继续。"""
+
+        if self._advanced is not None and self._advanced.is_dirty() and not self._advanced.confirm_changes():
+            return False
+        if not self._is_dirty():
+            return True
+        answer = messagebox.askyesnocancel(
+            "未保存配置", "存在未保存配置，是否进行保存", parent=self
+        )
+        if answer is None:
+            return False
+        return self._save() if answer else True
+
+    def _save(self) -> bool:
+        try:
+            config = self._collect()
+            save_config(config, self._config_path)
+        except ConfigError as exc:
+            messagebox.showerror("配置有误", str(exc), parent=self)
+            return False
+        self._config = config
+        self._saved_config = config
+        self._log(f"配置已保存：{self._config_path}")
+        self._status.configure(text="配置已保存")
+        return True
+
+    def _toggle_run(self) -> None:
+        if self._process is not None:
+            self._stop()
+            return
+        if not self._prompt_save_if_dirty():
+            return
+        self._start()
+
+    def _check_update(self) -> None:
+        if self._process is not None or self._updating:
+            messagebox.showinfo("检查更新", "请等待脚本停止后再检查。", parent=self)
+            return
+        if self._advanced is not None and self._advanced.is_dirty():
+            messagebox.showinfo("检查更新", "请先保存高级设置。", parent=self)
+            return
+        if not self._prompt_save_if_dirty():
+            return
+        self._updating = True
+        self._update_button.configure(state="disabled")
+        self._run_button.configure(state="disabled")
+        self._status.configure(text="正在检查 GitHub Releases…")
+        threading.Thread(target=self._download, daemon=True).start()
+
+    def _download(self, release: updater.Release | None = None) -> None:
+        try:
+            exe = Path(sys.executable)
+            if release is None:
+                self.after(0, self._offer_update, updater.check(exe))
+            else:
+                self.after(0, self._restart_updated, updater.stage(exe, release), release)
+        except Exception as exc:
+            self.after(0, self._end_update, f"更新未完成，{exc}")
+
+    def _end_update(self, text: str) -> None:
+        self._updating = False
+        self._update_button.configure(state="normal")
+        self._run_button.configure(state="normal")
+        self._status.configure(text="就绪")
+        if journal.pending().exists():
+            self._show_recovery()
+        self._log(text)
+        messagebox.showinfo("检查更新", text, parent=self)
+
+    def _offer_update(self, release: updater.Release | None) -> None:
+        if release is None:
+            self._end_update("没有更新的公开版本。")
+            return
+        if not getattr(sys, "frozen", False) or Path(sys.executable).name != updater.EXE:
+            self._end_update(f"发现 {release.tag}。请从 GitHub Releases 下载，在线安装仅支持原名 EXE。")
+            return
+        if journal.pending().exists() or checkpoint().exists():
+            self._end_update(f"发现 {release.tag}，请先完成本局续跑或待核对操作，再安装更新。")
+            return
+        asset = release.delta or release.full
+        mode = "增量补丁" if release.delta else "完整程序（无匹配补丁）"
+        if not messagebox.askyesno("检查更新", f"发现 {release.tag}，下载{mode}约 {asset.size/1048576:.1f} MiB。"
+                                   "\n将备份当前 EXE，保留个人配置并重启助手。现在更新吗？", parent=self):
+            self._updating = False
+            self._update_button.configure(state="normal")
+            self._run_button.configure(state="normal")
+            self._status.configure(text="已取消更新")
+            return
+        self._status.configure(text="正在下载并校验更新…")
+        threading.Thread(target=self._download, args=(release,), daemon=True).start()
+
+    def _restart_updated(self, path: Path, release: updater.Release) -> None:
+        if (self._process is not None or checkpoint().exists() or journal.pending().exists()
+                or self._is_dirty() or (self._advanced is not None and self._advanced.is_dirty())):
+            self._end_update("运行状态或设置已变化，未安装更新。请保存设置后重新检查。")
+            return
+        try:
+            updater.launch(path, "--install-update", release.base)
+        except OSError as exc:
+            self._end_update(f"安装程序启动失败，{exc}")
+            return
+        self._notifier.close()
+        self.destroy()
+
+    def _start(self) -> None:
+        if self._process is not None or self._updating:
+            return
+        try:
+            config = self._collect()
+            config.validate(require_team=True)
+            command = build_flow_command(
+                config,
+                root=self._scenario_root,
+                window=self._window_title,
+                class_name=self._class_name,
+            )
+        except ConfigError as exc:
+            messagebox.showerror("无法启动", str(exc), parent=self)
+            return
+        self._log("启动： " + " ".join(command))
+        env = dict(os.environ)
+        env["SCHEMACRAFT_APP_CONFIG"] = str(self._config_path.resolve())
+        src = str(ROOT / "src")
+        env["PYTHONPATH"] = src + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+        env["PYTHONUTF8"] = "1"
+        env["PYTHONIOENCODING"] = "utf-8"
+        env["PYTHONUNBUFFERED"] = "1"
+        try:
+            self._process = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env=env,
+                cwd=str(ROOT),
+            )
+        except OSError as exc:
+            self._log(f"启动失败：{exc}")
+            self._notifier.show(True, f"启动失败，{exc}")
+            return
+        self._discard.pack_forget()
+        self._stopped = False
+        self._result = ""
+        self._tips.pack_forget()
+        self._status.configure(text="运行中…")
+        self._run_text.set("停止")
+        threading.Thread(target=self._pump, daemon=True).start()
+
+    def _pump(self) -> None:
+        process = self._process
+        if process is None or process.stdout is None:
+            return
+        for line in process.stdout:
+            self.after(0, self._log, line.rstrip())
+            if "开始处理最终结算" in line:
+                self.after(0, self._disable_pause)
+            if READY in line:
+                self.after(0, self._enable_pause)
+        code = process.wait()
+        self.after(0, self._script_finished, code)
+
+    def _disable_pause(self) -> None:
+        self._pause_button.configure(state="disabled")
+
+    def _enable_pause(self) -> None:
+        if self._process is not None:
+            self._pause_button.configure(state="normal")
+
+    def _snapshot(self) -> None:
+        from ..capture.windows import Window
+
+        frame = None
+        try:
+            frame = Window.find(title=self._window_title, class_name=self._class_name).grab()
+        except Exception as exc:
+            self._log(f"未取得游戏画面 {exc}")
+        try:
+            folder = diagnostics.save("手动保存现场", self._log_text.get("1.0", "end"), frame)
+            self._log(f"已保存现场 {folder}")
+        except OSError as exc:
+            self._log(f"保存现场失败 {exc}")
+
+    def _pause(self) -> None:
+        if self._process is None:
+            return
+        try:
+            pause_request(self._process.pid).touch()
+        except OSError as exc:
+            self._log(f"无法请求暂停，{exc}")
+            return
+        self._pause_button.configure(state="disabled")
+        self._status.configure(text="正在暂停，请等待保存完成…")
+
+    def _discard_pause(self) -> None:
+        if self._process is None and messagebox.askyesno("放弃续跑", "清除暂停记录？本局编队文件将保留。", parent=self):
+            checkpoint().unlink(missing_ok=True)
+            self._discard.pack_forget()
+            self._run_text.set("启动")
+            self._status.configure(text="就绪")
+
+    def _show_recovery(self) -> None:
+        self._discard.pack_forget()
+        self._run_text.set("恢复")
+        self._status.configure(text="有待核对的操作，保持游戏画面后点击恢复")
+
+    def _script_finished(self, code: int) -> None:
+        self._tips.pack(fill="x", before=self._log_text.master)
+        self._pause_button.configure(state="disabled")
+        if self._process is not None:
+            pause_request(self._process.pid).unlink(missing_ok=True)
+        self._process = None
+        if journal.pending().exists():
+            self._show_recovery()
+        elif checkpoint().exists():
+            self._discard.pack(side="left")
+            self._run_text.set("继续")
+            self._status.configure(text="已暂停" if code == PAUSED else "未恢复，请查看日志")
+        else:
+            self._log(f"脚本结束，返回码 {code}")
+            self._status.configure(text=f"已结束（{code}）")
+            self._run_text.set("启动")
+
+        if not self._stopped and code != PAUSED:
+            if code:
+                self._notifier.show(True, f"脚本中断（返回码 {code}），请查看日志和续跑提示。")
+            else:
+                self._notifier.show("本局失败" in self._result, self._result or "本次作战任务已完成。")
+        self._stopped = False
+
+    def _stop(self) -> None:
+        if self._process is None:
+            return
+        self._stopped = True
+        self._log("请求停止…")
+        self._process.terminate()
+        self._status.configure(text="已停止")
+
+    def _on_close(self) -> None:
+        if self._advanced is not None and self._advanced.is_dirty() and not self._advanced.confirm_changes():
+            return
+        if self._process is not None:
+            self._process.terminate()
+        self._notifier.close()
+        self.destroy()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Schemacraft 助手主界面")
+    parser.add_argument("--config", type=Path, default=None)
+    parser.add_argument("--root", type=Path, default=None, help="流程场景根目录")
+    parser.add_argument("--window", default=DEFAULT_WINDOW)
+    parser.add_argument("--class-name", default=DEFAULT_CLASS)
+    parser.add_argument("--start", action="store_true")
+    args = parser.parse_args(argv)
+    app = AppWindow(
+        config_path=args.config or DEFAULT_CONFIG,
+        scenario_root=args.root or SCENARIO_ROOT,
+        window_title=args.window,
+        class_name=args.class_name,
+    )
+    if args.start:
+        app.after(850, app._start)
+    app.mainloop()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+

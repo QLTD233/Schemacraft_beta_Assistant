@@ -1,0 +1,263 @@
+{
+  "sinner": "ロージャ",
+  "sinner_zh": "罗佳",
+  "sinner_index": "09",
+  "count": 17,
+  "items": [
+    {
+      "id": "10901",
+      "name_zh": "LCB 罪人",
+      "name_jp": "LCB 囚人",
+      "rarity": 1,
+      "cost": 0,
+      "sins": [
+        "暴食",
+        "傲慢",
+        "愤怒"
+      ],
+      "sinner": "09",
+      "name_en": "LCB Sinner",
+      "name_kr": "LCB 수감자"
+    },
+    {
+      "id": "10902",
+      "name_zh": "黑云会 若众",
+      "name_jp": "黒雲会 若衆",
+      "rarity": 3,
+      "cost": 2,
+      "sins": [
+        "忧郁",
+        "色欲",
+        "傲慢"
+      ],
+      "sinner": "09",
+      "name_en": "Kurokumo Clan Wakashu",
+      "name_kr": "흑운회 와카슈"
+    },
+    {
+      "id": "10903",
+      "name_zh": "LCCB 系长",
+      "name_jp": "LCCB 係長",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "傲慢",
+        "暴食",
+        "嫉妒"
+      ],
+      "sinner": "09",
+      "name_en": "LCCB Assistant Manager",
+      "name_kr": "LCCB 대리"
+    },
+    {
+      "id": "10904",
+      "name_zh": "N公司 中锤",
+      "name_jp": "N社 中鎚",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "傲慢",
+        "色欲",
+        "愤怒"
+      ],
+      "sinner": "09",
+      "name_en": "N Corp. Mittelhammer",
+      "name_kr": "N사 중간 망치"
+    },
+    {
+      "id": "10905",
+      "name_zh": "玫瑰扳手工坊 代表",
+      "name_jp": "バラのスパナ工房 代表",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "傲慢",
+        "忧郁",
+        "嫉妒"
+      ],
+      "sinner": "09",
+      "name_en": "Rosespanner Workshop Rep",
+      "name_kr": "장미스패너 공방 대표"
+    },
+    {
+      "id": "10906",
+      "name_zh": "Zwei协会 南部5科",
+      "name_jp": "南部ツヴァイ協会 5課",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "愤怒",
+        "怠惰",
+        "忧郁"
+      ],
+      "sinner": "09",
+      "name_en": "Zwei Assoc. South Section 5",
+      "name_kr": "남부 츠바이 협회 5과"
+    },
+    {
+      "id": "10907",
+      "name_zh": "Dieci协会 南部4科",
+      "name_jp": "南部ディエーチ協会 4課",
+      "rarity": 3,
+      "cost": 2,
+      "sins": [
+        "忧郁",
+        "嫉妒",
+        "怠惰"
+      ],
+      "sinner": "09",
+      "name_en": "Dieci Assoc. South Section 4",
+      "name_kr": "남부 디에치 협회 4과"
+    },
+    {
+      "id": "10908",
+      "name_zh": "六协会 南部4科科长",
+      "name_jp": "南部リウ協会 4課 部長",
+      "rarity": 3,
+      "sins": [
+        "傲慢",
+        "愤怒",
+        "色欲"
+      ],
+      "sinner": "09",
+      "cost": 2,
+      "name_en": "Liu Assoc. South Section 4 Director",
+      "name_kr": "남부 리우 협회 4과 부장"
+    },
+    {
+      "id": "10909",
+      "name_zh": "T公司 2级 征收人员",
+      "name_jp": "T社 2級 徴収職職員",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "嫉妒",
+        "愤怒",
+        "怠惰"
+      ],
+      "sinner": "09",
+      "name_en": "T Corp. Class 2 Collection Staff",
+      "name_kr": "T사 2등급 징수직 직원"
+    },
+    {
+      "id": "10910",
+      "name_zh": "Девять协会 北部3科",
+      "name_jp": "北部ヂェーヴィチ協会 3課",
+      "rarity": 3,
+      "sins": [
+        "色欲",
+        "愤怒",
+        "暴食"
+      ],
+      "sinner": "09",
+      "cost": 3,
+      "name_en": "Devyat' Assoc. North Section 3",
+      "name_kr": "북부 제뱌찌 협회 3과"
+    },
+    {
+      "id": "10911",
+      "name_zh": "拉·曼却领 公主",
+      "name_jp": "ラ・マンチャランドの姫",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "傲慢",
+        "嫉妒",
+        "色欲"
+      ],
+      "sinner": "09",
+      "name_en": "The Princess of La Manchaland",
+      "name_kr": "라만차랜드 공주"
+    },
+    {
+      "id": "10912",
+      "name_zh": "黑兽 - 巳",
+      "name_jp": "黒獣 - 巳",
+      "rarity": 3,
+      "sins": [
+        "嫉妒",
+        "暴食",
+        "忧郁"
+      ],
+      "sinner": "09",
+      "cost": 4,
+      "name_en": "Heishou Pack - Si Branch",
+      "name_kr": "흑수 - 사"
+    },
+    {
+      "id": "10913",
+      "name_zh": "脑叶公司E.G.O:: 泪锋之剑",
+      "name_jp": "ロボトミーE.G.O:: 涙で研ぎ澄まされた剣",
+      "rarity": 3,
+      "sins": [
+        "忧郁",
+        "嫉妒",
+        "傲慢"
+      ],
+      "sinner": "09",
+      "cost": 4,
+      "name_en": "Lobotomy E.G.O:: The Sword Sharpened with Tears",
+      "name_kr": "로보토미 E.G.O:: 눈물로 벼려낸 검"
+    },
+    {
+      "id": "10914",
+      "name_zh": "R公司 第四集团军 驯鹿队",
+      "name_jp": "R社第4群 トナカイチーム",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "忧郁",
+        "嫉妒",
+        "愤怒"
+      ],
+      "sinner": "09",
+      "name_en": "R Corp. 4th Pack Reindeer",
+      "name_kr": "R사 제 4무리 순록팀"
+    },
+    {
+      "id": "10915",
+      "name_zh": "环指 野兽派 讲解员",
+      "name_jp": "薬指 野獣派 ドーセント",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "忧郁",
+        "嫉妒",
+        "色欲"
+      ],
+      "sinner": "09",
+      "name_en": "The Ring Fauvist Docent",
+      "name_kr": "약지 야수파 도슨트"
+    },
+    {
+      "id": "10916",
+      "name_zh": "蜘蛛巢 拇指 父辈",
+      "name_jp": "蜘蛛の巣 親指の親方",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "傲慢",
+        "怠惰",
+        "愤怒"
+      ],
+      "sinner": "09",
+      "name_en": "The House of Spiders: The Thumb Nursefather",
+      "name_kr": "거미집 엄지 아비"
+    },
+    {
+      "id": "10917",
+      "name_zh": "高级定制:: 改衣室",
+      "name_jp": "オートクチュール:: お直し室",
+      "rarity": 3,
+      "cost": 6,
+      "sins": [
+        "None",
+        "None",
+        "None"
+      ],
+      "sinner": "09",
+      "name_en": "Haute Couture:: Alteration Shop",
+      "name_kr": "오트쿠튀르:: 수선실"
+    }
+  ]
+}

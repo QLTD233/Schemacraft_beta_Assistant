@@ -1,0 +1,432 @@
+{
+  "schema": "schemacraft.roi/1",
+  "width": 2560,
+  "height": 1440,
+  "canonical_size": [
+    2560,
+    1440
+  ],
+  "regions": [
+    {
+      "name": "card_1",
+      "kind": "polygon",
+      "points": [
+        [
+          227,
+          223
+        ],
+        [
+          516,
+          223
+        ],
+        [
+          516,
+          453
+        ],
+        [
+          227,
+          453
+        ]
+      ],
+      "bbox": [
+        227,
+        223,
+        289,
+        230
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "card_2",
+      "kind": "polygon",
+      "points": [
+        [
+          581,
+          223
+        ],
+        [
+          870,
+          223
+        ],
+        [
+          870,
+          453
+        ],
+        [
+          581,
+          453
+        ]
+      ],
+      "bbox": [
+        581,
+        223,
+        289,
+        230
+      ],
+      "template": "templates/card_2.png",
+      "parent": ""
+    },
+    {
+      "name": "card_3",
+      "kind": "polygon",
+      "points": [
+        [
+          944,
+          223
+        ],
+        [
+          1233,
+          223
+        ],
+        [
+          1233,
+          453
+        ],
+        [
+          944,
+          453
+        ]
+      ],
+      "bbox": [
+        944,
+        223,
+        289,
+        230
+      ],
+      "template": "templates/card_3.png",
+      "parent": ""
+    },
+    {
+      "name": "card_4",
+      "kind": "polygon",
+      "points": [
+        [
+          1314,
+          223
+        ],
+        [
+          1603,
+          223
+        ],
+        [
+          1603,
+          453
+        ],
+        [
+          1314,
+          453
+        ]
+      ],
+      "bbox": [
+        1314,
+        223,
+        289,
+        230
+      ],
+      "template": "templates/card_4.png",
+      "parent": ""
+    },
+    {
+      "name": "card_5",
+      "kind": "polygon",
+      "points": [
+        [
+          1667,
+          223
+        ],
+        [
+          1956,
+          223
+        ],
+        [
+          1956,
+          453
+        ],
+        [
+          1667,
+          453
+        ]
+      ],
+      "bbox": [
+        1667,
+        223,
+        289,
+        230
+      ],
+      "template": "templates/card_5.png",
+      "parent": ""
+    },
+    {
+      "name": "card_6",
+      "kind": "polygon",
+      "points": [
+        [
+          2033,
+          223
+        ],
+        [
+          2322,
+          223
+        ],
+        [
+          2322,
+          453
+        ],
+        [
+          2033,
+          453
+        ]
+      ],
+      "bbox": [
+        2033,
+        223,
+        289,
+        230
+      ],
+      "template": "templates/card_6.png",
+      "parent": ""
+    },
+    {
+      "name": "card_7",
+      "kind": "polygon",
+      "points": [
+        [
+          227,
+          582
+        ],
+        [
+          516,
+          582
+        ],
+        [
+          516,
+          812
+        ],
+        [
+          227,
+          812
+        ]
+      ],
+      "bbox": [
+        227,
+        582,
+        289,
+        230
+      ],
+      "template": "templates/card_7.png",
+      "parent": ""
+    },
+    {
+      "name": "card_8",
+      "kind": "polygon",
+      "points": [
+        [
+          581,
+          582
+        ],
+        [
+          870,
+          582
+        ],
+        [
+          870,
+          812
+        ],
+        [
+          581,
+          812
+        ]
+      ],
+      "bbox": [
+        581,
+        582,
+        289,
+        230
+      ],
+      "template": "templates/card_8.png",
+      "parent": ""
+    },
+    {
+      "name": "card_9",
+      "kind": "polygon",
+      "points": [
+        [
+          945,
+          582
+        ],
+        [
+          1234,
+          582
+        ],
+        [
+          1234,
+          812
+        ],
+        [
+          945,
+          812
+        ]
+      ],
+      "bbox": [
+        945,
+        582,
+        289,
+        230
+      ],
+      "template": "templates/card_9.png",
+      "parent": ""
+    },
+    {
+      "name": "card_10",
+      "kind": "polygon",
+      "points": [
+        [
+          1318,
+          582
+        ],
+        [
+          1607,
+          582
+        ],
+        [
+          1607,
+          812
+        ],
+        [
+          1318,
+          812
+        ]
+      ],
+      "bbox": [
+        1318,
+        582,
+        289,
+        230
+      ],
+      "template": "templates/card_10.png",
+      "parent": ""
+    },
+    {
+      "name": "card_11",
+      "kind": "polygon",
+      "points": [
+        [
+          1670,
+          582
+        ],
+        [
+          1959,
+          582
+        ],
+        [
+          1959,
+          812
+        ],
+        [
+          1670,
+          812
+        ]
+      ],
+      "bbox": [
+        1670,
+        582,
+        289,
+        230
+      ],
+      "template": "templates/card_11.png",
+      "parent": ""
+    },
+    {
+      "name": "card_12",
+      "kind": "polygon",
+      "points": [
+        [
+          2033,
+          582
+        ],
+        [
+          2322,
+          582
+        ],
+        [
+          2322,
+          812
+        ],
+        [
+          2033,
+          812
+        ]
+      ],
+      "bbox": [
+        2033,
+        582,
+        289,
+        230
+      ],
+      "template": "templates/card_12.png",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr_1",
+      "kind": "polygon",
+      "points": [
+        [
+          259,
+          83
+        ],
+        [
+          1027,
+          83
+        ],
+        [
+          1027,
+          180
+        ],
+        [
+          259,
+          180
+        ]
+      ],
+      "bbox": [
+        259,
+        83,
+        768,
+        97
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr_2",
+      "kind": "polygon",
+      "points": [
+        [
+          2133,
+          1279
+        ],
+        [
+          2464,
+          1279
+        ],
+        [
+          2464,
+          1356
+        ],
+        [
+          2133,
+          1356
+        ]
+      ],
+      "bbox": [
+        2133,
+        1279,
+        331,
+        77
+      ],
+      "template": "",
+      "parent": ""
+    }
+  ],
+  "image": "1.png"
+}

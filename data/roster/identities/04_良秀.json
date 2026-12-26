@@ -1,0 +1,248 @@
+{
+  "sinner": "良秀",
+  "sinner_zh": "良秀",
+  "sinner_index": "04",
+  "count": 16,
+  "items": [
+    {
+      "id": "10401",
+      "name_zh": "LCB 罪人",
+      "name_jp": "LCB 囚人",
+      "rarity": 1,
+      "cost": 0,
+      "sins": [
+        "暴食",
+        "色欲",
+        "傲慢"
+      ],
+      "sinner": "04",
+      "name_en": "LCB Sinner",
+      "name_kr": "LCB 수감자"
+    },
+    {
+      "id": "10402",
+      "name_zh": "Seven协会 南部6科",
+      "name_jp": "南部セブン協会 6課",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "怠惰",
+        "傲慢",
+        "暴食"
+      ],
+      "sinner": "04",
+      "name_en": "Seven Assoc. South Section 6",
+      "name_kr": "남부 세븐 협회 6과"
+    },
+    {
+      "id": "10403",
+      "name_zh": "黑云会 若众",
+      "name_jp": "黒雲会 若衆",
+      "rarity": 3,
+      "cost": 2,
+      "sins": [
+        "暴食",
+        "傲慢",
+        "色欲"
+      ],
+      "sinner": "04",
+      "name_en": "Kurokumo Clan Wakashu",
+      "name_kr": "흑운회 와카슈"
+    },
+    {
+      "id": "10404",
+      "name_zh": "良·派 厨师长",
+      "name_jp": "りょ・ミ・パ 厨房長",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "愤怒",
+        "嫉妒",
+        "色欲"
+      ],
+      "sinner": "04",
+      "name_en": "R.B. Chef de Cuisine",
+      "name_kr": "료. 고. 파. 주방장"
+    },
+    {
+      "id": "10405",
+      "name_zh": "W公司 3级 清扫人员",
+      "name_jp": "W社 3級 整理要員",
+      "rarity": 3,
+      "cost": 2,
+      "sins": [
+        "色欲",
+        "傲慢",
+        "嫉妒"
+      ],
+      "sinner": "04",
+      "name_en": "W Corp. L3 Cleanup Agent",
+      "name_kr": "W사 3등급 정리 요원"
+    },
+    {
+      "id": "10406",
+      "name_zh": "LCCB 系长",
+      "name_jp": "LCCB 係長",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "色欲",
+        "暴食",
+        "傲慢"
+      ],
+      "sinner": "04",
+      "name_en": "LCCB Assistant Manager",
+      "name_kr": "LCCB 대리"
+    },
+    {
+      "id": "10407",
+      "name_zh": "六协会 南部4科",
+      "name_jp": "南部リウ協会 4課",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "暴食",
+        "愤怒",
+        "色欲"
+      ],
+      "sinner": "04",
+      "name_en": "Liu Assoc. South Section 4",
+      "name_kr": "남부 리우 협회 4과"
+    },
+    {
+      "id": "10408",
+      "name_zh": "埃德加家族 首席管家",
+      "name_jp": "エドガー家 チーフバトラー",
+      "rarity": 3,
+      "sins": [
+        "色欲",
+        "傲慢",
+        "愤怒"
+      ],
+      "sinner": "04",
+      "cost": 4,
+      "name_en": "Edgar Family Chief Butler",
+      "name_kr": "에드가 가문 치프 버틀러"
+    },
+    {
+      "id": "10409",
+      "name_zh": "20区 圣愚",
+      "name_jp": "20区 ユロージヴィ",
+      "rarity": 2,
+      "cost": 3,
+      "sins": [
+        "色欲",
+        "怠惰",
+        "暴食"
+      ],
+      "sinner": "04",
+      "name_en": "District 20 Yurodivy",
+      "name_kr": "20구 유로지비"
+    },
+    {
+      "id": "10410",
+      "name_zh": "脑叶公司E.G.O:: 赤瞳·忏悔",
+      "name_jp": "ロボトミーE.G.O:: 赤眼・懺悔",
+      "rarity": 3,
+      "sins": [
+        "嫉妒",
+        "忧郁",
+        "色欲"
+      ],
+      "sinner": "04",
+      "cost": 4,
+      "name_en": "Lobotomy E.G.O:: Red Eyes & Penitence",
+      "name_kr": "로보토미 E.G.O:: 적안・참회"
+    },
+    {
+      "id": "10411",
+      "name_zh": "黑兽 - 卯",
+      "name_jp": "黒獣 - 卯",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "色欲",
+        "暴食",
+        "傲慢"
+      ],
+      "sinner": "04",
+      "name_en": "Heishou Pack - Mao Branch",
+      "name_kr": "흑수 - 묘"
+    },
+    {
+      "id": "10412",
+      "name_zh": "N公司E.G.O:: 轻蔑，敬畏",
+      "name_jp": "N社E.G.O:: 軽蔑、畏敬",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "嫉妒",
+        "愤怒",
+        "色欲"
+      ],
+      "sinner": "04",
+      "name_en": "N Corp. E.G.O:: Contempt, Awe",
+      "name_kr": "N사 E.G.O:: 경멸, 경외"
+    },
+    {
+      "id": "10413",
+      "name_zh": "鸿园的 流浪武者",
+      "name_jp": "鴻園の放浪武者",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "忧郁",
+        "暴食",
+        "傲慢"
+      ],
+      "sinner": "04",
+      "name_en": "Drifting Blade of Hongyuan",
+      "name_kr": "홍원 방랑무사"
+    },
+    {
+      "id": "10414",
+      "name_zh": "脑叶公司E.G.O:: 余香·孤独",
+      "name_jp": "ロボトミーE.G.O:: 残香・寂しさ",
+      "rarity": 3,
+      "sins": [
+        "怠惰",
+        "嫉妒",
+        "忧郁"
+      ],
+      "sinner": "04",
+      "cost": 5,
+      "name_en": "Lobotomy E.G.O:: Faint Aroma & Solitude",
+      "name_kr": "로보토미 E.G.O:: 잔향・외로움"
+    },
+    {
+      "id": "10415",
+      "name_zh": "蜘蛛巢之刃",
+      "name_jp": "蜘蛛の巣の刀",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "色欲",
+        "傲慢",
+        "愤怒"
+      ],
+      "sinner": "04",
+      "name_en": "Blade of the House of Spiders",
+      "name_kr": "거미집의 검"
+    },
+    {
+      "id": "10416",
+      "name_zh": "高级定制:: 黑派制鞋馆",
+      "name_jp": "オートクチュール:: ル・ノワール シューズフロア",
+      "rarity": 3,
+      "cost": 6,
+      "sins": [
+        "None",
+        "None",
+        "None"
+      ],
+      "sinner": "04",
+      "name_en": "Haute Couture:: Le Noir Footwear Hall",
+      "name_kr": "오트쿠튀르:: 르누아르 신발관"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "schemacraft.template/1",
+  "name": "gray_event",
+  "box": [
+    741,
+    405,
+    794,
+    459
+  ],
+  "size": [
+    53,
+    54
+  ],
+  "masked": false,
+  "mask_source": "none",
+  "tolerance": 18,
+  "seeds": [],
+  "files": {
+    "template": "gray_event.png",
+    "mask": null
+  },
+  "created_at": "2026-12-08T13:48:51+0800"
+}

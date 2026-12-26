@@ -1,0 +1,264 @@
+{
+  "sinner": "イシュメール",
+  "sinner_zh": "以实玛利",
+  "sinner_index": "08",
+  "count": 17,
+  "items": [
+    {
+      "id": "10801",
+      "name_zh": "LCB 罪人",
+      "name_jp": "LCB 囚人",
+      "rarity": 1,
+      "cost": 0,
+      "sins": [
+        "愤怒",
+        "暴食",
+        "忧郁"
+      ],
+      "sinner": "08",
+      "name_en": "LCB Sinner",
+      "name_kr": "LCB 수감자"
+    },
+    {
+      "id": "10802",
+      "name_zh": "R公司 第四集团军 驯鹿队",
+      "name_jp": "R社第4群 トナカイチーム",
+      "rarity": 3,
+      "cost": 2,
+      "sins": [
+        "忧郁",
+        "嫉妒",
+        "愤怒"
+      ],
+      "sinner": "08",
+      "name_en": "R Corp. 4th Pack Reindeer",
+      "name_kr": "R사 제 4무리 순록팀"
+    },
+    {
+      "id": "10803",
+      "name_zh": "し协会 南部5科",
+      "name_jp": "南部シ協会 5課",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "嫉妒",
+        "色欲",
+        "愤怒"
+      ],
+      "sinner": "08",
+      "name_en": "Shi Assoc. South Section 5",
+      "name_kr": "남부 시 협회 5과"
+    },
+    {
+      "id": "10804",
+      "name_zh": "LCCB 系长",
+      "name_jp": "LCCB 係長",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "暴食",
+        "忧郁",
+        "傲慢"
+      ],
+      "sinner": "08",
+      "name_en": "LCCB Assistant Manager",
+      "name_kr": "LCCB 대리"
+    },
+    {
+      "id": "10805",
+      "name_zh": "脑叶公司E.G.O:: 荡漾",
+      "name_jp": "ロボトミーE.G.O:: たぷつき",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "忧郁",
+        "愤怒",
+        "暴食"
+      ],
+      "sinner": "08",
+      "name_en": "Lobotomy E.G.O::Sloshing",
+      "name_kr": "로보토미 E.G.O:: 출렁임"
+    },
+    {
+      "id": "10806",
+      "name_zh": "六协会 南部4科",
+      "name_jp": "南部リウ協会 4課",
+      "rarity": 3,
+      "cost": 2,
+      "sins": [
+        "色欲",
+        "愤怒",
+        "嫉妒"
+      ],
+      "sinner": "08",
+      "name_en": "Liu Assoc. South Section 4",
+      "name_kr": "남부 리우 협회 4과"
+    },
+    {
+      "id": "10807",
+      "name_zh": "臼齿修船厂 收尾人",
+      "name_jp": "奥歯ボートセンター フィクサー",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "傲慢",
+        "怠惰",
+        "忧郁"
+      ],
+      "sinner": "08",
+      "name_en": "Molar Boatworks Fixer",
+      "name_kr": "어금니 보트 센터 해결사"
+    },
+    {
+      "id": "10808",
+      "name_zh": "裴廓德号 船长",
+      "name_jp": "ピークォド号 船長",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "嫉妒",
+        "傲慢",
+        "愤怒"
+      ],
+      "sinner": "08",
+      "name_en": "The Pequod Captain",
+      "name_kr": "피쿼드호 선장"
+    },
+    {
+      "id": "10809",
+      "name_zh": "埃德加家族 管家",
+      "name_jp": "エドガー家 バトラー",
+      "rarity": 2,
+      "cost": 3,
+      "sins": [
+        "怠惰",
+        "暴食",
+        "忧郁"
+      ],
+      "sinner": "08",
+      "name_en": "Edgar Family Butler",
+      "name_kr": "에드가 가문 버틀러"
+    },
+    {
+      "id": "10810",
+      "name_zh": "Zwei协会 西部3科",
+      "name_jp": "西部ツヴァイ協会 3課",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "傲慢",
+        "嫉妒",
+        "暴食"
+      ],
+      "sinner": "08",
+      "name_en": "Zwei Assoc. West Section 3",
+      "name_kr": "서부 츠바이 협회 3과"
+    },
+    {
+      "id": "10811",
+      "name_zh": "黑云会 副组长",
+      "name_jp": "黒雲会 副組長",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "嫉妒",
+        "傲慢",
+        "色欲"
+      ],
+      "sinner": "08",
+      "name_en": "Kurokumo Clan Captain",
+      "name_kr": "흑운회 부조장"
+    },
+    {
+      "id": "10812",
+      "name_zh": "家主候选人",
+      "name_jp": "家主候補",
+      "rarity": 3,
+      "sins": [
+        "忧郁",
+        "暴食",
+        "嫉妒"
+      ],
+      "sinner": "08",
+      "cost": 4,
+      "name_en": "Family Hierarch Candidate",
+      "name_kr": "가주 후보"
+    },
+    {
+      "id": "10813",
+      "name_zh": "定事务所 代表",
+      "name_jp": "定事務所 代表",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "愤怒",
+        "怠惰",
+        "忧郁"
+      ],
+      "sinner": "08",
+      "name_en": "Jeong's Office Rep",
+      "name_kr": "정사무소 대표"
+    },
+    {
+      "id": "10814",
+      "name_zh": "蜘蛛巢 中指 子辈",
+      "name_jp": "蜘蛛の巣 中指の子方",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "色欲",
+        "愤怒",
+        "嫉妒"
+      ],
+      "sinner": "08",
+      "name_en": "The House of Spiders: The Middle Apprentice",
+      "name_kr": "거미집 중지 제자"
+    },
+    {
+      "id": "10815",
+      "name_zh": "LCD 现场推理小队",
+      "name_jp": "LCD 現場推理チーム",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "愤怒",
+        "忧郁",
+        "傲慢"
+      ],
+      "sinner": "08",
+      "name_en": "LCD OSIR Team",
+      "name_kr": "LCD 현장추리팀"
+    },
+    {
+      "id": "10816",
+      "name_zh": "高级定制:: 红派精品店",
+      "name_jp": "オートクチュール:: ル・ルージュ ブティーク",
+      "rarity": 3,
+      "cost": 6,
+      "sins": [
+        "None",
+        "None",
+        "None"
+      ],
+      "sinner": "08",
+      "name_en": "Haute Couture:: Boutique du Rouge",
+      "name_kr": "오트쿠튀르:: 르루주 부티크"
+    },
+    {
+      "id": "10817",
+      "name_zh": "高级定制:: 黑派 B2F 染色室",
+      "name_jp": "オートクチュール::ル・ノワール B2F染色室",
+      "rarity": 3,
+      "cost": 6,
+      "sins": [
+        "None",
+        "None",
+        "None"
+      ],
+      "sinner": "08",
+      "name_en": "Haute Couture::Le Noir B2F Dyehouse",
+      "name_kr": "오트쿠튀르:: 르누아르 B2F 염색실",
+      "preview": true
+    }
+  ]
+}

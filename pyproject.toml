@@ -1,0 +1,113 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "schemacraft-assistant"
+version = "0.1.0.0"
+description = "Windows assistant for Schemacraft (图式构筑) in Limbus Company"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Schemacraft Assistant contributors" }]
+keywords = [
+  "limbus-company",
+  "schemacraft",
+  "roguelike",
+  "pathfinding",
+  "automation",
+  "simulation",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Games/Entertainment",
+  "Typing :: Typed",
+]
+
+# The simulation core is dependency-free on purpose: it must be trivially
+# vendorable into the future automation script and fast enough for Monte Carlo.
+dependencies = []
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.8"]
+# Screen tooling: window capture works with the standard library alone; the
+# ROI annotator and image decoding use Pillow, recording uses OpenCV.
+capture = ["pillow>=10.0"]
+record = ["opencv-python>=4.8", "numpy>=1.24", "pillow>=10.0"]
+vision = ["opencv-python>=4.8", "numpy>=1.24", "pillow>=10.0"]
+windows = [
+  "opencv-python>=4.8", "numpy>=1.24", "pillow>=10", "pywin32>=306",
+  "winrt-runtime", "winrt-Windows.Media.Ocr", "winrt-Windows.Globalization",
+  "winrt-Windows.Graphics.Imaging", "winrt-Windows.Storage",
+  "winrt-Windows.Storage.Streams", "winrt-Windows.Foundation",
+  "winrt-Windows.Foundation.Collections", "pyinstaller>=6.10",
+]
+dev = [
+  "pytest>=8.0",
+  "pytest-cov>=5.0",
+  "ruff>=0.6",
+  "mypy>=1.10",
+]
+everything = ["schemacraft-assistant[plot,capture,record,vision,dev]"]
+
+[project.scripts]
+schemacraft = "schemacraft_assistant.cli:main"
+schemacraft-roi = "schemacraft_assistant.tools.roi_gui:main"
+schemacraft-template = "schemacraft_assistant.tools.template_gui:main"
+schemacraft-record = "schemacraft_assistant.tools.recorder_gui:main"
+schemacraft-shotgui = "schemacraft_assistant.tools.shot_gui:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/schemacraft_assistant"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "docs", "samples", "examples", "artifacts", "README.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["schemacraft_assistant"]
+branch = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "C4", "PIE", "PERF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # allow CJK punctuation in labels
+
+[tool.ruff.lint.isort]
+known-first-party = ["schemacraft_assistant"]
+
+[tool.mypy]
+python_version = "3.12"
+packages = ["schemacraft_assistant"]
+strict = true
+warn_unreachable = true
+pretty = true
+
+[[tool.mypy.overrides]]
+module = ["matplotlib", "matplotlib.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["PIL", "PIL.*", "cv2", "numpy", "numpy.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["winrt", "winrt.*", "win32gui", "win32con"]
+follow_imports = "skip"
+ignore_missing_imports = true
+
+

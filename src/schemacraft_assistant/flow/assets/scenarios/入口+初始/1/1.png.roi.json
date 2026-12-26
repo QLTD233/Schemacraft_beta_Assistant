@@ -1,0 +1,132 @@
+{
+  "schema": "schemacraft.roi/1",
+  "width": 2556,
+  "height": 1440,
+  "canonical_size": [
+    2560,
+    1440
+  ],
+  "regions": [
+    {
+      "name": "sign_2",
+      "kind": "polygon",
+      "points": [
+        [
+          98,
+          52
+        ],
+        [
+          196,
+          52
+        ],
+        [
+          196,
+          113
+        ],
+        [
+          98,
+          113
+        ]
+      ],
+      "bbox": [
+        98,
+        52,
+        98,
+        61
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sign_1",
+      "kind": "polygon",
+      "points": [
+        [
+          2379,
+          83
+        ],
+        [
+          2440,
+          83
+        ],
+        [
+          2440,
+          154
+        ],
+        [
+          2379,
+          154
+        ]
+      ],
+      "bbox": [
+        2379,
+        83,
+        61,
+        71
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr_1",
+      "kind": "polygon",
+      "points": [
+        [
+          1797,
+          55
+        ],
+        [
+          2032,
+          55
+        ],
+        [
+          2032,
+          116
+        ],
+        [
+          1797,
+          116
+        ]
+      ],
+      "bbox": [
+        1797,
+        55,
+        235,
+        61
+      ],
+      "template": "templates/sign_ocr_1.png",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr_2",
+      "kind": "polygon",
+      "points": [
+        [
+          2098,
+          1180
+        ],
+        [
+          2239,
+          1180
+        ],
+        [
+          2239,
+          1254
+        ],
+        [
+          2098,
+          1254
+        ]
+      ],
+      "bbox": [
+        2098,
+        1180,
+        141,
+        74
+      ],
+      "template": "",
+      "parent": ""
+    }
+  ],
+  "image": "1.png"
+}

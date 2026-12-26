@@ -1,0 +1,249 @@
+{
+  "sinner": "ウーティス",
+  "sinner_zh": "奥提斯",
+  "sinner_index": "11",
+  "count": 16,
+  "items": [
+    {
+      "id": "11101",
+      "name_zh": "LCB 罪人",
+      "name_jp": "LCB 囚人",
+      "rarity": 1,
+      "cost": 0,
+      "sins": [
+        "怠惰",
+        "傲慢",
+        "忧郁"
+      ],
+      "sinner": "11",
+      "name_en": "LCB Sinner",
+      "name_kr": "LCB 수감자"
+    },
+    {
+      "id": "11102",
+      "name_zh": "剑契组 杀手",
+      "name_jp": "剣契 殺手",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "愤怒",
+        "色欲",
+        "傲慢"
+      ],
+      "sinner": "11",
+      "name_en": "Blade Lineage Salsu",
+      "name_kr": "검계 살수"
+    },
+    {
+      "id": "11103",
+      "name_zh": "G公司 部长",
+      "name_jp": "G社 部長",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "怠惰",
+        "暴食",
+        "忧郁"
+      ],
+      "sinner": "11",
+      "name_en": "G Corp. Head Manager",
+      "name_kr": "G사 부장"
+    },
+    {
+      "id": "11104",
+      "name_zh": "Seven协会 南部6科科长",
+      "name_jp": "南部セブン協会 6課部長",
+      "rarity": 3,
+      "sins": [
+        "暴食",
+        "怠惰",
+        "色欲"
+      ],
+      "sinner": "11",
+      "cost": 2,
+      "name_en": "Seven Assoc. South Section 6 Director",
+      "name_kr": "남부 세븐 협회 6과 부장"
+    },
+    {
+      "id": "11105",
+      "name_zh": "臼齿事务所 收尾人",
+      "name_jp": "奥歯事務所 フィクサー",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "愤怒",
+        "色欲",
+        "怠惰"
+      ],
+      "sinner": "11",
+      "name_en": "Molar Office Fixer",
+      "name_kr": "어금니 사무소 해결사"
+    },
+    {
+      "id": "11106",
+      "name_zh": "Cinq协会 南部4科",
+      "name_jp": "南部センク協会 4課",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "傲慢",
+        "忧郁",
+        "色欲"
+      ],
+      "sinner": "11",
+      "name_en": "Cinq Assoc. South Section 4",
+      "name_kr": "남부 섕크 협회 4과"
+    },
+    {
+      "id": "11107",
+      "name_zh": "脑叶公司E.G.O:: 魔弹",
+      "name_jp": "ロボトミーE.G.O:: 魔弾",
+      "rarity": 3,
+      "sins": [
+        "愤怒",
+        "傲慢",
+        "傲慢"
+      ],
+      "sinner": "11",
+      "cost": 3,
+      "name_en": "Lobotomy E.G.O::Magic Bullet",
+      "name_kr": "로보토미 E.G.O:: 마탄"
+    },
+    {
+      "id": "11108",
+      "name_zh": "呼啸山庄 首席管家",
+      "name_jp": "ワザリング・ハイツ チーフバトラー",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "傲慢",
+        "忧郁",
+        "色欲"
+      ],
+      "sinner": "11",
+      "name_en": "Wuthering Heights Chief Butler",
+      "name_kr": "워더링하이츠 치프 버틀러"
+    },
+    {
+      "id": "11109",
+      "name_zh": "环指 点彩派 学徒",
+      "name_jp": "薬指点描派 スチューデント",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "色欲",
+        "愤怒",
+        "暴食"
+      ],
+      "sinner": "11",
+      "name_en": "The Ring Pointillist Student",
+      "name_kr": "약지 점묘파 스튜던트"
+    },
+    {
+      "id": "11110",
+      "name_zh": "W公司 3级 清扫组长",
+      "name_jp": "W社 3級 整理要員チーフ",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "傲慢",
+        "嫉妒",
+        "忧郁"
+      ],
+      "sinner": "11",
+      "name_en": "W Corp. L3 Cleanup Captain",
+      "name_kr": "W사 3등급 정리 요원 팀장"
+    },
+    {
+      "id": "11111",
+      "name_zh": "拉·曼却领 理发师",
+      "name_jp": "ラ・マンチャランド 理髪師",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "暴食",
+        "色欲",
+        "愤怒"
+      ],
+      "sinner": "11",
+      "name_en": "The Barber of La Manchaland",
+      "name_kr": "라만차랜드 이발사"
+    },
+    {
+      "id": "11112",
+      "name_zh": "黑兽 - 卯",
+      "name_jp": "黒獣 - 卯",
+      "rarity": 3,
+      "sins": [
+        "怠惰",
+        "暴食",
+        "忧郁"
+      ],
+      "sinner": "11",
+      "cost": 4,
+      "name_en": "Heishou Pack - Mao Branch",
+      "name_kr": "흑수 - 묘"
+    },
+    {
+      "id": "11113",
+      "name_zh": "T公司 3级 强制征收人员",
+      "name_jp": "T社3級 強制徴収職 職員",
+      "rarity": 3,
+      "sins": [
+        "傲慢",
+        "怠惰",
+        "色欲"
+      ],
+      "sinner": "11",
+      "cost": 4,
+      "name_en": "T Corp. Class 3 VDCU Staff",
+      "name_kr": "T사 3등급 강력징수직 직원"
+    },
+    {
+      "id": "11114",
+      "name_zh": "LCA 瓦吉特 先锋三队 队长",
+      "name_jp": "LCA ウアジェト先鋒三隊隊長",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "傲慢",
+        "怠惰",
+        "忧郁"
+      ],
+      "sinner": "11",
+      "name_en": "LCA Udjat Vanguard Team 3 Leader",
+      "name_kr": "LCA 우제트 선봉 3팀 팀장"
+    },
+    {
+      "id": "11115",
+      "name_zh": "蜘蛛巢 中指 父辈",
+      "name_jp": "蜘蛛の巣 中指の親方",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "色欲",
+        "嫉妒",
+        "嫉妒"
+      ],
+      "sinner": "11",
+      "name_en": "The House of Spiders: The Middle Nursefather",
+      "name_kr": "거미집 중지 아비"
+    },
+    {
+      "id": "11116",
+      "name_zh": "楔子事务所 代表",
+      "name_jp": "楔事務所 代表",
+      "rarity": 3,
+      "cost": 6,
+      "sins": [
+        "色欲",
+        "怠惰",
+        "傲慢"
+      ],
+      "sinner": "11",
+      "date": "2026-11-12",
+      "name_en": "Wedge Office Rep",
+      "name_kr": "쐐기 사무소 대표"
+    }
+  ]
+}

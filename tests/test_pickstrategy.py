@@ -1,0 +1,129 @@
+"""对比卡包选卡的实际收益、上限和替换状态。"""
+import pytest
+
+from schemacraft_assistant.app.options import load_choices
+from schemacraft_assistant.app.strategy import IdentityWeight, PackWeights
+from schemacraft_assistant.flow import pickstrategy, rewardpick
+from schemacraft_assistant.run.state import RunState, RunStateError
+from schemacraft_assistant.run.updates import Update
+
+
+def card(cid, level, generic=False):
+    item = next(c for c in load_choices() if c.identity_id == cid)
+    return rewardpick.IdentityCard(
+        1, (0, 0, 1, 1), level=level, cost=item.cost, candidates=[item], shard=level,
+        shard_verified=True, generic=generic,
+    )
+
+
+def choose(run, cards, weights, count=1):
+    screen = rewardpick.RewardScreen(identities=cards)
+    for i, c in enumerate(cards, 1):
+        c.slot = i
+    table = PackWeights(identities=[IdentityWeight(k, v) for k, v in weights.items()])
+    return pickstrategy.choose(Update(run, "pack"), screen, table, count)
+
+
+@pytest.fixture
+def run(tmp_path, monkeypatch):
+    monkeypatch.setenv("SCHEMACRAFT_RUN_DIR", str(tmp_path))
+    return RunState.create(plane=3)
+
+
+def test_generic_cap_is_per_identity(run):
+    run.enrol("03", "主力", identity_id="10315", sync=3)
+    run.add_shards("03", 1)
+    run.save()
+    plan = choose(run, [card("10302", 2, True)], {"10315": 7, "10302": 2})
+    assert plan.changes[0]["action"] == "generic_shards"
+    assert run.sinner("03").identity.shards == 1
+    assert plan.commit()
+    saved = RunState.load()
+    saved.add_shards("03", 20)
+    slot = saved.sinner("03").identity
+    assert (slot.sync, slot.shards, slot.needed, slot.sync_cap) == (3, 0, 0, 3)
+    with pytest.raises(RunStateError):
+        Update(saved, "growth").growth("03", "10315")
+    update = Update(saved, "swap")
+    update.identity("10307", 2, old="10315")
+    new = update.state.sinner("03").identity
+    assert (new.sync, new.shards, new.sync_cap) == (3, 0, 4)
+
+
+def test_generic_does_not_determine_level_or_consume_personal_shards(run):
+    run.enrol("03", "已有", identity_id="10315", sync=2)
+    run.add_shards("03", 1)
+    plan = choose(run, [card("10302", 3, True)], {"10315": 7, "10302": 2})
+    slot = plan.state.sinner("03").identity
+    assert (slot.sync, slot.shards, slot.sync_cap) == (2, 1, 4)
+
+
+def test_generic_low_priority_even_if_card_high_weight(run):
+    run.enrol("03", "主力", identity_id="10315", sync=3)
+    plan = choose(run, [card("10315", 3, True), card("10102", 1)], {"10315": 7, "10102": 2})
+    assert plan.changes[0]["card"] == 2
+    assert plan.state.sinner("03").identity.sync_cap == 3
+
+
+def test_low_card_can_finish_priority_unit(run):
+    run.enrol("03", "主力", identity_id="10315", sync=2)
+    run.add_shards("03", 2)
+    plan = choose(run, [card("10117", 2), card("10302", 1)], {"10315": 7, "10117": 6, "10302": 1})
+    assert plan.changes[0]["action"] == "shards"
+    assert plan.state.sinner("03").identity.sync == 3
+
+
+def test_no_expensive_downgrade_but_priority_can_override(run):
+    run.enrol("03", "过渡", identity_id="10313", sync=3)
+    choices = [card("10315", 1)]
+    weights = {"10315": 6, "10313": 5}
+    plan = choose(run, choices, weights)
+    assert plan.changes[0]["action"] == "shards"
+    run.priority_identity_id = "10315"
+    plan = choose(run, choices, weights)
+    assert plan.changes[0]["action"] == "replace"
+    assert plan.changes[0]["refund"] == 3
+    assert plan.state.sinner("03").identity.sync == 2
+
+
+def test_same_sinner_picks_count_each_upgrade_once(run):
+    run.enrol("03", "主力", identity_id="10315", sync=2)
+    run.add_shards("03", 2)
+    plan = choose(run, [card("10301", 1), card("10302", 1)], {"10315": 7, "10301": 1, "10302": 1}, 2)
+    assert [c["action"] for c in plan.changes] == ["shards", "shards"]
+    slot = plan.state.sinner("03").identity
+    assert (slot.sync, slot.shards) == (3, 1)
+
+
+def test_normal_three_can_reach_four(run):
+    run.enrol("03", "主力", identity_id="10315", sync=3)
+    plan = choose(run, [card("10301", 3)], {"10315": 7, "10301": 1})
+    assert plan.state.sinner("03").identity.sync == 4
+
+
+def test_second_stage_replacement_refund(run):
+    run.enrol("03", "过渡", identity_id="10301", sync=2)
+    update = Update(run, "pack")
+    update.identity("10315", 1, old="10301")
+    assert update.changes[-1]["refund"] == 1
+    slot = update.state.sinner("03").identity
+    assert (slot.sync, slot.shards) == (1, 1)
+
+
+def test_missing_label_cannot_promote_three(run):
+    run.enrol("03", "主力", identity_id="10315", sync=3)
+    plan = choose(run, [card("10302", 3, None), card("10101", 1)], {"10315": 7, "10302": 2, "10101": 1})
+    assert plan.changes[0]["card"] == 2
+    assert plan.state.sinner("03").identity.sync == 3
+
+
+@pytest.mark.parametrize("plane,action", [(1, "shards"), (4, "replace")])
+def test_same_offer_changes_with_progress(run, plane, action):
+    run.set_plane(plane)
+    run.enrol("03", "前期主力", identity_id="10313", sync=3)
+    plan = choose(run, [card("10315", 2)], {"10315": 8, "10313": 6})
+    assert plan.changes[0]["action"] == action
+    if action == "replace":
+        assert plan.changes[0]["weight_benefit"] == 6
+        assert plan.changes[0]["sync_loss"] == 2
+        assert plan.changes[0]["refund"] == 3

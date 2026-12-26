@@ -1,0 +1,89 @@
+{
+  "sinner": "ウーティス",
+  "sinner_zh": "奥提斯",
+  "sinner_index": "11",
+  "count": 9,
+  "items": [
+    {
+      "id": "21101",
+      "name_zh": "致智慧与苦难",
+      "name_jp": "ト・パソス・マソス",
+      "rarity": "zayin",
+      "sinner": "11",
+      "name_en": "To Páthos Máthos",
+      "name_kr": "토 파토스 마토스"
+    },
+    {
+      "id": "21102",
+      "name_zh": "黑檀枝干",
+      "name_jp": "黒い枝",
+      "rarity": "he",
+      "sinner": "11",
+      "name_en": "Ebony Stem",
+      "name_kr": "검은줄기"
+    },
+    {
+      "id": "21103",
+      "name_zh": "空即是色",
+      "name_jp": "空即是色",
+      "rarity": "teth",
+      "sinner": "11",
+      "name_en": "Ya Śūnyatā Tad Rūpam",
+      "name_kr": "공즉시색"
+    },
+    {
+      "id": "21104",
+      "name_zh": "狐雨",
+      "name_jp": "狐雨",
+      "rarity": "teth",
+      "sinner": "11",
+      "name_en": "Sunshower",
+      "name_kr": "여우비"
+    },
+    {
+      "id": "21105",
+      "name_zh": "悲惨假日",
+      "name_jp": "ホリデイ",
+      "rarity": "he",
+      "sinner": "11",
+      "name_en": "Holiday",
+      "name_kr": "홀리데이"
+    },
+    {
+      "id": "21106",
+      "name_zh": "拘束",
+      "name_jp": "拘束",
+      "rarity": "waw",
+      "sinner": "11",
+      "name_en": "Binds",
+      "name_kr": "구속"
+    },
+    {
+      "id": "21107",
+      "name_zh": "次元撕裂者",
+      "name_jp": "次元裂き",
+      "rarity": "he",
+      "sinner": "11",
+      "name_en": "Dimension Shredder",
+      "name_kr": "차원찢개"
+    },
+    {
+      "id": "21108",
+      "name_zh": "魔弹",
+      "name_jp": "魔弾",
+      "rarity": "he",
+      "sinner": "11",
+      "name_en": "Magic Bullet",
+      "name_kr": "마탄"
+    },
+    {
+      "id": "21109",
+      "name_zh": "我出剪刀，你呢？",
+      "name_jp": "私はチョキを出すね、そっちは？",
+      "rarity": "zayin",
+      "sinner": "11",
+      "name_en": "I'll Go fer Scissors. How 'Bout You?",
+      "name_kr": "난 가위를 낼게, 너는?"
+    }
+  ]
+}

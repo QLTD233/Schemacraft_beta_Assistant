@@ -1,0 +1,72 @@
+{
+  "schema": "schemacraft.roi/1",
+  "width": 2560,
+  "height": 1440,
+  "canonical_size": [
+    2560,
+    1440
+  ],
+  "regions": [
+    {
+      "name": "sign_ocr_1",
+      "kind": "polygon",
+      "points": [
+        [
+          1088,
+          479
+        ],
+        [
+          1466,
+          479
+        ],
+        [
+          1466,
+          547
+        ],
+        [
+          1088,
+          547
+        ]
+      ],
+      "bbox": [
+        1088,
+        479,
+        378,
+        68
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr_2",
+      "kind": "polygon",
+      "points": [
+        [
+          1321,
+          886
+        ],
+        [
+          1629,
+          886
+        ],
+        [
+          1629,
+          948
+        ],
+        [
+          1321,
+          948
+        ]
+      ],
+      "bbox": [
+        1321,
+        886,
+        308,
+        62
+      ],
+      "template": "",
+      "parent": ""
+    }
+  ],
+  "image": "2.png"
+}

@@ -1,0 +1,852 @@
+{
+  "schema": "schemacraft.roi/1",
+  "width": 2560,
+  "height": 1440,
+  "canonical_size": [
+    2560,
+    1440
+  ],
+  "regions": [
+    {
+      "name": "sinner_sign_1",
+      "kind": "polygon",
+      "points": [
+        [
+          1475,
+          246
+        ],
+        [
+          1581,
+          246
+        ],
+        [
+          1581,
+          349
+        ],
+        [
+          1475,
+          349
+        ]
+      ],
+      "bbox": [
+        1475,
+        246,
+        106,
+        103
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sinner_sign_2",
+      "kind": "polygon",
+      "points": [
+        [
+          1627,
+          246
+        ],
+        [
+          1733,
+          246
+        ],
+        [
+          1733,
+          349
+        ],
+        [
+          1627,
+          349
+        ]
+      ],
+      "bbox": [
+        1627,
+        246,
+        106,
+        103
+      ],
+      "template": "templates/sinner_sign_2.png",
+      "parent": ""
+    },
+    {
+      "name": "sinner_sign_3",
+      "kind": "polygon",
+      "points": [
+        [
+          1774,
+          246
+        ],
+        [
+          1880,
+          246
+        ],
+        [
+          1880,
+          349
+        ],
+        [
+          1774,
+          349
+        ]
+      ],
+      "bbox": [
+        1774,
+        246,
+        106,
+        103
+      ],
+      "template": "templates/sinner_sign_3.png",
+      "parent": ""
+    },
+    {
+      "name": "sinner_sign_4",
+      "kind": "polygon",
+      "points": [
+        [
+          1924,
+          246
+        ],
+        [
+          2030,
+          246
+        ],
+        [
+          2030,
+          349
+        ],
+        [
+          1924,
+          349
+        ]
+      ],
+      "bbox": [
+        1924,
+        246,
+        106,
+        103
+      ],
+      "template": "templates/sinner_sign_4.png",
+      "parent": ""
+    },
+    {
+      "name": "sinner_sign_5",
+      "kind": "polygon",
+      "points": [
+        [
+          2071,
+          246
+        ],
+        [
+          2177,
+          246
+        ],
+        [
+          2177,
+          349
+        ],
+        [
+          2071,
+          349
+        ]
+      ],
+      "bbox": [
+        2071,
+        246,
+        106,
+        103
+      ],
+      "template": "templates/sinner_sign_5.png",
+      "parent": ""
+    },
+    {
+      "name": "sinner_sign_6",
+      "kind": "polygon",
+      "points": [
+        [
+          2223,
+          246
+        ],
+        [
+          2329,
+          246
+        ],
+        [
+          2329,
+          349
+        ],
+        [
+          2223,
+          349
+        ]
+      ],
+      "bbox": [
+        2223,
+        246,
+        106,
+        103
+      ],
+      "template": "templates/sinner_sign_6.png",
+      "parent": ""
+    },
+    {
+      "name": "sinner_sign_7",
+      "kind": "polygon",
+      "points": [
+        [
+          1476,
+          368
+        ],
+        [
+          1582,
+          368
+        ],
+        [
+          1582,
+          471
+        ],
+        [
+          1476,
+          471
+        ]
+      ],
+      "bbox": [
+        1476,
+        368,
+        106,
+        103
+      ],
+      "template": "templates/sinner_sign_7.png",
+      "parent": ""
+    },
+    {
+      "name": "sinner_sign_8",
+      "kind": "polygon",
+      "points": [
+        [
+          1623,
+          368
+        ],
+        [
+          1729,
+          368
+        ],
+        [
+          1729,
+          471
+        ],
+        [
+          1623,
+          471
+        ]
+      ],
+      "bbox": [
+        1623,
+        368,
+        106,
+        103
+      ],
+      "template": "templates/sinner_sign_8.png",
+      "parent": ""
+    },
+    {
+      "name": "sinner_sign_9",
+      "kind": "polygon",
+      "points": [
+        [
+          1771,
+          368
+        ],
+        [
+          1877,
+          368
+        ],
+        [
+          1877,
+          471
+        ],
+        [
+          1771,
+          471
+        ]
+      ],
+      "bbox": [
+        1771,
+        368,
+        106,
+        103
+      ],
+      "template": "templates/sinner_sign_9.png",
+      "parent": ""
+    },
+    {
+      "name": "sinner_sign_10",
+      "kind": "polygon",
+      "points": [
+        [
+          1930,
+          368
+        ],
+        [
+          2036,
+          368
+        ],
+        [
+          2036,
+          471
+        ],
+        [
+          1930,
+          471
+        ]
+      ],
+      "bbox": [
+        1930,
+        368,
+        106,
+        103
+      ],
+      "template": "templates/sinner_sign_10.png",
+      "parent": ""
+    },
+    {
+      "name": "sinner_sign_11",
+      "kind": "polygon",
+      "points": [
+        [
+          2070,
+          368
+        ],
+        [
+          2176,
+          368
+        ],
+        [
+          2176,
+          471
+        ],
+        [
+          2070,
+          471
+        ]
+      ],
+      "bbox": [
+        2070,
+        368,
+        106,
+        103
+      ],
+      "template": "templates/sinner_sign_11.png",
+      "parent": ""
+    },
+    {
+      "name": "sinner_sign_12",
+      "kind": "polygon",
+      "points": [
+        [
+          2223,
+          368
+        ],
+        [
+          2329,
+          368
+        ],
+        [
+          2329,
+          471
+        ],
+        [
+          2223,
+          471
+        ]
+      ],
+      "bbox": [
+        2223,
+        368,
+        106,
+        103
+      ],
+      "template": "templates/sinner_sign_12.png",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr1",
+      "kind": "polygon",
+      "points": [
+        [
+          247,
+          49
+        ],
+        [
+          469,
+          49
+        ],
+        [
+          469,
+          117
+        ],
+        [
+          247,
+          117
+        ]
+      ],
+      "bbox": [
+        247,
+        49,
+        222,
+        68
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr2",
+      "kind": "polygon",
+      "points": [
+        [
+          742,
+          1257
+        ],
+        [
+          867,
+          1257
+        ],
+        [
+          867,
+          1297
+        ],
+        [
+          742,
+          1297
+        ]
+      ],
+      "bbox": [
+        742,
+        1257,
+        125,
+        40
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr3",
+      "kind": "polygon",
+      "points": [
+        [
+          989,
+          1278
+        ],
+        [
+          1211,
+          1278
+        ],
+        [
+          1211,
+          1344
+        ],
+        [
+          989,
+          1344
+        ]
+      ],
+      "bbox": [
+        989,
+        1278,
+        222,
+        66
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr4",
+      "kind": "polygon",
+      "points": [
+        [
+          762,
+          1305
+        ],
+        [
+          847,
+          1305
+        ],
+        [
+          847,
+          1367
+        ],
+        [
+          762,
+          1367
+        ]
+      ],
+      "bbox": [
+        762,
+        1305,
+        85,
+        62
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr5",
+      "kind": "polygon",
+      "points": [
+        [
+          1235,
+          1275
+        ],
+        [
+          1339,
+          1275
+        ],
+        [
+          1339,
+          1345
+        ],
+        [
+          1235,
+          1345
+        ]
+      ],
+      "bbox": [
+        1235,
+        1275,
+        104,
+        70
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sign_card_1",
+      "kind": "polygon",
+      "points": [
+        [
+          1470,
+          505
+        ],
+        [
+          1677,
+          505
+        ],
+        [
+          1677,
+          842
+        ],
+        [
+          1470,
+          842
+        ]
+      ],
+      "bbox": [
+        1470,
+        505,
+        207,
+        337
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sign_cost_1",
+      "kind": "polygon",
+      "points": [
+        [
+          1649,
+          509
+        ],
+        [
+          1627,
+          532
+        ],
+        [
+          1648,
+          555
+        ],
+        [
+          1672,
+          532
+        ]
+      ],
+      "bbox": [
+        1627,
+        509,
+        45,
+        46
+      ],
+      "template": "",
+      "parent": "sign_card_1"
+    },
+    {
+      "name": "sign_name_1",
+      "kind": "polygon",
+      "points": [
+        [
+          1478,
+          725
+        ],
+        [
+          1668,
+          725
+        ],
+        [
+          1668,
+          780
+        ],
+        [
+          1478,
+          780
+        ]
+      ],
+      "bbox": [
+        1478,
+        725,
+        190,
+        55
+      ],
+      "template": "",
+      "parent": "sign_card_1"
+    },
+    {
+      "name": "sign_card_2",
+      "kind": "polygon",
+      "points": [
+        [
+          1690,
+          505
+        ],
+        [
+          1897,
+          505
+        ],
+        [
+          1897,
+          842
+        ],
+        [
+          1690,
+          842
+        ]
+      ],
+      "bbox": [
+        1690,
+        505,
+        207,
+        337
+      ],
+      "template": "templates/sign_card_2.png",
+      "parent": ""
+    },
+    {
+      "name": "sign_card_3",
+      "kind": "polygon",
+      "points": [
+        [
+          1909,
+          505
+        ],
+        [
+          2116,
+          505
+        ],
+        [
+          2116,
+          842
+        ],
+        [
+          1909,
+          842
+        ]
+      ],
+      "bbox": [
+        1909,
+        505,
+        207,
+        337
+      ],
+      "template": "templates/sign_card_3.png",
+      "parent": ""
+    },
+    {
+      "name": "sign_card_4",
+      "kind": "polygon",
+      "points": [
+        [
+          2132,
+          505
+        ],
+        [
+          2339,
+          505
+        ],
+        [
+          2339,
+          842
+        ],
+        [
+          2132,
+          842
+        ]
+      ],
+      "bbox": [
+        2132,
+        505,
+        207,
+        337
+      ],
+      "template": "templates/sign_card_4.png",
+      "parent": ""
+    },
+    {
+      "name": "sign_card_5",
+      "kind": "polygon",
+      "points": [
+        [
+          1471,
+          857
+        ],
+        [
+          1678,
+          857
+        ],
+        [
+          1678,
+          1194
+        ],
+        [
+          1471,
+          1194
+        ]
+      ],
+      "bbox": [
+        1471,
+        857,
+        207,
+        337
+      ],
+      "template": "templates/sign_card_5.png",
+      "parent": ""
+    },
+    {
+      "name": "sign_card_6",
+      "kind": "polygon",
+      "points": [
+        [
+          1690,
+          857
+        ],
+        [
+          1897,
+          857
+        ],
+        [
+          1897,
+          1194
+        ],
+        [
+          1690,
+          1194
+        ]
+      ],
+      "bbox": [
+        1690,
+        857,
+        207,
+        337
+      ],
+      "template": "templates/sign_card_6.png",
+      "parent": ""
+    },
+    {
+      "name": "sign_card_7",
+      "kind": "polygon",
+      "points": [
+        [
+          1909,
+          857
+        ],
+        [
+          2116,
+          857
+        ],
+        [
+          2116,
+          1194
+        ],
+        [
+          1909,
+          1194
+        ]
+      ],
+      "bbox": [
+        1909,
+        857,
+        207,
+        337
+      ],
+      "template": "templates/sign_card_7.png",
+      "parent": ""
+    },
+    {
+      "name": "sign_card_8",
+      "kind": "polygon",
+      "points": [
+        [
+          2132,
+          857
+        ],
+        [
+          2339,
+          857
+        ],
+        [
+          2339,
+          1194
+        ],
+        [
+          2132,
+          1194
+        ]
+      ],
+      "bbox": [
+        2132,
+        857,
+        207,
+        337
+      ],
+      "template": "templates/sign_card_8.png",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr6",
+      "kind": "polygon",
+      "points": [
+        [
+          1466,
+          143
+        ],
+        [
+          1766,
+          143
+        ],
+        [
+          1766,
+          202
+        ],
+        [
+          1466,
+          202
+        ]
+      ],
+      "bbox": [
+        1466,
+        143,
+        300,
+        59
+      ],
+      "template": "",
+      "parent": ""
+    }
+  ],
+  "image": "4_1.png"
+}

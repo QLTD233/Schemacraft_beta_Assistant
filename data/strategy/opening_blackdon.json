@@ -1,0 +1,365 @@
+{
+  "schema": "schemacraft.strategy/1",
+  "name": "黑唐挂机队",
+  "source": {
+    "kind": "third_party_note",
+    "video": "BV1Sx1NzfEEv",
+    "video_note": "171 秒，黑唐挂机队运营公式",
+    "date": "2026-12-12",
+    "raw": [
+      "黑唐+任意初始人格开局（除箱宝良）",
+      "前三层全节点打一遍，问号可不走",
+      "三层关底自选良/宝",
+      "四层关底自选箱"
+    ]
+  },
+  "opening": {
+    "core": "黑唐",
+    "companion": "任意初始人格",
+    "exclude": [
+      "李箱",
+      "鸿璐",
+      "良秀"
+    ]
+  },
+  "route": {
+    "all_nodes_planes": [
+      1,
+      2,
+      3
+    ],
+    "skip_question": true,
+    "boss_choices": {
+      "3": [
+        "良秀",
+        "鸿璐"
+      ],
+      "4": [
+        "李箱"
+      ]
+    }
+  },
+  "picks": {
+    "浮士德": {
+      "early": [
+        "悔恨 E.G.O（群攻）"
+      ],
+      "late": [
+        "7浮",
+        "剑契",
+        "环指",
+        "黎明"
+      ]
+    },
+    "默尔索": {
+      "early": [
+        "随意"
+      ],
+      "late": [
+        "剑契",
+        "雷横",
+        "黄蜂"
+      ]
+    },
+    "希斯克利夫": {
+      "early": [
+        "船夫",
+        "裂纹"
+      ],
+      "late": [
+        "W夫",
+        "中指",
+        "拇指",
+        "句点",
+        "黑兽"
+      ],
+      "combo": "配合句点宝/君宝"
+    },
+    "以实玛利": {
+      "early": [
+        "六协会",
+        "Zwei协会",
+        "臼齿"
+      ],
+      "late": [
+        "红派",
+        "中指"
+      ]
+    },
+    "罗佳": {
+      "early": [
+        "十罗"
+      ],
+      "late": [
+        "拇指",
+        "绝望"
+      ],
+      "note": "别带 EGO"
+    },
+    "辛克莱": {
+      "early": [
+        "5辛",
+        "N辛",
+        "中指"
+      ],
+      "late": [
+        "黎明",
+        "拇指"
+      ]
+    },
+    "奥提斯": {
+      "early": [
+        "臼齿",
+        "W公司"
+      ],
+      "late": [
+        "中指",
+        "楔子"
+      ],
+      "optional": "有烧伤可选魔弹",
+      "boss": [
+        "T奥",
+        "瓦奥"
+      ]
+    },
+    "格里高尔": {
+      "early": [
+        "黎明"
+      ]
+    }
+  },
+  "transition": {
+    "purpose": "低费高性价比“打工”人格过渡（前三层）",
+    "keywords": [
+      "W公司",
+      "六协会",
+      "剑契组",
+      "环指 点彩派",
+      "Zwei协会",
+      "臼齿"
+    ],
+    "max_cost": 2,
+    "weights": {
+      "filled": false,
+      "notes": "后续按本人理解补充权重"
+    },
+    "candidates": [
+      {
+        "id": "10208",
+        "sinner": "02",
+        "name": "剑契组 杀手",
+        "cost": 1,
+        "rarity": 3
+      },
+      {
+        "id": "10508",
+        "sinner": "05",
+        "name": "剑契组 头领",
+        "cost": 1,
+        "rarity": 3
+      },
+      {
+        "id": "10202",
+        "sinner": "02",
+        "name": "W公司 2级 清扫人员",
+        "cost": 1,
+        "rarity": 2
+      },
+      {
+        "id": "10205",
+        "sinner": "02",
+        "name": "Zwei协会 南部4科",
+        "cost": 1,
+        "rarity": 2
+      },
+      {
+        "id": "10407",
+        "sinner": "04",
+        "name": "六协会 南部4科",
+        "cost": 1,
+        "rarity": 2
+      },
+      {
+        "id": "10502",
+        "sinner": "05",
+        "name": "六协会 南部6科",
+        "cost": 1,
+        "rarity": 2
+      },
+      {
+        "id": "10604",
+        "sinner": "06",
+        "name": "六协会 南部5科",
+        "cost": 1,
+        "rarity": 2
+      },
+      {
+        "id": "10606",
+        "sinner": "06",
+        "name": "W公司 2级 清扫人员",
+        "cost": 1,
+        "rarity": 2
+      },
+      {
+        "id": "10906",
+        "sinner": "09",
+        "name": "Zwei协会 南部5科",
+        "cost": 1,
+        "rarity": 2
+      },
+      {
+        "id": "11003",
+        "sinner": "10",
+        "name": "Zwei协会 南部6科",
+        "cost": 1,
+        "rarity": 2
+      },
+      {
+        "id": "11102",
+        "sinner": "11",
+        "name": "剑契组 杀手",
+        "cost": 1,
+        "rarity": 2
+      },
+      {
+        "id": "11202",
+        "sinner": "12",
+        "name": "六协会 南部6科",
+        "cost": 1,
+        "rarity": 2
+      },
+      {
+        "id": "10103",
+        "sinner": "01",
+        "name": "剑契组 杀手",
+        "cost": 2,
+        "rarity": 3
+      },
+      {
+        "id": "10106",
+        "sinner": "01",
+        "name": "W公司 3级 清扫人员",
+        "cost": 2,
+        "rarity": 3
+      },
+      {
+        "id": "10302",
+        "sinner": "03",
+        "name": "W公司 3级 清扫人员",
+        "cost": 2,
+        "rarity": 3
+      },
+      {
+        "id": "10405",
+        "sinner": "04",
+        "name": "W公司 3级 清扫人员",
+        "cost": 2,
+        "rarity": 3
+      },
+      {
+        "id": "10503",
+        "sinner": "05",
+        "name": "W公司 2级 清扫人员",
+        "cost": 2,
+        "rarity": 3
+      },
+      {
+        "id": "10806",
+        "sinner": "08",
+        "name": "六协会 南部4科",
+        "cost": 2,
+        "rarity": 3
+      },
+      {
+        "id": "11002",
+        "sinner": "10",
+        "name": "剑契组 杀手",
+        "cost": 2,
+        "rarity": 3
+      },
+      {
+        "id": "11206",
+        "sinner": "12",
+        "name": "Zwei协会 南部4科",
+        "cost": 2,
+        "rarity": 3
+      },
+      {
+        "id": "10105",
+        "sinner": "01",
+        "name": "臼齿事务所 收尾人",
+        "cost": 2,
+        "rarity": 2
+      },
+      {
+        "id": "10308",
+        "sinner": "03",
+        "name": "剑契组 杀手",
+        "cost": 2,
+        "rarity": 2
+      },
+      {
+        "id": "11007",
+        "sinner": "10",
+        "name": "臼齿修船厂 收尾人",
+        "cost": 2,
+        "rarity": 2
+      },
+      {
+        "id": "11109",
+        "sinner": "11",
+        "name": "环指 点彩派 学徒",
+        "cost": 2,
+        "rarity": 2
+      }
+    ]
+  },
+  "shorthand": {
+    "黑唐": {
+      "guess": "黑兽 - 未",
+      "id": "10313",
+      "confidence": "low"
+    },
+    "箱宝良": {
+      "guess": "李箱 / 鸿璐 / 良秀",
+      "confidence": "high"
+    },
+    "二协": {
+      "guess": "Zwei协会",
+      "confidence": "high"
+    },
+    "船夫": {
+      "guess": "裴廓德号 鱼叉手",
+      "id": "10707",
+      "confidence": "medium"
+    },
+    "十罗": {
+      "guess": null,
+      "confidence": "todo"
+    },
+    "7浮": {
+      "guess": null,
+      "confidence": "todo"
+    },
+    "宝君宝": {
+      "guess": null,
+      "confidence": "todo"
+    },
+    "5辛": {
+      "guess": null,
+      "confidence": "todo"
+    },
+    "N辛": {
+      "guess": null,
+      "confidence": "todo"
+    },
+    "雷横": {
+      "guess": null,
+      "confidence": "todo"
+    },
+    "绝望": {
+      "guess": null,
+      "confidence": "todo"
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "sinner": "ロージャ",
+  "sinner_zh": "罗佳",
+  "sinner_index": "09",
+  "count": 10,
+  "items": [
+    {
+      "id": "20901",
+      "name_zh": "覆水难收",
+      "name_jp": "投げられたもの",
+      "rarity": "zayin",
+      "sinner": "09",
+      "name_en": "What is Cast",
+      "name_kr": "던져지는 것"
+    },
+    {
+      "id": "20902",
+      "name_zh": "第四根火柴之焰",
+      "name_jp": "4本目のマッチの火",
+      "rarity": "he",
+      "sinner": "09",
+      "name_en": "4th Match Flame",
+      "name_kr": "4번째 성냥불"
+    },
+    {
+      "id": "20903",
+      "name_zh": "冰结之爪",
+      "name_jp": "氷の脚",
+      "rarity": "teth",
+      "sinner": "09",
+      "name_en": "Rime Shank",
+      "name_kr": "얼음다리"
+    },
+    {
+      "id": "20904",
+      "name_zh": "沸腾腐蚀",
+      "name_jp": "沸き立つ腐食",
+      "rarity": "teth",
+      "sinner": "09",
+      "name_en": "Effervescent Corrosion",
+      "name_kr": "들끓는 부식"
+    },
+    {
+      "id": "20905",
+      "name_zh": "执行",
+      "name_jp": "執行",
+      "rarity": "he",
+      "sinner": "09",
+      "name_en": "Pursuance",
+      "name_kr": "집행"
+    },
+    {
+      "id": "20906",
+      "name_zh": "血欲",
+      "name_jp": "血色の欲望",
+      "rarity": "waw",
+      "sinner": "09",
+      "name_en": "Sanguine Desire",
+      "name_kr": "핏빛욕망"
+    },
+    {
+      "id": "20907",
+      "name_zh": "诅咒之钉",
+      "name_jp": "呪いの釘",
+      "rarity": "he",
+      "sinner": "09",
+      "name_en": "Hex Nail",
+      "name_kr": "저주못"
+    },
+    {
+      "id": "20908",
+      "name_zh": "指定审判",
+      "name_jp": "指定裁判",
+      "rarity": "waw",
+      "sinner": "09",
+      "name_en": "Indicant's Trial",
+      "name_kr": "지정 재판"
+    },
+    {
+      "id": "20909",
+      "name_zh": "步入晚霞",
+      "name_jp": "夕焼けの中へ",
+      "rarity": "zayin",
+      "sinner": "09",
+      "name_en": "Into the Sunset",
+      "name_kr": "노을 속으로"
+    },
+    {
+      "id": "20910",
+      "name_zh": "镜反射触觉",
+      "name_jp": "鏡触覚",
+      "rarity": "teth",
+      "sinner": "09",
+      "name_en": "Mirror-touch",
+      "name_kr": "거울촉각"
+    }
+  ]
+}

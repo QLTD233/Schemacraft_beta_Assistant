@@ -1,0 +1,13 @@
+{
+  "schema": "schemacraft.screens/1",
+  "screens": {
+    "3p2e": {
+      "label": "3 人格 + 2 E.G.O",
+      "counts": {
+        "persona_card": 3,
+        "ego_card": 2
+      },
+      "source": "shot_latest1.png"
+    }
+  }
+}

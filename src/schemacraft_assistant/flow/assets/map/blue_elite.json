@@ -1,0 +1,23 @@
+{
+  "schema": "schemacraft.template/1",
+  "name": "blue_elite",
+  "box": [
+    76,
+    72,
+    136,
+    132
+  ],
+  "size": [
+    60,
+    60
+  ],
+  "masked": false,
+  "mask_source": "none",
+  "tolerance": 18,
+  "seeds": [],
+  "files": {
+    "template": "blue_elite.png",
+    "mask": null
+  },
+  "created_at": "2026-12-08T13:34:14+0800"
+}

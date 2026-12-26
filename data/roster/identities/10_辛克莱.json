@@ -1,0 +1,280 @@
+{
+  "sinner": "シンクレア",
+  "sinner_zh": "辛克莱",
+  "sinner_index": "10",
+  "count": 18,
+  "items": [
+    {
+      "id": "11001",
+      "name_zh": "LCB 罪人",
+      "name_jp": "LCB 囚人",
+      "rarity": 1,
+      "cost": 0,
+      "sins": [
+        "傲慢",
+        "愤怒",
+        "嫉妒"
+      ],
+      "sinner": "10",
+      "name_en": "LCB Sinner",
+      "name_kr": "LCB 수감자"
+    },
+    {
+      "id": "11002",
+      "name_zh": "剑契组 杀手",
+      "name_jp": "剣契 殺手",
+      "rarity": 3,
+      "cost": 2,
+      "sins": [
+        "暴食",
+        "愤怒",
+        "傲慢"
+      ],
+      "sinner": "10",
+      "name_en": "Blade Lineage Salsu",
+      "name_kr": "검계 살수"
+    },
+    {
+      "id": "11003",
+      "name_zh": "Zwei协会 南部6科",
+      "name_jp": "南部ツヴァイ協会 6課",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "忧郁",
+        "愤怒",
+        "怠惰"
+      ],
+      "sinner": "10",
+      "name_en": "Zwei Assoc. South Section 6",
+      "name_kr": "남부 츠바이 협회 6과"
+    },
+    {
+      "id": "11004",
+      "name_zh": "流浪乐队 老大",
+      "name_jp": "マリアッチ ボス",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "怠惰",
+        "嫉妒",
+        "忧郁"
+      ],
+      "sinner": "10",
+      "name_en": "Los Mariachis Jefe",
+      "name_kr": "마리아치 보스"
+    },
+    {
+      "id": "11005",
+      "name_zh": "准执柄者",
+      "name_jp": "握らんとする者",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "忧郁",
+        "色欲",
+        "愤怒"
+      ],
+      "sinner": "10",
+      "name_en": "The One Who Shall Grip",
+      "name_kr": "쥐어들 자"
+    },
+    {
+      "id": "11006",
+      "name_zh": "脑叶公司E.G.O:: 朱符",
+      "name_jp": "ロボトミーE.G.O:: 紅籍",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "暴食",
+        "傲慢",
+        "色欲"
+      ],
+      "sinner": "10",
+      "name_en": "Lobotomy E.G.O::Red Sheet",
+      "name_kr": "로보토미 E.G.O:: 홍적"
+    },
+    {
+      "id": "11007",
+      "name_zh": "臼齿修船厂 收尾人",
+      "name_jp": "奥歯ボートセンター フィクサー",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "忧郁",
+        "嫉妒",
+        "暴食"
+      ],
+      "sinner": "10",
+      "name_en": "Molar Boatworks Fixer",
+      "name_kr": "어금니 보트 센터 해결사"
+    },
+    {
+      "id": "11008",
+      "name_zh": "Cinq协会 南部4科科长",
+      "name_jp": "南部センク協会 4課 部長",
+      "rarity": 3,
+      "sins": [
+        "暴食",
+        "傲慢",
+        "色欲"
+      ],
+      "sinner": "10",
+      "cost": 2,
+      "name_en": "Cinq Assoc. South Section 4 Director",
+      "name_kr": "남부 섕크 협회 4과 부장"
+    },
+    {
+      "id": "11009",
+      "name_zh": "黎明事务所 收尾人",
+      "name_jp": "夜明事務所 フィクサー",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "忧郁",
+        "嫉妒",
+        "愤怒"
+      ],
+      "sinner": "10",
+      "name_en": "Dawn Office Fixer",
+      "name_kr": "새벽 사무소 해결사"
+    },
+    {
+      "id": "11010",
+      "name_zh": "Zwei协会 西部3科",
+      "name_jp": "西部ツヴァイ協会 3課",
+      "rarity": 2,
+      "cost": 3,
+      "sins": [
+        "色欲",
+        "忧郁",
+        "怠惰"
+      ],
+      "sinner": "10",
+      "name_en": "Zwei Assoc. West Section 3",
+      "name_kr": "서부 츠바이 협회 3과"
+    },
+    {
+      "id": "11011",
+      "name_zh": "Девять协会 北部3科",
+      "name_jp": "北部ヂェーヴィチ協会 3課",
+      "rarity": 3,
+      "sins": [
+        "色欲",
+        "暴食",
+        "愤怒"
+      ],
+      "sinner": "10",
+      "cost": 3,
+      "name_en": "Devyat' Assoc. North Section 3",
+      "name_kr": "북부 제뱌찌 협회 3과"
+    },
+    {
+      "id": "11012",
+      "name_zh": "中指 幼弟",
+      "name_jp": "中指 末弟",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "暴食",
+        "嫉妒",
+        "嫉妒"
+      ],
+      "sinner": "10",
+      "name_en": "The Middle Little Brother",
+      "name_kr": "중지 작은 아우"
+    },
+    {
+      "id": "11013",
+      "name_zh": "拇指 东部 士兵II",
+      "name_jp": "東部親指 ソルダートII",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "色欲",
+        "怠惰",
+        "愤怒"
+      ],
+      "sinner": "10",
+      "name_en": "The Thumb East Soldato II",
+      "name_kr": "동부 엄지 솔다토II"
+    },
+    {
+      "id": "11014",
+      "name_zh": "黑兽 - 酉",
+      "name_jp": "黒獣 - 酉",
+      "rarity": 3,
+      "sins": [
+        "色欲",
+        "暴食",
+        "愤怒"
+      ],
+      "sinner": "10",
+      "cost": 4,
+      "name_en": "Heishou Pack - You Branch",
+      "name_kr": "흑수 - 유"
+    },
+    {
+      "id": "11015",
+      "name_zh": "蜘蛛巢 小指 子辈",
+      "name_jp": "蜘蛛の巣 小指の子方",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "忧郁",
+        "傲慢",
+        "愤怒"
+      ],
+      "sinner": "10",
+      "name_en": "The House of Spiders: The Pinky Apprentice",
+      "name_kr": "거미집 소지 제자"
+    },
+    {
+      "id": "11016",
+      "name_zh": "高级定制:: 红派 赤红之神",
+      "name_jp": "オートクチュール:: ル・ルージュ 赤き神",
+      "rarity": 3,
+      "sins": [
+        "None",
+        "None",
+        "None"
+      ],
+      "sinner": "10",
+      "cost": 6,
+      "name_en": "Haute Couture:: The Crimson God of Le Rouge",
+      "name_kr": "오트쿠튀르:: 르루주 붉은 신"
+    },
+    {
+      "id": "11017",
+      "name_zh": "楔子事务所 收尾人",
+      "name_jp": "楔事務所 フィクサー",
+      "rarity": 3,
+      "cost": 6,
+      "sins": [
+        "暴食",
+        "怠惰",
+        "傲慢"
+      ],
+      "sinner": "10",
+      "date": "2026-11-12",
+      "name_en": "Wedge Office Fixer",
+      "name_kr": "쐐기 사무소 해결사"
+    },
+    {
+      "id": "11018",
+      "name_zh": "醉手夜客",
+      "name_jp": "酔手夜客",
+      "rarity": 3,
+      "cost": 6,
+      "sins": [
+        "色欲",
+        "暴食",
+        "傲慢"
+      ],
+      "sinner": "10",
+      "date": "2026-12-10",
+      "name_en": "Night Drifter of the Drunken Palm",
+      "name_kr": "취수야객"
+    }
+  ]
+}

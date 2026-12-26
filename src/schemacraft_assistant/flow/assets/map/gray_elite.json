@@ -1,0 +1,23 @@
+{
+  "schema": "schemacraft.template/1",
+  "name": "gray_elite",
+  "box": [
+    738,
+    599,
+    798,
+    659
+  ],
+  "size": [
+    60,
+    60
+  ],
+  "masked": false,
+  "mask_source": "none",
+  "tolerance": 18,
+  "seeds": [],
+  "files": {
+    "template": "gray_elite.png",
+    "mask": null
+  },
+  "created_at": "2026-12-08T13:49:30+0800"
+}

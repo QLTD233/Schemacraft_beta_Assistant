@@ -1,0 +1,89 @@
+{
+  "sinner": "シンクレア",
+  "sinner_zh": "辛克莱",
+  "sinner_index": "10",
+  "count": 9,
+  "items": [
+    {
+      "id": "21001",
+      "name_zh": "知识树之枝",
+      "name_jp": "知識の木の枝",
+      "rarity": "zayin",
+      "sinner": "10",
+      "name_en": "Branch of Knowledge",
+      "name_kr": "지식나무의 가지"
+    },
+    {
+      "id": "21002",
+      "name_zh": "迫近之日",
+      "name_jp": "迫り来る日",
+      "rarity": "teth",
+      "sinner": "10",
+      "name_en": "Impending Day",
+      "name_kr": "다가올날"
+    },
+    {
+      "id": "21003",
+      "name_zh": "一生炖菜",
+      "name_jp": "一生シチュー",
+      "rarity": "teth",
+      "sinner": "10",
+      "name_en": "Lifetime Stew",
+      "name_kr": "평생 스튜"
+    },
+    {
+      "id": "21004",
+      "name_zh": "提灯",
+      "name_jp": "提灯",
+      "rarity": "he",
+      "sinner": "10",
+      "name_en": "Lantern",
+      "name_kr": "초롱"
+    },
+    {
+      "id": "21005",
+      "name_zh": "9章2节",
+      "name_jp": "9章2節",
+      "rarity": "he",
+      "sinner": "10",
+      "name_en": "9:2",
+      "name_kr": "9장 2절"
+    },
+    {
+      "id": "21006",
+      "name_zh": "低泣",
+      "name_jp": "低いなきごえ",
+      "rarity": "zayin",
+      "sinner": "10",
+      "name_en": "Cavernous Wailing",
+      "name_kr": "낮은울음"
+    },
+    {
+      "id": "21007",
+      "name_zh": "诅咒之钉",
+      "name_jp": "呪いの釘",
+      "rarity": "teth",
+      "sinner": "10",
+      "name_en": "Hex Nail",
+      "name_kr": "저주못"
+    },
+    {
+      "id": "21008",
+      "name_zh": "污血泣泪",
+      "name_jp": "汚血泣涙",
+      "rarity": "waw",
+      "sinner": "10",
+      "name_en": "Tears of the Tarnished Blood [汚血泣淚]",
+      "name_kr": "오혈읍루 [汚血泣淚]"
+    },
+    {
+      "id": "21009",
+      "name_zh": "和声",
+      "name_jp": "ハーモニー",
+      "rarity": "he",
+      "sinner": "10",
+      "name_en": "Harmony",
+      "name_kr": "하모니"
+    }
+  ]
+}

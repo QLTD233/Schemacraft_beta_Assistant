@@ -1,0 +1,89 @@
+{
+  "sinner": "イサン",
+  "sinner_zh": "李箱",
+  "sinner_index": "01",
+  "count": 9,
+  "items": [
+    {
+      "id": "20101",
+      "name_zh": "乌瞰刀",
+      "name_jp": "烏瞰刀",
+      "rarity": "zayin",
+      "sinner": "01",
+      "name_en": "Crow’s Eye View",
+      "name_kr": "오감도"
+    },
+    {
+      "id": "20102",
+      "name_zh": "第四根火柴之焰",
+      "name_jp": "4本目のマッチの火",
+      "rarity": "teth",
+      "sinner": "01",
+      "name_en": "4th Match Flame",
+      "name_kr": "4번째 성냥불"
+    },
+    {
+      "id": "20103",
+      "name_zh": "祈愿石",
+      "name_jp": "願いの石",
+      "rarity": "teth",
+      "sinner": "01",
+      "name_en": "Wishing Cairn",
+      "name_kr": "소망석"
+    },
+    {
+      "id": "20104",
+      "name_zh": "次元撕裂者",
+      "name_jp": "次元裂き",
+      "rarity": "he",
+      "sinner": "01",
+      "name_en": "Dimension Shredder",
+      "name_kr": "차원찢개"
+    },
+    {
+      "id": "20105",
+      "name_zh": "狐雨",
+      "name_jp": "狐雨",
+      "rarity": "waw",
+      "sinner": "01",
+      "name_en": "Sunshower",
+      "name_kr": "여우비"
+    },
+    {
+      "id": "20106",
+      "name_zh": "往昔",
+      "name_jp": "過ぎし日",
+      "rarity": "zayin",
+      "sinner": "01",
+      "name_en": "Bygone Days",
+      "name_kr": "지난 날"
+    },
+    {
+      "id": "20107",
+      "name_zh": "凶弹",
+      "name_jp": "凶弾",
+      "rarity": "he",
+      "sinner": "01",
+      "name_en": "Fell Bullet",
+      "name_kr": "흉탄"
+    },
+    {
+      "id": "20108",
+      "name_zh": "三千大世界",
+      "name_jp": "三千大世界",
+      "rarity": "waw",
+      "sinner": "01",
+      "name_en": "Great Trichiliocosm [三千大世界]",
+      "name_kr": "삼천대세계 [三千大世界]"
+    },
+    {
+      "id": "20109",
+      "name_zh": "庄严哀悼",
+      "name_jp": "厳粛な哀悼",
+      "rarity": "he",
+      "sinner": "01",
+      "name_en": "Solemn Lament",
+      "name_kr": "엄숙한 애도"
+    }
+  ]
+}

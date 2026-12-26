@@ -1,0 +1,264 @@
+{
+  "sinner": "ヒースクリフ",
+  "sinner_zh": "希斯克利夫",
+  "sinner_index": "07",
+  "count": 17,
+  "items": [
+    {
+      "id": "10701",
+      "name_zh": "LCB 罪人",
+      "name_jp": "LCB 囚人",
+      "rarity": 1,
+      "cost": 0,
+      "sins": [
+        "嫉妒",
+        "愤怒",
+        "色欲"
+      ],
+      "sinner": "07",
+      "name_en": "LCB Sinner",
+      "name_kr": "LCB 수감자"
+    },
+    {
+      "id": "10702",
+      "name_zh": "し协会 南部5科",
+      "name_jp": "南部シ協会 5課",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "色欲",
+        "愤怒",
+        "嫉妒"
+      ],
+      "sinner": "07",
+      "name_en": "Shi Assoc. South Section 5",
+      "name_kr": "남부 시 협회 5과"
+    },
+    {
+      "id": "10703",
+      "name_zh": "R公司 第四集团军 兔子队",
+      "name_jp": "R社第4群 ウサギチーム",
+      "rarity": 3,
+      "cost": 2,
+      "sins": [
+        "愤怒",
+        "暴食",
+        "嫉妒"
+      ],
+      "sinner": "07",
+      "name_en": "R Corp. 4th Pack Rabbit",
+      "name_kr": "R사 제 4무리 토끼팀"
+    },
+    {
+      "id": "10704",
+      "name_zh": "N公司 小锤",
+      "name_jp": "N社 小鎚",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "嫉妒",
+        "忧郁",
+        "色欲"
+      ],
+      "sinner": "07",
+      "name_en": "N Corp. Kleinhammer",
+      "name_kr": "N사 작은 망치"
+    },
+    {
+      "id": "10705",
+      "name_zh": "脑叶公司E.G.O:: 狐雨",
+      "name_jp": "ロボトミーE.G.O:: 狐雨",
+      "rarity": 3,
+      "sins": [
+        "嫉妒",
+        "忧郁",
+        "怠惰"
+      ],
+      "sinner": "07",
+      "cost": 3,
+      "name_en": "Lobotomy E.G.O:: Sunshower",
+      "name_kr": "로보토미 E.G.O:: 여우비"
+    },
+    {
+      "id": "10706",
+      "name_zh": "Seven协会 南部4科",
+      "name_jp": "南部セブン協会 4課",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "愤怒",
+        "嫉妒",
+        "暴食"
+      ],
+      "sinner": "07",
+      "name_en": "Seven Assoc. South Section 4",
+      "name_kr": "남부 세븐 협회 4과"
+    },
+    {
+      "id": "10707",
+      "name_zh": "裴廓德号 鱼叉手",
+      "name_jp": "ピークォド号 銛使い",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "傲慢",
+        "嫉妒",
+        "嫉妒"
+      ],
+      "sinner": "07",
+      "name_en": "The Pequod Harpooneer",
+      "name_kr": "피쿼드호 작살잡이"
+    },
+    {
+      "id": "10708",
+      "name_zh": "Öufi协会 南部3科",
+      "name_jp": "南部ウーフィ協会 3課",
+      "rarity": 3,
+      "cost": 2,
+      "sins": [
+        "嫉妒",
+        "忧郁",
+        "傲慢"
+      ],
+      "sinner": "07",
+      "name_en": "Öufi Assoc. South Section 3",
+      "name_kr": "남부 외우피 협회 3과"
+    },
+    {
+      "id": "10709",
+      "name_zh": "多裂纹事务所 收尾人",
+      "name_jp": "マルチクラック事務所 フィクサー",
+      "rarity": 2,
+      "cost": 3,
+      "sins": [
+        "愤怒",
+        "嫉妒",
+        "忧郁"
+      ],
+      "sinner": "07",
+      "name_en": "MultiCrack Office Fixer",
+      "name_kr": "멀티크랙 사무소 해결사"
+    },
+    {
+      "id": "10710",
+      "name_zh": "狂猎",
+      "name_jp": "ワイルドハント",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "愤怒",
+        "嫉妒",
+        "忧郁"
+      ],
+      "sinner": "07",
+      "name_en": "Wild Hunt",
+      "name_kr": "와일드헌트"
+    },
+    {
+      "id": "10711",
+      "name_zh": "句点事务所 收尾人",
+      "name_jp": "終止符事務所 フィクサー",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "忧郁",
+        "嫉妒",
+        "傲慢"
+      ],
+      "sinner": "07",
+      "name_en": "Full-Stop Office Fixer",
+      "name_kr": "마침표 사무소 해결사"
+    },
+    {
+      "id": "10712",
+      "name_zh": "黑云会 若众",
+      "name_jp": "黒雲会 若衆",
+      "rarity": 3,
+      "sins": [
+        "愤怒",
+        "傲慢",
+        "色欲"
+      ],
+      "sinner": "07",
+      "cost": 4,
+      "name_en": "Kurokumo Clan Wakashu",
+      "name_kr": "흑운회 와카슈"
+    },
+    {
+      "id": "10713",
+      "name_zh": "W公司 4级 清扫人员 - CCA",
+      "name_jp": "W社 4級 整理要員 - CCA",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "暴食",
+        "忧郁",
+        "嫉妒"
+      ],
+      "sinner": "07",
+      "name_en": "W Corp. L4 Cleanup Agent - CCA",
+      "name_kr": "W사 4등급 정리 요원 - CCA"
+    },
+    {
+      "id": "10714",
+      "name_zh": "黑兽 - 酉 魁首",
+      "name_jp": "黒獣 - 酉 筆頭",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "嫉妒",
+        "暴食",
+        "愤怒"
+      ],
+      "sinner": "07",
+      "name_en": "Heishou Pack - You Branch Adept",
+      "name_kr": "흑수 - 유 필두"
+    },
+    {
+      "id": "10715",
+      "name_zh": "中指 幼兄",
+      "name_jp": "中指 末兄",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "愤怒",
+        "嫉妒",
+        "嫉妒"
+      ],
+      "sinner": "07",
+      "name_en": "The Middle Big Brother",
+      "name_kr": "중지 작은 형님"
+    },
+    {
+      "id": "10716",
+      "name_zh": "蜘蛛巢 拇指 子辈",
+      "name_jp": "蜘蛛の巣 親指の子方",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "色欲",
+        "怠惰",
+        "愤怒"
+      ],
+      "sinner": "07",
+      "name_en": "The House of Spiders: The Thumb Apprentice",
+      "name_kr": "거미집 엄지 제자"
+    },
+    {
+      "id": "10717",
+      "name_zh": "高级定制:: 红派 裁缝之王",
+      "name_jp": "オートクチュール:: ル・ルージュ 裁縫の王",
+      "rarity": 3,
+      "sins": [
+        "嫉妒",
+        "色欲",
+        "色欲"
+      ],
+      "sinner": "07",
+      "date": "2026-10-29",
+      "cost": 6,
+      "name_en": "Haute Couture:: Le Rouge King of Needleworks",
+      "name_kr": "오트쿠튀르:: 르루주 바느질의 왕"
+    }
+  ]
+}

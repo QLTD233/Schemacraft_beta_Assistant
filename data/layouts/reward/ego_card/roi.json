@@ -1,0 +1,176 @@
+{
+  "schema": "schemacraft.roi/1",
+  "image": ".agent_work\\tools\\shots\\卡包选择\\战斗奖励_卡包选择\\shot_latest1\\shot_latest1.png.roi.json",
+  "width": 2560,
+  "height": 1440,
+  "canonical_size": [
+    2560,
+    1440
+  ],
+  "source": {},
+  "regions": [
+    {
+      "name": "ego_card",
+      "kind": "polygon",
+      "points": [
+        [
+          1489,
+          422
+        ],
+        [
+          1812,
+          422
+        ],
+        [
+          1812,
+          1013
+        ],
+        [
+          1489,
+          1013
+        ]
+      ],
+      "bbox": [
+        1489,
+        422,
+        323,
+        591
+      ],
+      "note": "ego",
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "ego_tier",
+      "kind": "polygon",
+      "points": [
+        [
+          1684,
+          434
+        ],
+        [
+          1806,
+          434
+        ],
+        [
+          1806,
+          482
+        ],
+        [
+          1684,
+          482
+        ]
+      ],
+      "bbox": [
+        1684,
+        434,
+        122,
+        48
+      ],
+      "note": "",
+      "template": "",
+      "parent": "ego_card"
+    },
+    {
+      "name": "ego_name",
+      "kind": "polygon",
+      "points": [
+        [
+          1503,
+          812
+        ],
+        [
+          1800,
+          812
+        ],
+        [
+          1800,
+          899
+        ],
+        [
+          1503,
+          899
+        ]
+      ],
+      "bbox": [
+        1503,
+        812,
+        297,
+        87
+      ],
+      "note": "",
+      "template": "",
+      "parent": "ego_card"
+    },
+    {
+      "name": "ego_icons",
+      "kind": "polygon",
+      "points": [
+        [
+          1503,
+          912
+        ],
+        [
+          1653,
+          912
+        ],
+        [
+          1653,
+          958
+        ],
+        [
+          1503,
+          958
+        ]
+      ],
+      "bbox": [
+        1503,
+        912,
+        150,
+        46
+      ],
+      "note": "",
+      "template": "",
+      "parent": "ego_card"
+    },
+    {
+      "name": "ego_art",
+      "kind": "polygon",
+      "points": [
+        [
+          1562,
+          495
+        ],
+        [
+          1561,
+          679
+        ],
+        [
+          1504,
+          679
+        ],
+        [
+          1504,
+          797
+        ],
+        [
+          1799,
+          797
+        ],
+        [
+          1799,
+          493
+        ]
+      ],
+      "bbox": [
+        1504,
+        493,
+        295,
+        304
+      ],
+      "note": "",
+      "template": "",
+      "parent": "ego_card"
+    }
+  ]
+}

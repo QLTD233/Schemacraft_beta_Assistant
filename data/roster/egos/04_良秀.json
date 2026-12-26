@@ -1,0 +1,89 @@
+{
+  "sinner": "良秀",
+  "sinner_zh": "良秀",
+  "sinner_index": "04",
+  "count": 9,
+  "items": [
+    {
+      "id": "20401",
+      "name_zh": "森罗炎象",
+      "name_jp": "森羅炎象",
+      "rarity": "zayin",
+      "sinner": "04",
+      "name_en": "Forest for the Flames",
+      "name_kr": "삼라염상"
+    },
+    {
+      "id": "20402",
+      "name_zh": "第四根火柴之焰",
+      "name_jp": "4本目のマッチの火",
+      "rarity": "he",
+      "sinner": "04",
+      "name_en": "4th Match Flame",
+      "name_kr": "4번째 성냥불"
+    },
+    {
+      "id": "20403",
+      "name_zh": "赤瞳",
+      "name_jp": "赤眼",
+      "rarity": "teth",
+      "sinner": "04",
+      "name_en": "Red Eyes",
+      "name_kr": "적안"
+    },
+    {
+      "id": "20404",
+      "name_zh": "赤瞳(开)",
+      "name_jp": "赤眼(開)",
+      "rarity": "he",
+      "sinner": "04",
+      "name_en": "Red Eyes (Open)",
+      "name_kr": "적안(開)"
+    },
+    {
+      "id": "20405",
+      "name_zh": "美味苏打",
+      "name_jp": "ソーダ",
+      "rarity": "zayin",
+      "sinner": "04",
+      "name_en": "Soda",
+      "name_kr": "소다"
+    },
+    {
+      "id": "20406",
+      "name_zh": "盲目",
+      "name_jp": "盲目",
+      "rarity": "teth",
+      "sinner": "04",
+      "name_en": "Blind Obsession",
+      "name_kr": "맹목"
+    },
+    {
+      "id": "20407",
+      "name_zh": "轻蔑，敬畏",
+      "name_jp": "軽蔑、畏敬",
+      "rarity": "waw",
+      "sinner": "04",
+      "name_en": "Contempt, Awe",
+      "name_kr": "경멸, 경외"
+    },
+    {
+      "id": "20408",
+      "name_zh": "胸痛",
+      "name_jp": "胸痛",
+      "rarity": "he",
+      "sinner": "04",
+      "name_en": "Thoracalgia",
+      "name_kr": "흉통"
+    },
+    {
+      "id": "20409",
+      "name_zh": "三千大世界",
+      "name_jp": "三千大世界",
+      "rarity": "waw",
+      "sinner": "04",
+      "name_en": "Great Trichiliocosm [三千大世界]",
+      "name_kr": "삼천대세계 [三千大世界]"
+    }
+  ]
+}

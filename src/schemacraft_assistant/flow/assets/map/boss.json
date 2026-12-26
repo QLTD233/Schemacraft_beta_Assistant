@@ -1,0 +1,23 @@
+{
+  "schema": "schemacraft.template/1",
+  "name": "boss",
+  "box": [
+    86,
+    91,
+    155,
+    160
+  ],
+  "size": [
+    69,
+    69
+  ],
+  "masked": false,
+  "mask_source": "none",
+  "tolerance": 18,
+  "seeds": [],
+  "files": {
+    "template": "boss.png",
+    "mask": null
+  },
+  "created_at": "2026-12-07T20:52:36+0800"
+}

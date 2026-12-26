@@ -1,0 +1,132 @@
+{
+  "schema": "schemacraft.roi/1",
+  "width": 2560,
+  "height": 1440,
+  "canonical_size": [
+    2560,
+    1440
+  ],
+  "regions": [
+    {
+      "name": "sign_ocr_1",
+      "kind": "polygon",
+      "points": [
+        [
+          79,
+          87
+        ],
+        [
+          500,
+          87
+        ],
+        [
+          500,
+          187
+        ],
+        [
+          79,
+          187
+        ]
+      ],
+      "bbox": [
+        79,
+        87,
+        421,
+        100
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "sign_ocr_2",
+      "kind": "polygon",
+      "points": [
+        [
+          2165,
+          1276
+        ],
+        [
+          2420,
+          1276
+        ],
+        [
+          2420,
+          1361
+        ],
+        [
+          2165,
+          1361
+        ]
+      ],
+      "bbox": [
+        2165,
+        1276,
+        255,
+        85
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "card_1",
+      "kind": "polygon",
+      "points": [
+        [
+          81,
+          383
+        ],
+        [
+          666,
+          383
+        ],
+        [
+          666,
+          1131
+        ],
+        [
+          81,
+          1131
+        ]
+      ],
+      "bbox": [
+        81,
+        383,
+        585,
+        748
+      ],
+      "template": "",
+      "parent": ""
+    },
+    {
+      "name": "card_2",
+      "kind": "polygon",
+      "points": [
+        [
+          693,
+          383
+        ],
+        [
+          1278,
+          383
+        ],
+        [
+          1278,
+          1131
+        ],
+        [
+          693,
+          1131
+        ]
+      ],
+      "bbox": [
+        693,
+        383,
+        585,
+        748
+      ],
+      "template": "templates/card_2.png",
+      "parent": ""
+    }
+  ],
+  "image": "1.png"
+}

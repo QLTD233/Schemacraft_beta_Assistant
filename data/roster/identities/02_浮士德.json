@@ -1,0 +1,248 @@
+{
+  "sinner": "ファウスト",
+  "sinner_zh": "浮士德",
+  "sinner_index": "02",
+  "count": 16,
+  "items": [
+    {
+      "id": "10201",
+      "name_zh": "LCB 罪人",
+      "name_jp": "LCB 囚人",
+      "rarity": 1,
+      "cost": 0,
+      "sins": [
+        "傲慢",
+        "怠惰",
+        "暴食"
+      ],
+      "sinner": "02",
+      "name_en": "LCB Sinner",
+      "name_kr": "LCB 수감자"
+    },
+    {
+      "id": "10202",
+      "name_zh": "W公司 2级 清扫人员",
+      "name_jp": "W社 2級 整理要員",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "嫉妒",
+        "忧郁",
+        "愤怒"
+      ],
+      "sinner": "02",
+      "name_en": "W Corp. L2 Cleanup Agent",
+      "name_kr": "W사 2등급 정리 요원"
+    },
+    {
+      "id": "10203",
+      "name_zh": "脑叶公司 幸存者",
+      "name_jp": "生き残った ロボトミー職員",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "色欲",
+        "忧郁",
+        "嫉妒"
+      ],
+      "sinner": "02",
+      "name_en": "Lobotomy Corp. Remnant",
+      "name_kr": "살아남은 로보토미 직원"
+    },
+    {
+      "id": "10204",
+      "name_zh": "执柄者",
+      "name_jp": "握る者",
+      "rarity": 3,
+      "sins": [
+        "嫉妒",
+        "色欲",
+        "傲慢"
+      ],
+      "sinner": "02",
+      "cost": 3,
+      "name_en": "The One Who Grips",
+      "name_kr": "쥐는 자"
+    },
+    {
+      "id": "10205",
+      "name_zh": "Zwei协会 南部4科",
+      "name_jp": "南部ツヴァイ協会 4課",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "嫉妒",
+        "忧郁",
+        "色欲"
+      ],
+      "sinner": "02",
+      "name_en": "Zwei Assoc. South Section 4",
+      "name_kr": "남부 츠바이 협회 4과"
+    },
+    {
+      "id": "10206",
+      "name_zh": "Seven协会 南部4科",
+      "name_jp": "南部セブン協会 4課",
+      "rarity": 3,
+      "sins": [
+        "嫉妒",
+        "忧郁",
+        "暴食"
+      ],
+      "sinner": "02",
+      "cost": 2,
+      "name_en": "Seven Assoc. South Section 4",
+      "name_kr": "남부 세븐 협회 4과"
+    },
+    {
+      "id": "10207",
+      "name_zh": "脑叶公司E.G.O:: 悔恨",
+      "name_jp": "ロボトミーE.G.O:: 後悔",
+      "rarity": 3,
+      "sins": [
+        "怠惰",
+        "傲慢",
+        "愤怒"
+      ],
+      "sinner": "02",
+      "cost": 3,
+      "name_en": "Lobotomy E.G.O::Regret",
+      "name_kr": "로보토미 E.G.O:: 후회"
+    },
+    {
+      "id": "10208",
+      "name_zh": "剑契组 杀手",
+      "name_jp": "剣契 殺手",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "怠惰",
+        "傲慢",
+        "忧郁"
+      ],
+      "sinner": "02",
+      "name_en": "Blade Lineage Salsu",
+      "name_kr": "검계 살수"
+    },
+    {
+      "id": "10209",
+      "name_zh": "呼啸山庄 管家",
+      "name_jp": "ワザリング・ハイツ バトラー",
+      "rarity": 2,
+      "cost": 3,
+      "sins": [
+        "忧郁",
+        "色欲",
+        "愤怒"
+      ],
+      "sinner": "02",
+      "name_en": "Wuthering Heights Butler",
+      "name_kr": "워더링하이츠 버틀러"
+    },
+    {
+      "id": "10210",
+      "name_zh": "多裂纹事务所 代表",
+      "name_jp": "マルチクラック事務所 代表",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "色欲",
+        "嫉妒",
+        "忧郁"
+      ],
+      "sinner": "02",
+      "name_en": "MultiCrack Office Rep",
+      "name_kr": "멀티크랙 사무소 대표"
+    },
+    {
+      "id": "10211",
+      "name_zh": "LCE E.G.O:: 红艳煞",
+      "name_jp": "LCE E.G.O:: 紅炎殺",
+      "rarity": 3,
+      "sins": [
+        "怠惰",
+        "傲慢",
+        "愤怒"
+      ],
+      "sinner": "02",
+      "cost": 4,
+      "name_en": "LCE E.G.O:: Ardor Blossom Star",
+      "name_kr": "LCE E.G.O:: 홍염살"
+    },
+    {
+      "id": "10212",
+      "name_zh": "黑兽 - 卯 魁首",
+      "name_jp": "黒獣 - 卯 筆頭",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "怠惰",
+        "傲慢",
+        "暴食"
+      ],
+      "sinner": "02",
+      "name_en": "Heishou Pack - Mao Branch Adept",
+      "name_kr": "흑수 - 묘 필두"
+    },
+    {
+      "id": "10213",
+      "name_zh": "し协会 东部3科",
+      "name_jp": "東部シ協会 3課",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "愤怒",
+        "傲慢",
+        "色欲"
+      ],
+      "sinner": "02",
+      "name_en": "Shi Assoc. East Section 3",
+      "name_kr": "동부 시 협회 3과"
+    },
+    {
+      "id": "10214",
+      "name_zh": "食指 苦行者: 【纸条】",
+      "name_jp": "人差し指遂行者: 【紙片】",
+      "rarity": 3,
+      "sins": [
+        "怠惰",
+        "傲慢",
+        "忧郁"
+      ],
+      "sinner": "02",
+      "cost": 5,
+      "name_en": "The Index Proselyte: 【Paper Slip】",
+      "name_kr": "검지 수행자: 【쪽지】"
+    },
+    {
+      "id": "10215",
+      "name_zh": "蜘蛛巢 环指 子辈",
+      "name_jp": "蜘蛛の巣 薬指の子方",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "暴食",
+        "嫉妒",
+        "色欲"
+      ],
+      "sinner": "02",
+      "name_en": "The House of Spiders: The Ring Apprentice",
+      "name_kr": "거미집 약지 제자"
+    },
+    {
+      "id": "10216",
+      "name_zh": "黎明事务所 收尾人",
+      "name_jp": "夜明事務所 フィクサー",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "傲慢",
+        "怠惰",
+        "愤怒"
+      ],
+      "sinner": "02",
+      "name_en": "Dawn Office Fixer",
+      "name_kr": "새벽 사무소 해결사"
+    }
+  ]
+}

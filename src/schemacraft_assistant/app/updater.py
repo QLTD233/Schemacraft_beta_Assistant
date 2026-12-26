@@ -1,0 +1,199 @@
+"""GitHub Releases 更新。只接受指定仓库的稳定版及带 SHA-256 的固定文件名。"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import tempfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, BinaryIO
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from .. import __version__
+
+REPO = "QLTD233/Schemacraft_beta_Assistant"
+API = f"https://api.github.com/repos/{REPO}/releases/latest"
+EXE = "SchemacraftAssistant.exe"
+MAX_SIZE = 1024**3
+MAGIC = b"SCA1"
+BLOCK = struct.Struct("<cQI")
+CHUNK = 1024 * 1024
+
+
+def public_version(version: str) -> tuple[int, ...]:
+    if not re.fullmatch(r"v?\d+\.\d+\.\d+(?:\.\d+)?", version):
+        raise ValueError("版本号格式不正确")
+    return tuple(map(int, version.removeprefix("v").split(".")[:3]))
+
+
+def digest(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+@dataclass(frozen=True)
+class Asset:
+    name: str
+    size: int
+    sha: str
+
+
+@dataclass(frozen=True)
+class Release:
+    tag: str
+    full: Asset
+    delta: Asset | None
+    base: str
+
+
+def select_release(data: dict[str, Any], exe: Path, version: str = __version__) -> Release | None:
+    tag = data["tag_name"]
+    if data.get("draft") or data.get("prerelease") or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+        raise ValueError("发布标签无效")
+    if public_version(tag) <= public_version(version):
+        return None
+    base = digest(exe)
+    assets = {a["name"]: a for a in data["assets"]}
+
+    def read(name: str) -> Asset:
+        raw = assets[name]
+        checksum = raw.get("digest") or ""
+        if not re.fullmatch("sha256:[a-f0-9]{64}", checksum) or not 0 < raw["size"] <= MAX_SIZE:
+            raise ValueError("发布附件大小或校验值无效")
+        return Asset(name, raw["size"], checksum[7:])
+
+    if EXE not in assets:
+        raise ValueError("该版本未提供 Windows 程序")
+    full = read(EXE)
+    name = f"update-{base}.scd"
+    delta = read(name) if name in assets else None
+    return Release(tag, full, delta if delta and delta.size < full.size else None, base)
+
+
+def _open(url: str) -> Any:
+    request = Request(url, headers={"User-Agent": f"SchemacraftAssistant/{__version__}"})
+    response = urlopen(request, timeout=30)
+    if not response.url.startswith("https://"):
+        response.close()
+        raise ValueError("更新地址必须使用 HTTPS")
+    return response
+
+
+def check(exe: Path) -> Release | None:
+    try:
+        with _open(API) as response:
+            return select_release(json.loads(response.read(2 * CHUNK)), exe)
+    except HTTPError as err:
+        if err.code == 404:
+            raise ValueError("暂未找到公开的正式发布版本。") from err
+        raise
+
+
+def _copy(source: BinaryIO, dest: BinaryIO, count: int) -> None:
+    while count:
+        part = source.read(min(count, CHUNK))
+        if not part:
+            raise ValueError("下载或补丁数据不完整")
+        dest.write(part)
+        count -= len(part)
+
+
+def reconstruct(old: Path, delta: Path, output: Path, size: int) -> None:
+    """只支持从旧文件复制区间或写入补丁中的原始字节。"""
+    with old.open("rb") as base, delta.open("rb") as patch, output.open("xb") as dest:
+        if patch.read(4) != MAGIC:
+            raise ValueError("补丁格式错误")
+        remaining = size
+        while remaining:
+            header = patch.read(BLOCK.size)
+            if len(header) != BLOCK.size:
+                raise ValueError("补丁截断")
+            op, offset, length = BLOCK.unpack(header)
+            if not 0 < length <= remaining or op not in (b"C", b"D"):
+                raise ValueError("补丁区间无效")
+            if op == b"C":
+                base.seek(offset)
+                _copy(base, dest, length)
+            else:
+                _copy(patch, dest, length)
+            remaining -= length
+        if patch.read(1):
+            raise ValueError("补丁包含多余数据")
+
+
+def stage(exe: Path, release: Release) -> Path:
+    if exe.name != EXE or digest(exe) != release.base:
+        raise ValueError("当前程序已改变或被重命名，请重新检查更新")
+    asset = release.delta or release.full
+    url = f"https://github.com/{REPO}/releases/download/{release.tag}/{asset.name}"
+    with tempfile.TemporaryDirectory(dir=exe.parent, prefix=".sca-") as folder:
+        download = Path(folder) / "download"
+        with _open(url) as response, download.open("xb") as dest:
+            _copy(response, dest, asset.size)
+            if response.read(1):
+                raise ValueError("下载大小与发布信息不符")
+        if digest(download) != asset.sha:
+            raise ValueError("下载校验失败")
+        ready = download
+        if release.delta:
+            ready = Path(folder) / "reconstructed"
+            reconstruct(exe, download, ready, release.full.size)
+            if digest(ready) != release.full.sha:
+                raise ValueError("增量合成结果校验失败")
+        target = exe.with_name(f".sca-update-{release.full.sha}.exe")
+        os.replace(ready, target)
+        return target
+
+
+def launch(path: Path, *args: str) -> None:
+    env = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")
+    subprocess.Popen([str(path), *args], cwd=path.parent, env=env, close_fds=True)
+
+
+def install(helper: Path, old_hash: str) -> None:
+    """由已校验的新版进程调用，仅替换同目录的主程序。"""
+    target = helper.with_name(EXE)
+    checksum = digest(helper)
+    if helper.name != f".sca-update-{checksum}.exe" or digest(target) != old_hash:
+        raise ValueError("版本校验失败，请重新检查更新")
+    backup = helper.with_name(EXE + ".bak")
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=".sca-") as folder:
+        saved = Path(folder) / "previous"
+        new = Path(folder) / "new"
+        shutil.copyfile(target, saved)
+        shutil.copyfile(helper, new)
+        if digest(new) != checksum or digest(saved) != old_hash:
+            raise ValueError("本地复制失败")
+        os.replace(saved, backup)
+        for retry in range(60):
+            try:
+                os.replace(new, target)
+                break
+            except PermissionError:
+                if retry == 59:
+                    raise
+                time.sleep(0.5)
+        try:
+            launch(target, "--cleanup-update", checksum)
+        except OSError:
+            os.replace(backup, target)
+            raise
+
+
+def cleanup(exe: Path, checksum: str) -> None:
+    if exe.name != EXE or not re.fullmatch("[a-f0-9]{64}", checksum):
+        return
+    helper = exe.with_name(f".sca-update-{checksum}.exe")
+    for _ in range(20):
+        try:
+            helper.unlink(missing_ok=True)
+            return
+        except PermissionError:
+            time.sleep(0.25)

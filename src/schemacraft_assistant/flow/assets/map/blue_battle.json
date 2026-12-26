@@ -1,0 +1,23 @@
+{
+  "schema": "schemacraft.template/1",
+  "name": "blue_battle",
+  "box": [
+    1453,
+    603,
+    1501,
+    651
+  ],
+  "size": [
+    48,
+    48
+  ],
+  "masked": false,
+  "mask_source": "none",
+  "tolerance": 18,
+  "seeds": [],
+  "files": {
+    "template": "blue_battle.png",
+    "mask": null
+  },
+  "created_at": "2026-12-07T19:28:35+0800"
+}

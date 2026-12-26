@@ -1,0 +1,42 @@
+{
+  "schema": "schemacraft.roi/1",
+  "width": 2560,
+  "height": 1440,
+  "canonical_size": [
+    2560,
+    1440
+  ],
+  "regions": [
+    {
+      "name": "sign_ocr_1",
+      "kind": "polygon",
+      "points": [
+        [
+          1683,
+          1269
+        ],
+        [
+          2038,
+          1269
+        ],
+        [
+          2038,
+          1359
+        ],
+        [
+          1683,
+          1359
+        ]
+      ],
+      "bbox": [
+        1683,
+        1269,
+        355,
+        90
+      ],
+      "template": "",
+      "parent": ""
+    }
+  ],
+  "image": "1.png"
+}

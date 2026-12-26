@@ -1,0 +1,264 @@
+{
+  "sinner": "グレゴール",
+  "sinner_zh": "格里高尔",
+  "sinner_index": "12",
+  "count": 17,
+  "items": [
+    {
+      "id": "11201",
+      "name_zh": "LCB 罪人",
+      "name_jp": "LCB 囚人",
+      "rarity": 1,
+      "cost": 0,
+      "sins": [
+        "忧郁",
+        "暴食",
+        "怠惰"
+      ],
+      "sinner": "12",
+      "name_en": "LCB Sinner",
+      "name_kr": "LCB 수감자"
+    },
+    {
+      "id": "11202",
+      "name_zh": "六协会 南部6科",
+      "name_jp": "南部リウ協会 6課",
+      "rarity": 2,
+      "cost": 1,
+      "sins": [
+        "愤怒",
+        "色欲",
+        "怠惰"
+      ],
+      "sinner": "12",
+      "name_en": "Liu Assoc. South Section 6",
+      "name_kr": "남부 리우 협회 6과"
+    },
+    {
+      "id": "11203",
+      "name_zh": "G公司 科长代理",
+      "name_jp": "G社 課長代理",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "暴食",
+        "怠惰",
+        "色欲"
+      ],
+      "sinner": "12",
+      "name_en": "G Corp. Manager Corporal",
+      "name_kr": "G사 일등대리"
+    },
+    {
+      "id": "11204",
+      "name_zh": "良·派 帮厨",
+      "name_jp": "りょ・ミ・パ 助手",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "色欲",
+        "暴食",
+        "嫉妒"
+      ],
+      "sinner": "12",
+      "name_en": "R.B. Sous-chef",
+      "name_kr": "료. 고. 파. 조수"
+    },
+    {
+      "id": "11205",
+      "name_zh": "玫瑰扳手工坊 收尾人",
+      "name_jp": "バラのスパナ工房 フィクサー",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "暴食",
+        "嫉妒",
+        "忧郁"
+      ],
+      "sinner": "12",
+      "name_en": "Rosespanner Workshop Fixer",
+      "name_kr": "장미스패너 공방 해결사"
+    },
+    {
+      "id": "11206",
+      "name_zh": "Zwei协会 南部4科",
+      "name_jp": "南部ツヴァイ協会 4課",
+      "rarity": 3,
+      "cost": 2,
+      "sins": [
+        "怠惰",
+        "暴食",
+        "忧郁"
+      ],
+      "sinner": "12",
+      "name_en": "Zwei Assoc. South Section 4",
+      "name_kr": "남부 츠바이 협회 4과"
+    },
+    {
+      "id": "11207",
+      "name_zh": "双钩海盗团 大副",
+      "name_jp": "双鉤海賊団 副船長",
+      "rarity": 3,
+      "cost": 3,
+      "sins": [
+        "怠惰",
+        "傲慢",
+        "忧郁"
+      ],
+      "sinner": "12",
+      "name_en": "Twinhook Pirates First Mate",
+      "name_kr": "쌍갈고리 해적단 부선장"
+    },
+    {
+      "id": "11208",
+      "name_zh": "黑云会 副组长",
+      "name_jp": "黒雲会 副組長",
+      "rarity": 2,
+      "cost": 2,
+      "sins": [
+        "怠惰",
+        "色欲",
+        "忧郁"
+      ],
+      "sinner": "12",
+      "name_en": "Kurokumo Clan Captain",
+      "name_kr": "흑운회 부조장"
+    },
+    {
+      "id": "11209",
+      "name_zh": "埃德加家族 继承人",
+      "name_jp": "エドガー家 継承者",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "嫉妒",
+        "忧郁",
+        "色欲"
+      ],
+      "sinner": "12",
+      "name_en": "Edgar Family Heir",
+      "name_kr": "에드가 가문 승계자"
+    },
+    {
+      "id": "11210",
+      "name_zh": "拉·曼却领 神父",
+      "name_jp": "ラ・マンチャランド 神父",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "暴食",
+        "傲慢",
+        "色欲"
+      ],
+      "sinner": "12",
+      "name_en": "The Priest of La Manchaland",
+      "name_kr": "라만차랜드 신부"
+    },
+    {
+      "id": "11211",
+      "name_zh": "炎拳事务所 幸存者",
+      "name_jp": "炎拳事務所 生存者",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "色欲",
+        "愤怒",
+        "愤怒"
+      ],
+      "sinner": "12",
+      "name_en": "Firefist Office Survivor",
+      "name_kr": "불주먹 사무소 생존자"
+    },
+    {
+      "id": "11212",
+      "name_zh": "黑兽 - 巳",
+      "name_jp": "黒獣 - 巳",
+      "rarity": 3,
+      "sins": [
+        "傲慢",
+        "暴食",
+        "嫉妒"
+      ],
+      "sinner": "12",
+      "cost": 4,
+      "name_en": "Heishou Pack - Si Branch",
+      "name_kr": "흑수 - 사"
+    },
+    {
+      "id": "11213",
+      "name_zh": "夜锥组 队长",
+      "name_jp": "夜の錐 カピターノ",
+      "rarity": 3,
+      "cost": 4,
+      "sins": [
+        "怠惰",
+        "色欲",
+        "傲慢"
+      ],
+      "sinner": "12",
+      "name_en": "Night Awls Capitano",
+      "name_kr": "밤의 송곳 카피타노"
+    },
+    {
+      "id": "11214",
+      "name_zh": "脑叶公司E.G.O:: 目灯",
+      "name_jp": "ロボトミーE.G.O:: ランプ",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "愤怒",
+        "忧郁",
+        "傲慢"
+      ],
+      "sinner": "12",
+      "name_en": "Lobotomy E.G.O::Lamp",
+      "name_kr": "로보토미 E.G.O:: 램프"
+    },
+    {
+      "id": "11215",
+      "name_zh": "LCE E.G.O:: AEDD",
+      "name_jp": "LCE E.G.O:: AEDD",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "暴食",
+        "忧郁",
+        "嫉妒"
+      ],
+      "sinner": "12",
+      "name_en": "LCE E.G.O:: AEDD",
+      "name_kr": "LCE E.G.O:: AEDD"
+    },
+    {
+      "id": "11216",
+      "name_zh": "黎明事务所 代表",
+      "name_jp": "夜明事務所 代表",
+      "rarity": 3,
+      "cost": 5,
+      "sins": [
+        "怠惰",
+        "傲慢",
+        "愤怒"
+      ],
+      "sinner": "12",
+      "name_en": "Dawn Office Rep",
+      "name_kr": "새벽 사무소 대표"
+    },
+    {
+      "id": "11217",
+      "name_zh": "高级定制:: 红派 B2F 线团之巢",
+      "name_jp": "オートクチュール:: ル・ルージュ B2F 糸玉の巣",
+      "rarity": 3,
+      "sins": [
+        "嫉妒",
+        "傲慢",
+        "色欲"
+      ],
+      "sinner": "12",
+      "date": "2026-11-26",
+      "cost": 6,
+      "name_en": "Haute Couture:: Le Rouge B2F Skein Nest",
+      "name_kr": "오트쿠튀르:: 르루주 B2F 타래둥지"
+    }
+  ]
+}

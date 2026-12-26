@@ -1,0 +1,52 @@
+{
+  "schema": "schemacraft.template/1",
+  "name": "hud_roll_0",
+  "box": [
+    2059,
+    993,
+    2219,
+    1182
+  ],
+  "size": [
+    160,
+    189
+  ],
+  "masked": true,
+  "mask_source": "polygon",
+  "tolerance": 18,
+  "seeds": [],
+  "files": {
+    "template": "hud_roll_0.png",
+    "mask": "hud_roll_0.mask.png"
+  },
+  "created_at": "2026-12-07T19:54:51+0800",
+  "shape": {
+    "kind": "polygon",
+    "points": [
+      [
+        2139,
+        993
+      ],
+      [
+        2077,
+        1057
+      ],
+      [
+        2059,
+        1136
+      ],
+      [
+        2139,
+        1181
+      ],
+      [
+        2218,
+        1136
+      ],
+      [
+        2199,
+        1057
+      ]
+    ]
+  }
+}

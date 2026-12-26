@@ -1,0 +1,65 @@
+{
+  "steps": {
+    "1": {
+      "min_matches": 1,
+      "texts": {
+        "sign_ocr_1": "图式构筑通行证"
+      },
+      "click": "sign_ocr_1",
+      "expect_next": "2",
+      "note": "入口页：齿轮、通行证标题或进入按钮任一命中，排除返回箭头"
+    },
+    "2": {
+      "min_matches": 2,
+      "texts": {
+        "sign_ocr_1": "图式构筑通行证",
+        "sign_ocr_2": "奖励"
+      },
+      "note": "通行证页：sign_1 + ocr1/ocr2 三中二；ocr3 解析每周经验"
+    },
+    "3_1": {
+      "min_matches": 1,
+      "texts": {
+        "sign_ocr_1": "初始编队"
+      },
+      "click": "sign_ocr_3",
+      "wait": 0.8,
+      "note": "初始编队第一页：只看左上角「初始编队」字样判定；无论是否已有随机编队，直接点「手动编队」，其余判断到手动编队页面（3_2/3_3）再做"
+    },
+    "3_2": {
+      "min_matches": 3,
+      "texts": {
+        "sign_ocr_1": "初始编队",
+        "sign_ocr_2": "随机编队",
+        "sign_ocr_3": "手动编队"
+      },
+      "expect_timeout": 60.0,
+      "click": "sign_ocr_sp1",
+      "wait": 0.8,
+      "red_roi": "sign_ocr_sp1",
+      "red_min": 20,
+      "red_diff": 35
+    },
+    "3_3": {
+      "screen": "3_2_1",
+      "min_matches": 2,
+      "texts": {
+        "sign_ocr_1": "初始编队",
+        "sign_ocr_3": "手动编队",
+        "sign_ocr_6": "选择出战人格"
+      },
+      "click": "sign_ocr_6",
+      "note": "手动编队页 → 点“选择出战人格”"
+    },
+    "4_1": {
+      "screen": "4_1",
+      "min_matches": 3,
+      "texts": {
+        "sign_ocr1": "初始编队",
+        "sign_ocr2": "剩余经费",
+        "sign_ocr3": "构筑开始"
+      },
+      "note": "选人界面：左上标题 + 底部“剩余经费/构筑开始”；动作待定（识别与 sinner 切换验证用）"
+    }
+  }
+}

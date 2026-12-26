@@ -1,0 +1,107 @@
+{
+  "sinner": "ファウスト",
+  "sinner_zh": "浮士德",
+  "sinner_index": "02",
+  "count": 11,
+  "items": [
+    {
+      "id": "20201",
+      "name_zh": "表象放射器",
+      "name_jp": "表象放出機",
+      "rarity": "zayin",
+      "sinner": "02",
+      "name_en": "Representation Emitter",
+      "name_kr": "표상 방출기"
+    },
+    {
+      "id": "20202",
+      "name_zh": "液囊",
+      "name_jp": "水袋",
+      "rarity": "he",
+      "sinner": "02",
+      "name_en": "Fluid Sac",
+      "name_kr": "물주머니"
+    },
+    {
+      "id": "20203",
+      "name_zh": "诅咒之钉",
+      "name_jp": "呪いの釘",
+      "rarity": "teth",
+      "sinner": "02",
+      "name_en": "Hex Nail",
+      "name_kr": "저주못"
+    },
+    {
+      "id": "20204",
+      "name_zh": "电线杆",
+      "name_jp": "電信柱",
+      "rarity": "he",
+      "sinner": "02",
+      "name_en": "Telepole",
+      "name_kr": "전봇대"
+    },
+    {
+      "id": "20205",
+      "name_zh": "9章2节",
+      "name_jp": "9章2節",
+      "rarity": "teth",
+      "sinner": "02",
+      "name_en": "9:2",
+      "name_kr": "9장 2절"
+    },
+    {
+      "id": "20206",
+      "name_zh": "永恒",
+      "name_jp": "永続",
+      "rarity": "waw",
+      "sinner": "02",
+      "name_en": "Everlasting",
+      "name_kr": "영속"
+    },
+    {
+      "id": "20207",
+      "name_zh": "套索",
+      "name_jp": "投げ縄",
+      "rarity": "teth",
+      "sinner": "02",
+      "name_en": "Lasso",
+      "name_kr": "올가미"
+    },
+    {
+      "id": "20208",
+      "name_zh": "胸痛",
+      "name_jp": "胸痛",
+      "rarity": "he",
+      "sinner": "02",
+      "name_en": "Thoracalgia",
+      "name_kr": "흉통"
+    },
+    {
+      "id": "20209",
+      "name_zh": "指令：熔毁",
+      "name_jp": "指令：メルトダウン",
+      "rarity": "he",
+      "sinner": "02",
+      "name_en": "Command : Meltdown",
+      "name_kr": "명령 : 용해"
+    },
+    {
+      "id": "20210",
+      "name_zh": "红艳煞",
+      "name_jp": "紅炎殺",
+      "rarity": "he",
+      "sinner": "02",
+      "name_en": "Ardor Blossom Star",
+      "name_kr": "홍염살"
+    },
+    {
+      "id": "20211",
+      "name_zh": "空洞",
+      "name_jp": "穴",
+      "rarity": "waw",
+      "sinner": "02",
+      "name_en": "Hollow",
+      "name_kr": "구멍"
+    }
+  ]
+}

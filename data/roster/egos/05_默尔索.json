@@ -1,0 +1,98 @@
+{
+  "sinner": "ムルソー",
+  "sinner_zh": "默尔索",
+  "sinner_index": "05",
+  "count": 10,
+  "items": [
+    {
+      "id": "20501",
+      "name_zh": "他人之锁",
+      "name_jp": "他人の鎖",
+      "rarity": "zayin",
+      "sinner": "05",
+      "name_en": "Chains of Others",
+      "name_kr": "타인의 사슬"
+    },
+    {
+      "id": "20502",
+      "name_zh": "脱线一击",
+      "name_jp": "ネジの外れた一撃",
+      "rarity": "teth",
+      "sinner": "05",
+      "name_en": "Screwloose Wallop",
+      "name_kr": "나사빠진 일격"
+    },
+    {
+      "id": "20503",
+      "name_zh": "执行",
+      "name_jp": "執行",
+      "rarity": "he",
+      "sinner": "05",
+      "name_en": "Pursuance",
+      "name_kr": "집행"
+    },
+    {
+      "id": "20504",
+      "name_zh": "斗牛披风",
+      "name_jp": "カポーテ",
+      "rarity": "he",
+      "sinner": "05",
+      "name_en": "Capote",
+      "name_kr": "카포테"
+    },
+    {
+      "id": "20505",
+      "name_zh": "悔恨",
+      "name_jp": "後悔",
+      "rarity": "teth",
+      "sinner": "05",
+      "name_en": "Regret",
+      "name_kr": "후회"
+    },
+    {
+      "id": "20506",
+      "name_zh": "电子哀鸣",
+      "name_jp": "電気哀鳴",
+      "rarity": "teth",
+      "sinner": "05",
+      "name_en": "Electric Screaming",
+      "name_kr": "전기울음"
+    },
+    {
+      "id": "20507",
+      "name_zh": "渴望-蜜卡拉",
+      "name_jp": "渇望-ミルカラ",
+      "rarity": "waw",
+      "sinner": "05",
+      "name_en": "Yearning-Mircalla",
+      "name_kr": "갈망-미르칼라"
+    },
+    {
+      "id": "20508",
+      "name_zh": "将被粉碎的过去",
+      "name_jp": "粉砕される過去",
+      "rarity": "waw",
+      "sinner": "05",
+      "name_en": "Crushbound Past",
+      "name_kr": "분쇄될 과거"
+    },
+    {
+      "id": "20509",
+      "name_zh": "着影挥刀",
+      "name_jp": "着影揮刀",
+      "rarity": "he",
+      "sinner": "05",
+      "name_en": "Shadow-vested Bladesinger [着影揮刀]",
+      "name_kr": "착영휘도[着影揮刀]"
+    },
+    {
+      "id": "20510",
+      "name_zh": "空洞",
+      "name_jp": "穴",
+      "rarity": "waw",
+      "sinner": "05",
+      "name_en": "Hollow",
+      "name_kr": "구멍"
+    }
+  ]
+}

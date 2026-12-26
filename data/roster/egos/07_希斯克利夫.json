@@ -1,0 +1,89 @@
+{
+  "sinner": "ヒースクリフ",
+  "sinner_zh": "希斯克利夫",
+  "sinner_index": "07",
+  "count": 9,
+  "items": [
+    {
+      "id": "20701",
+      "name_zh": "裹尸袋",
+      "name_jp": "死体袋",
+      "rarity": "zayin",
+      "sinner": "07",
+      "name_en": "Bodysack",
+      "name_kr": "시체자루"
+    },
+    {
+      "id": "20702",
+      "name_zh": "电线杆",
+      "name_jp": "電信柱",
+      "rarity": "he",
+      "sinner": "07",
+      "name_en": "Telepole",
+      "name_kr": "전봇대"
+    },
+    {
+      "id": "20703",
+      "name_zh": "AEDD",
+      "name_jp": "AEDD",
+      "rarity": "teth",
+      "sinner": "07",
+      "name_en": "AEDD",
+      "name_kr": "AEDD"
+    },
+    {
+      "id": "20704",
+      "name_zh": "空即是色",
+      "name_jp": "空即是色",
+      "rarity": "he",
+      "sinner": "07",
+      "name_en": "Ya Śūnyatā Tad Rūpam",
+      "name_kr": "공즉시색"
+    },
+    {
+      "id": "20705",
+      "name_zh": "悲惨假日",
+      "name_jp": "ホリデイ",
+      "rarity": "zayin",
+      "sinner": "07",
+      "name_en": "Holiday",
+      "name_kr": "홀리데이"
+    },
+    {
+      "id": "20706",
+      "name_zh": "拘束",
+      "name_jp": "拘束",
+      "rarity": "waw",
+      "sinner": "07",
+      "name_en": "Binds",
+      "name_kr": "구속"
+    },
+    {
+      "id": "20707",
+      "name_zh": "凶弹",
+      "name_jp": "凶弾",
+      "rarity": "teth",
+      "sinner": "07",
+      "name_en": "Fell Bullet",
+      "name_kr": "흉탄"
+    },
+    {
+      "id": "20708",
+      "name_zh": "失衡惯性",
+      "name_jp": "偏った慣性",
+      "rarity": "he",
+      "sinner": "07",
+      "name_en": "Asymmetrical Inertia",
+      "name_kr": "쏠린 관성"
+    },
+    {
+      "id": "20709",
+      "name_zh": "迁居申请",
+      "name_jp": "転入届",
+      "rarity": "teth",
+      "sinner": "07",
+      "name_en": "Move-in Reg.",
+      "name_kr": "입주 신고"
+    }
+  ]
+}

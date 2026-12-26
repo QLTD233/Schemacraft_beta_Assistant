@@ -1,0 +1,23 @@
+{
+  "schema": "schemacraft.template/1",
+  "name": "special",
+  "box": [
+    1631,
+    693,
+    1696,
+    758
+  ],
+  "size": [
+    65,
+    65
+  ],
+  "masked": false,
+  "mask_source": "none",
+  "tolerance": 18,
+  "seeds": [],
+  "files": {
+    "template": "special.png",
+    "mask": null
+  },
+  "created_at": "2026-12-09T01:20:11+0800"
+}
