@@ -64,7 +64,7 @@ def read(frame: Any) -> Event:
         label = "头目无变化" if result in ("获得头目无变化", "头目无变化") else ""
 
     # 有向下双箭头时尚未到底。未解锁、普通收益或代价文字均不能作为退出依据。
-    down = np.count_nonzero(img[1192:1224, 2066:2107].min(2) > 115) > 120
+    down = bool(np.count_nonzero(img[1192:1224, 2066:2107].min(2) > 115) > 120)
     if not label and not down and not highlighted:
         # 双箭头闪烁时，以前几行的事件收益说明确认拖动区域。
         down = sum("获得" in rp._compact(rp._ocr_any(img[line+32:line+153, 1660:1900]))

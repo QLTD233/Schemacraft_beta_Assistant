@@ -111,7 +111,7 @@ def read_replace_dialog(
     card = rp._crop(bgr, _scale_rect((1375, 550, 240, 230), scale))
     signature = cv2.resize(card, (12, 12), interpolation=cv2.INTER_AREA)
     return ReplaceDialog(
-        signature=tuple(signature.flatten().tolist()),
+        signature=tuple(map(int, signature.flatten().tolist())),
         title=title,
         kind=kind,
         button_text=text,
