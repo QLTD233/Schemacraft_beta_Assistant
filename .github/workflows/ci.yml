@@ -7,7 +7,9 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: '1'
     strategy:
       fail-fast: false
       matrix:
@@ -23,16 +25,28 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,vision]"
+          pip install -e ".[dev,vision]" "mypy==1.14.1"
 
       - name: Lint
         run: ruff check src tests
 
       - name: Type check
-        run: mypy src
+        shell: pwsh
+        run: |
+          mypy src --platform win32 --no-pretty | ForEach-Object {
+            if ($_ -match ': error:') { Write-Host "::error::$_" }
+            else { Write-Host $_ }
+          }
+          exit $LASTEXITCODE
 
       - name: Tests
-        run: pytest
+        shell: pwsh
+        run: |
+          pytest -ra --tb=short | ForEach-Object {
+            if ($_ -match '^FAILED |^ERROR ') { Write-Host "::error::$_" }
+            else { Write-Host $_ }
+          }
+          exit $LASTEXITCODE
 
   artifacts:
     runs-on: ubuntu-latest
