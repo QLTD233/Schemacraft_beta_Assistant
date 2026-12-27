@@ -882,7 +882,7 @@ def cmd_select_run(args: argparse.Namespace) -> int:
                 slots, budget = selector.read_slots()
                 if (slots, budget) != (0, args.budget):
                     raise SelectError(f"清空后人数或经费异常：{slots}/4，经费 {budget}")
-            selector.ensure_list([card.name for card in catalog.get(plan.picks[0].card.sinner, [])])
+            selector.ensure_list()
             for index, pick in enumerate(plan.picks, start=1):
                 card = pick.card
                 want = names.get(card.sinner, card.sinner)

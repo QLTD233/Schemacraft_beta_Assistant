@@ -178,9 +178,9 @@ class Selector:
 
     # ---- 底部数字 ---------------------------------------------------
     def read_state(self) -> tuple[int | None, int | None]:
-        """读「构筑开始 N/4」「剩余经费 X/6」；读不出返回 None。"""
+        return self._numbers(self.grab()[0])
 
-        rgb, _spec = self.grab()
+    def _numbers(self, rgb: np.ndarray[Any, Any]) -> tuple[int | None, int | None]:
         hits = find_pairs(rgb, self.digits)
         if not hits:
             return None, None
@@ -194,7 +194,10 @@ class Selector:
     def button_lit(self) -> bool:
         """「构筑开始」按钮整块变蓝 = 4/4（此时数字与按钮粘连，读数不可靠）。"""
 
-        rgb, _spec = self.grab()
+        return self._start_lit(self.grab()[0])
+
+    @staticmethod
+    def _start_lit(rgb: np.ndarray[Any, Any]) -> bool:
         x, y, w, h = BLUE_BAND
         band = rgb[y : y + h, x : x + w].astype("int16")
         if band.size == 0:
@@ -346,21 +349,47 @@ class Selector:
                     return text
         return text
 
-    def ensure_list(self, names: list[str] | tuple[str, ...]) -> None:
-        """确保停在 4_1（卡面列表）。3_2 空队页要点「选择出战人格」。"""
+    def selection_page(self) -> str:
+        """先看右侧两排罪人按钮，不要求当前罪人与计划首选一致。"""
+        rgb, spec = self.grab()
+        slots, budget = self._numbers(rgb)
+        if budget is None or (slots is None and not self._start_lit(rgb)):
+            return ""
+        rows = [0, 0]
+        for sign in spec.signs:
+            if not sign.name.startswith("sinner_sign_"):
+                continue
+            x, y, w, h = sign.box
+            tile = rgb[y:y+h, x:x+w]
+            if np.count_nonzero(tile.max(axis=2) > 120) >= 400:
+                index = int(sign.name.rsplit("_", 1)[1])
+                rows[0 if index <= 6 else 1] += 1
+        if min(rows) >= 5:
+            return "list"
+        if max(rows) == 0:
+            label = self._ocr(rgb[1250:1370, 1710:2040], expected="选择出战人格")
+            if "选择出战人格" in _compact(label):
+                return "manual"
+        return ""
 
-        if len(self.read_panel(names)) >= 3:
-            return
-        self._log("不在卡面列表页，点「选择出战人格」")
-        for _ in range(3):
-            self._click(1925, 1327)
-            for _ in range(4):
-                time.sleep(1.2)
-                if len(self.read_panel(names)) >= 3:
-                    return
-            if self.read_slots()[0] != 0:
-                break
-        raise SelectError("点了「选择出战人格」后仍看不到卡面列表")
+    def ensure_list(self) -> None:
+        """只在连续确认手动编队页时补点入口，防止点击列表下方的人格。"""
+        manual = 0
+        attempts = 0
+        next_click = active_time()
+        for _ in range(32):
+            page = self.selection_page()
+            if page == "list":
+                return
+            manual = manual + 1 if page == "manual" else 0
+            if manual >= 2 and attempts < 3 and active_time() >= next_click:
+                self._log("仍在手动编队页，补点「选择出战人格」")
+                self._click(1854, 1319)
+                attempts += 1
+                manual = 0
+                next_click = active_time() + 5
+            time.sleep(0.5)
+        raise SelectError("未确认选人页两排罪人按钮")
 
     @staticmethod
     def trash_point(rgb: np.ndarray[Any, Any]) -> tuple[int, int] | None:

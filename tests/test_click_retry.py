@@ -62,3 +62,28 @@ def test_distinct_trash_buttons() -> None:
     image[60:120, 1160:1400, 2] = 0
     image[325:355, 1300:1330, 0] = 0
     assert Selector.trash_point(image) is None
+
+
+def test_open_list_with_different_sinner_never_clicks_entry() -> None:
+    selector = Mock()
+    selector.selection_page.side_effect = ["manual", "", "list"]
+    with patch("time.sleep"):
+        Selector.ensure_list(selector)
+    selector._click.assert_not_called()
+    selector.read_panel.assert_not_called()
+
+
+def test_manual_page_requires_two_consecutive_matches() -> None:
+    selector = Mock()
+    selector.selection_page.side_effect = ["manual", "manual", "manual", "list"]
+    with patch("time.sleep"):
+        Selector.ensure_list(selector)
+    selector._click.assert_called_once_with(1854, 1319)
+
+
+def test_uncertain_page_never_clicks_entry() -> None:
+    selector = Mock()
+    selector.selection_page.return_value = ""
+    with patch("time.sleep"), pytest.raises(SelectError):
+        Selector.ensure_list(selector)
+    selector._click.assert_not_called()
