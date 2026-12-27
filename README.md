@@ -2,7 +2,7 @@
 
 这是一个面向 Windows 的《边狱巴士》图式构筑模式非官方自动化工具，当前处于公开测试阶段。程序通过截图、Windows OCR 和模板匹配判断页面，并向游戏窗口发送输入。它可以尝试处理初始编队、地图移动、战斗、奖励、休整和结算。
 
-**公开版本 v0.1.1** · 适配游戏版本 1224
+**公开版本 v0.1.2** · 适配游戏版本 1224
 
 [下载最新正式发布版](https://github.com/QLTD233/Schemacraft_beta_Assistant/releases/latest) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/QLTD233/Schemacraft_beta_Assistant/issues)
 

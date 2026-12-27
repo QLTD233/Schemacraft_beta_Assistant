@@ -176,7 +176,7 @@ def observe(img: Any, *, after_battle: bool = False, entry_kind: str = "") -> tu
         title = text((1850, 73, 629, 58))
         floor = re.search(r"第([1-5])", text((55, 50, 360, 130)))
         kind = "boss" if "首领" in title or "头目" in title else "unknown"
-        if title in ("普通遭遇战", "精锐遭遇战"):
+        if title in ("普通遭遇战", "常规遭遇战", "精锐遭遇战"):
             kind = "ordinary"
         return kind, int(floor[1]) if floor else 0
     if "开始战斗" in text((2164, 1259, 238, 76)):

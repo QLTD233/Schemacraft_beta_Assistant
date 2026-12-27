@@ -134,6 +134,9 @@ class AppWindow(tk.Tk):
             if str(event.widget).startswith(str(canvas)) and left.winfo_height() > canvas.winfo_height():
                 canvas.yview_scroll(-int(event.delta / 120), "units")
 
+        # 删除下拉框默认滚轮选值，保留外层页面和展开列表的滚动。
+        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+            self.unbind_class("TCombobox", sequence)
         self.bind("<MouseWheel>", wheel, add="+")
         right = ttk.Frame(paned, padding=4)
         paned.add(column, weight=0)

@@ -874,33 +874,42 @@ def cmd_select_run(args: argparse.Namespace) -> int:
     if slots is None or budget is None:
         _emit("错误：读不到「构筑开始」或「剩余经费」，先别动手")
         return 1
-    if slots:
-        selector.clear_team()
-        slots, budget = selector.read_slots()
-        log(f"清空后：构筑开始 {slots}/4，剩余经费 {budget}")
-    selector.ensure_list([card.name for card in catalog.get(plan.picks[0].card.sinner, [])])
     names = sinner_names()
-    try:
-        for index, pick in enumerate(plan.picks, start=1):
-            card = pick.card
-            want = names.get(card.sinner, card.sinner)
-            read = selector.click_sinner(int(card.sinner))
-            _matched, ratio = match_name(read, [want])
-            log(f"  [{index}/4] 切到 {card.sinner} {want}，读到「{read}」（{ratio:.2f}）")
-            if ratio < 0.5:
-                raise SelectError(f"罪人没切过去：期待 {want}，读到 {read}")
-            candidates = [item.name for item in catalog.get(card.sinner, [])]
-            found = selector.find_card(card.name, candidates)
-            selector.pick_card(
-                found,
-                expect_slots=index,
-                expect_budget=pick.budget_after,
-                cost=card.cost,
-            )
-            log(f"  [{index}/4] 已选 {card.name}（cost {card.cost}）")
-    except (SelectError, OcrUnavailable) as exc:
-        _emit(f"失败: {exc}")
-        return 1
+    for attempt in range(3):
+        try:
+            if slots or attempt:
+                selector.clear_team()
+                slots, budget = selector.read_slots()
+                if (slots, budget) != (0, args.budget):
+                    raise SelectError(f"清空后人数或经费异常：{slots}/4，经费 {budget}")
+            selector.ensure_list([card.name for card in catalog.get(plan.picks[0].card.sinner, [])])
+            for index, pick in enumerate(plan.picks, start=1):
+                card = pick.card
+                want = names.get(card.sinner, card.sinner)
+                read = selector.click_sinner(int(card.sinner))
+                _matched, ratio = match_name(read, [want])
+                log(f"  [{index}/4] 切到 {card.sinner} {want}，读到「{read}」（{ratio:.2f}）")
+                if ratio < 0.5:
+                    raise SelectError(f"罪人没切过去：期待 {want}，读到 {read}")
+                candidates = [item.name for item in catalog.get(card.sinner, [])]
+                found = selector.find_card(card.name, candidates)
+                selector.pick_card(
+                    found,
+                    expect_slots=index,
+                    expect_budget=pick.budget_after,
+                    cost=card.cost,
+                )
+                log(f"  [{index}/4] 已选 {card.name}（cost {card.cost}）")
+            break
+        except OcrUnavailable as exc:
+            _emit(f"OCR 不可用：{exc}")
+            return 1
+        except SelectError as exc:
+            if attempt == 2:
+                _emit(f"初始选人失败：{exc}")
+                return 1
+            log(f"{exc}，重新核对并按原计划重选（{attempt+1}/2）")
+            time.sleep(1)
 
     data = session(plan, scenario=args.scenario, plane=args.plane, run_id=args.run_id)
     data["priority_sinner"] = priority[0] or ""
@@ -2604,7 +2613,7 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
         _emit(f"休整页 {stage or '未识别'}")
         if stage == "rest_growth":
             return handle_growth(bgr, growth.REST)
-        if stage not in ("rest_start", "rest_selected", "rest_warning", "rest_exchange", "rest_shards"):
+        if stage not in ("rest_start", "rest_extra", "rest_selected", "rest_warning", "rest_exchange", "rest_shards"):
             return 1
         if window is None or not args.apply:
             if stage == "rest_shards":
@@ -2627,6 +2636,9 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
                 _emit("第 5 层残片操作未完成，停止")
                 return 1
             stage = "rest_start"
+        if stage == "rest_extra" or (stage == "rest_start" and rest.overflow(bgr)):
+            _emit("成长项不可选，改选第三项额外投掷")
+            return 0 if rest.take_extra(bgr, stage, grab_bgr, lambda x, y: click(window, x, y)) else 1
         frame = rest.advance(bgr, stage, grab_bgr, lambda x, y: click(window, x, y))
         if frame is None:
             _emit("休整页未按预期切换，停止")
@@ -3005,55 +3017,57 @@ def cmd_flow_form(args: argparse.Namespace, *, retry_window: Any = None) -> int:
             _emit("人数上限与本局记录不符，停止重排")
             return 1
         expected = counter[1]
-    if counter[0] != 0:
-        rx, ry = center(frame, "sign_ocr_1")
-        for _ in range(args.reset_attempts):
-            _emit(f"点击重置选择 ({rx},{ry})")
-            click(window, rx, ry)
-            time.sleep(0.6)
-            frame = window.grab()
-            scale = frame.width / 2560
-            # 弹出「要重置编队顺序吗？」→ 点确认（按 2560 基准坐标缩放）
-            cx, cy = round(1484 * scale), round(926 * scale)
-            _emit(f"点击重置确认 ({cx},{cy})")
-            click(window, cx, cy)
-            time.sleep(0.9)
+    ordered_members = desired_order(members)[:expected]
+    for attempt in range(3):
+        if attempt:
             frame = window.grab()
             compact = read_all(frame)
             counter = parse_counter(compact.get("sign_ocr_4", ""))
-            if expected >= 10 and counter != (0, expected):
-                # 计数动画滞后时只复读，不立刻再次点击重置和确认。
-                for _ in range(4):
-                    time.sleep(0.4)
-                    frame = window.grab()
-                    counter = read_counter(_frame_rgb(frame))
-                    if counter == (0, expected):
-                        break
-            if counter == (0, expected):
-                _emit("重置完成: 参战人数 0/N")
-                break
-        if counter != (0, expected):
-            _emit("错误: 重置后计数没有变成 0/?")
-            return 1
+            if not on_formation(compact) or not counter or counter[1] != expected:
+                _emit("无法确认原编队页面或人数上限，停止重排")
+                return 1
+            _emit(f"编队未完成，重新编队（{attempt}/2）")
+        if counter[0] != 0:
+            rx, ry = center(frame, "sign_ocr_1")
+            for _ in range(args.reset_attempts):
+                _emit(f"点击重置选择 ({rx},{ry})")
+                click(window, rx, ry)
+                time.sleep(0.6)
+                frame = window.grab()
+                scale = frame.width / 2560
+                # 弹出「要重置编队顺序吗？」→ 点确认（按 2560 基准坐标缩放）
+                cx, cy = round(1484 * scale), round(926 * scale)
+                _emit(f"点击重置确认 ({cx},{cy})")
+                click(window, cx, cy)
+                time.sleep(0.9)
+                frame = window.grab()
+                compact = read_all(frame)
+                counter = parse_counter(compact.get("sign_ocr_4", ""))
+                if expected >= 10 and counter != (0, expected):
+                    # 计数动画滞后时只复读，不立刻再次点击重置和确认。
+                    for _ in range(4):
+                        time.sleep(0.4)
+                        frame = window.grab()
+                        counter = read_counter(_frame_rgb(frame))
+                        if counter == (0, expected):
+                            break
+                if counter == (0, expected):
+                    _emit("重置完成: 参战人数 0/N")
+                    break
+            if counter != (0, expected):
+                _emit("错误: 重置后计数没有变成 0/?")
+                return 1
 
-    ordered_members = desired_order(members)[:expected]
-    _emit("依次点击: " + ", ".join(f"card_{m.sinner}({m.sinner})" for m in ordered_members))
-    for m in ordered_members:
-        cx, cy = center(frame, f"card_{m.sinner}")
-        click(window, cx, cy)
-        time.sleep(args.gap)
+        from .flow.formation import fill_order
 
-    frame = window.grab()
-    compact = read_all(frame)
-    counter = parse_counter(compact.get("sign_ocr_4", ""))
-    _emit(f"编队后计数: {counter}")
-    if counter != (expected, expected):
-        for _ in polls():
-            counter = parse_counter(read_all(window.grab()).get("sign_ocr_4", ""))
-            if counter == (expected, expected):
-                break
-    if counter != (expected, expected):
-        _emit(f"错误: 编队后计数应为 {expected}/{expected}")
+        def current_count() -> tuple[int, int] | None:
+            return read_counter(_frame_rgb(window.grab()))
+
+        points = [center(frame, f"card_{m.sinner}") for m in ordered_members]
+        if fill_order(points, current_count, lambda x, y: click(window, x, y, managed=True), args.gap, _emit):
+            break
+    else:
+        _emit(f"错误: 编队后计数未达到 {expected}/{expected}")
         return 1
 
     state = apply_formation(state, members, plane)

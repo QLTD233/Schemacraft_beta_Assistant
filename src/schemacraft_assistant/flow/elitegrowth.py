@@ -84,6 +84,23 @@ def read_cards(frame: Any, state: RunState | None) -> list[Card]:
     img = cv2.resize(frame, (2560, 1438))
     roster = sorted(state.enlisted, key=lambda m: m.sinner) if state else []
     cards = []
+    if 1 <= len(roster) <= 6:
+        # 单行以屏幕中心对齐。按标签核对左右居中与左对齐两种排列。
+        offsets = dict.fromkeys((round((6-len(roster))*187.8), 0))
+        for offset in offsets:
+            row = []
+            for i, enlisted in enumerate(roster):
+                x = (341, 718, 1092, 1468, 1843, 2219)[i] + offset
+                y = 775
+                text, code, full = _label(img, x, y)
+                count = None if full else _count(img[y+21:y+88, x-30:x+30])
+                identity = enlisted.identity
+                row.append(Card(i+1, (round(x*scale), round(742*scale)), text, code, full, count,
+                                enlisted.sinner, identity.identity_id or "",
+                                identity.shards if identity.sync != 4 and not full else None, identity.sync))
+            if all(c.full or c.code == c.recorded_code for c in row):
+                return row
+        return row
     for i, (cx, cy) in enumerate(CENTERS):
         x = (341, 718, 1092, 1468, 1843, 2219)[i % 6]
         y = 575 if i < 6 else 976

@@ -15,6 +15,7 @@ from . import rewardpick as rp
 Box = tuple[int, int, int, int]
 TITLE = (82, 230, 181, 98)
 SELECT = (2100, 1167, 276, 74)
+CARD3 = (1920, 326, 424, 541)
 CARD2 = (1252, 326, 424, 541)
 WARNING = (1088, 479, 378, 68)
 CONFIRM = (1321, 886, 308, 62)
@@ -74,8 +75,36 @@ def page(frame: Any, *, fifth: bool = False) -> str:
         return ""
     if not clearance.blue_state(button)[0]:
         return "rest_start"
-    # 已有选择时只能接续第二张卡高亮的情况。
+    if overflow(frame) and clearance.blue_state(crop(frame, CARD3))[2] >= 0.12:
+        return "rest_extra"
     return "rest_selected" if clearance.blue_state(crop(frame, CARD2))[2] >= 0.12 else "rest_other"
+
+
+def overflow(frame: Any) -> bool:
+    def bright(x: int) -> int:
+        area = crop(frame, (x, 365, 350, 316))
+        return int(np.count_nonzero(area.min(2) > 135))
+    return bright(1290) < 500 and min(bright(650), bright(1960)) > 3000
+
+
+def take_extra(frame: Any, stage: str, grab: Callable[[], Any], click: Callable[[int, int], None]) -> bool:
+    from .mapread import visible_panel
+
+    if stage == "rest_start":
+        click(*center(frame, CARD3))
+        frame = wait_frame(grab, lambda img: page(img) == "rest_extra")
+        if frame is None:
+            return False
+    click(*center(frame, SELECT))
+    warned = False
+    for _ in polls(0.4):
+        frame = grab()
+        if visible_panel(frame):
+            return True
+        if not warned and page(frame) == "rest_warning":
+            click(*center(frame, CONFIRM))
+            warned = True
+    return False
 
 
 def advance(frame: Any, stage: str, grab: Callable[[], Any], click: Callable[[int, int], None]) -> Any:

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from schemacraft_assistant.flow.formation import (
     Member,
     TeamState,
@@ -87,7 +89,8 @@ def test_counter_glyphs_and_bad_ocr():
     assert parse_counter("0/0") is None
 
 
-def test_formation_parks_after_each_click(tmp_path, monkeypatch):
+@pytest.mark.parametrize("miss", [False, True])
+def test_formation_parks_after_each_click(tmp_path, monkeypatch, miss):
     from types import SimpleNamespace
     from unittest.mock import Mock
 
@@ -99,7 +102,12 @@ def test_formation_parks_after_each_click(tmp_path, monkeypatch):
     monkeypatch.setenv("SCHEMACRAFT_RUN_DIR", str(tmp_path))
     full = counter_frame(4, 4)
     window = Mock(info=SimpleNamespace(client_width=2560, client_height=1440))
-    window.grab.side_effect = [full, full, counter_frame(0, 4), full]
+    frames = [full, full, counter_frame(0, 4)]
+    if miss:
+        one = counter_frame(1, 4)
+        # 第二张连续三次无响应，复核后重置，再按原顺序排满。
+        frames += [one] * (1 + 33 + 2) + [counter_frame(0, 4)]
+    window.grab.side_effect = frames + [counter_frame(i, 4) for i in range(1, 5)] + [full]
     monkeypatch.setattr(windows.Window, "find", Mock(return_value=window))
     monkeypatch.setattr(windows, "enable_dpi_awareness", Mock())
     monkeypatch.setattr(screens, "read_texts", Mock(return_value={
@@ -112,6 +120,11 @@ def test_formation_parks_after_each_click(tmp_path, monkeypatch):
     monkeypatch.setattr(mouse.time, "sleep", lambda _: None)
     args = cli.build_parser().parse_args(["flow-form", "--team", "2:0,3:6,5:0,11:0", "--force"])
     assert cli.cmd_flow_form(args) == 0
+    if miss:
+        assert actions[4] == actions[16]
+        assert actions[6] == actions[8] == actions[10]
+        assert actions[:4] == actions[12:16]
+        actions = actions[12:]
     assert [a[0] for a in actions] == ["click", "move"] * 7
     assert actions[1::2] == [("move", 2304, 144)] * 7
     assert actions[4] == ("click", 1135, 486)

@@ -80,7 +80,7 @@ class Previous:
             return False
         # 右下角领取名额、刷新余量、编队人数及入局经费可能仅改变一个字。
         for x, y, w, h in ((2320, 1260, 210, 120), (420, 1090, 360, 115),
-                           (1050, 40, 560, 130), (1240, 1240, 550, 185)):
+                           (1050, 40, 560, 130), (710, 1240, 690, 185), (1240, 1240, 550, 185)):
             if np.count_nonzero(diff[y:y+h, x:x+w] > 45) > 90:
                 return False
         return True
@@ -217,12 +217,21 @@ def capture(window: Any) -> Frame:
             from ..flow.session import connecting
             from .input import _raw_click
 
+            current = _pixels(frame)
+            if current is not None and connecting(current[:, :, ::-1]):
+                prev.when = time.monotonic()
+                return frame
             guard.previous = None
             if prev.unchanged(frame):
                 time.sleep(.16)
                 check = guard.clean(window)
                 pixels = _pixels(check)
-                if pixels is not None and prev.unchanged(check) and not connecting(pixels[:, :, ::-1]):
+                if pixels is not None and prev.unchanged(check):
+                    if connecting(pixels[:, :, ::-1]):
+                        # 连接中延后复核，不丢失上一步，也不在连接中点击。
+                        prev.when = time.monotonic()
+                        guard.previous = prev
+                        return check
                     guard.log(f"页面和操作区未变化，重试点击 ({prev.x}, {prev.y}) 第 {prev.attempts+1} 次")
                     _raw_click(window, prev.x, prev.y)
                     prev.when = time.monotonic()

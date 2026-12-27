@@ -983,7 +983,7 @@ def _detect_action(part: str) -> str:
     compact = _compact(part)
     up = compact.upper()
     # 未编入的罪人显示“保存辛克莱的E.G.O”，末尾 O 在蓝色底栏常识别成 ℃。
-    if "保存" in compact and "的EG" in _PUNCT.sub("", up) and "残片" not in compact:
+    if ("保存" in compact or "保管" in compact) and "的EG" in _PUNCT.sub("", up) and "残片" not in compact:
         return "save_ego"
     if "装备" in compact or "装備" in compact or ("装" in compact and "备" in compact):
         return "equip_ego"

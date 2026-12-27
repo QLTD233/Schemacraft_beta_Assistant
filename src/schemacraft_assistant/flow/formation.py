@@ -9,6 +9,8 @@ for the future user-configurable priority UI: ``priority`` (higher wins), then
 from __future__ import annotations
 
 import re
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -267,3 +269,33 @@ def parse_team(spec: str) -> list[Member]:
         else:
             members.append(Member(sinner=int(item), cost=0))
     return members
+
+
+def fill_order(
+    points: list[tuple[int, int]], read: Callable[[], tuple[int, int] | None],
+    click: Callable[[int, int], None], gap: float, log: Callable[[str], None],
+) -> bool:
+    """每一位都确认人数增加，避免漏点后后排提前进入前排。"""
+    total = len(points)
+    for index, point in enumerate(points):
+        for attempt in range(3):
+            if attempt:
+                log(f"参战人数未变，补点第 {index+1} 位（{attempt}/2）")
+            click(*point)
+            time.sleep(gap)
+            unchanged = 0
+            for _ in range(11):
+                pair = read()
+                if pair == (index+1, total):
+                    break
+                unchanged = unchanged+1 if pair == (index, total) else 0
+                time.sleep(0.45)
+            else:
+                if unchanged >= 2:
+                    continue
+                log(f"编队读数异常 {pair}，预期 {index+1}/{total}")
+                return False
+            break
+        else:
+            return False
+    return bool(points) and read() == (total, total)

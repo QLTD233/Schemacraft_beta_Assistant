@@ -7,7 +7,7 @@
 * Windows OCR 读卡面名字，再用名册做模糊匹配（名字 → cost）。
 
 点卡前必须同时满足：目标名字相似度够高、卡在面板可见区域、当前界面是 4_1。
-点完必须看到「构筑开始」+1、「剩余经费」减去 cost，否则立刻停下。
+点完必须看到「构筑开始」+1、「剩余经费」减去 cost，未生效先补点，仍不一致则清空重选。
 """
 
 from __future__ import annotations
@@ -163,7 +163,7 @@ class Selector:
 
     def _click(self, x: int, y: int) -> None:
         try:
-            click(self.window, x, y)
+            click(self.window, x, y, managed=True)
         except InputError as exc:  # pragma: no cover - 需要真窗口
             raise SelectError(f"点击失败 ({x},{y}): {exc}") from exc
 
@@ -307,12 +307,18 @@ class Selector:
             return False
         self._click(*point)
         self._log(f"点击「构筑开始」{point}")
+        retry_at = active_time() + 5
+        remaining = 2
         deadline = active_time() + timeout
         while active_time() < deadline:
             time.sleep(0.6)
             if self.read_slots()[0] is None:
                 self._log("已离开选人界面，进入构筑")
                 return True
+            if remaining and active_time() >= retry_at and self.start_ready() == point:
+                self._click(*point)
+                remaining -= 1
+                retry_at = active_time() + 5
         self._log("点了「构筑开始」但界面没变（可能还在加载）")
         return False
 
@@ -346,35 +352,46 @@ class Selector:
         if len(self.read_panel(names)) >= 3:
             return
         self._log("不在卡面列表页，点「选择出战人格」")
-        self._click(1925, 1327)
-        time.sleep(1.2)
-        if len(self.read_panel(names)) < 3:
-            raise SelectError("点了「选择出战人格」后仍看不到卡面列表")
+        for _ in range(3):
+            self._click(1925, 1327)
+            for _ in range(4):
+                time.sleep(1.2)
+                if len(self.read_panel(names)) >= 3:
+                    return
+            if self.read_slots()[0] != 0:
+                break
+        raise SelectError("点了「选择出战人格」后仍看不到卡面列表")
 
-    def clear_team(self, attempts: int = 6) -> None:
-        """点左侧槽位上的垃圾桶，把编队清空（0/4）。
+    @staticmethod
+    def trash_point(rgb: np.ndarray[Any, Any]) -> tuple[int, int] | None:
+        """3_2 手动编队与 4_1 选人页有各自的清空按钮，不能交叉使用。"""
+        if not 2556 <= rgb.shape[1] <= 2560 or not 1438 <= rgb.shape[0] <= 1440:
+            return None
+        tab = rgb[60:120, 1160:1400].astype(np.int16)
+        manual = np.count_nonzero(tab[..., 2] - tab[..., 0] > 30) > 4000
+        x, y = (2275, 184) if manual else (1318, 340)
+        band = rgb[y-30:y+30, x-53:x+53].astype(np.int16)
+        red = (band[..., 0] > 55) & (band[..., 0] - band[..., 1] > 25)
+        return (x, y) if np.count_nonzero(red) >= 100 else None
 
-        编队页槽位固定：中心 x = 465/1020/1545/2090，垃圾桶在中心偏左 35px、y≈250。
-        """
-
+    def clear_team(self, attempts: int = 3) -> None:
+        """只在初始编队的红色总垃圾桶可见时清空，等待读数归零。"""
         for _ in range(attempts):
-            slots, _budget = self.read_slots()
-            if slots is None:
-                time.sleep(0.6)
-                continue
+            slots, _ = self.read_slots()
             if slots == 0:
                 return
-            for index in range(min(slots, 4)):
-                x = 430 + 555 * index
-                self._log(f"清空队伍：点第 {index + 1} 个槽位垃圾桶 ({x},250)")
-                self._click(x, 250)
-                time.sleep(0.9)
-                slots, _budget = self.read_slots()
-                if slots == 0:
+            rgb, _spec = self.grab()
+            point = self.trash_point(rgb)
+            if slots is None or point is None:
+                time.sleep(0.6)
+                continue
+            self._log("点击队伍右上角垃圾桶，清空已有选择")
+            self._click(*point)
+            for _ in range(9):
+                time.sleep(0.6)
+                if self.read_slots()[0] == 0:
                     return
-        slots, _budget = self.read_slots()
-        if slots:
-            raise SelectError(f"清空失败，构筑开始仍为 {slots}")
+        raise SelectError("未确认队伍已清空，不继续选人")
 
     def pick_card(
         self,
@@ -387,17 +404,26 @@ class Selector:
         """点卡并校验「构筑开始 +1」「剩余经费 -cost」。"""
 
         cx, cy = card.center
-        self._click(cx, cy)
         slots: int | None = None
         budget: int | None = None
-        for _ in range(4):
-            time.sleep(0.6)
-            slots, budget = self.read_state()
-            if slots is not None:
-                break
-            if expect_slots >= 4 and self.button_lit():
-                slots = 4
-                self._log("  数字读不出来，但按钮已亮成蓝底 → 判定 4/4")
+        for attempt in range(3):
+            if attempt:
+                self._log(f"  {card.name} 人数和经费均未变化，补点第 {attempt} 次")
+            self._click(cx, cy)
+            unchanged = 0
+            for _ in range(9):
+                time.sleep(0.6)
+                slots, budget = self.read_state()
+                if slots is None and expect_slots == 4 and self.button_lit():
+                    slots = 4
+                    self._log("  构筑开始为蓝底，判定 4/4")
+                if (slots, budget) == (expect_slots, expect_budget):
+                    break
+                if cost is not None and (slots, budget) == (expect_slots-1, expect_budget+cost):
+                    unchanged += 1
+                else:
+                    unchanged = 0
+            if unchanged < 2:
                 break
         self._log(f"  校验：构筑开始 {slots}/4，剩余经费 {budget}")
         if slots != expect_slots:

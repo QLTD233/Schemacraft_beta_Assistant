@@ -86,6 +86,10 @@ def _move(window: Window, x: float, y: float, held: bool = False) -> tuple[int, 
     return pos
 
 
+class _MouseBusy(InputError):
+    """按下消息尚未发送，可重新等待鼠标空闲。"""
+
+
 def _position(window: Window, x: float, y: float) -> tuple[int, int]:
     api = _user32()
     for _ in range(40):
@@ -96,7 +100,7 @@ def _position(window: Window, x: float, y: float) -> tuple[int, int]:
             if max(abs(now[0]-pos[0]), abs(now[1]-pos[1])) <= 32:
                 return pos
         time.sleep(.25)
-    raise InputError("鼠标持续被占用，未发送操作")
+    raise _MouseBusy("鼠标持续被占用，未发送操作")
 
 
 @protected
@@ -112,8 +116,8 @@ def click(window: Window, x: float, y: float, *, button: str = "left", hold: flo
         _post(window, 0x200, 0, round(window.info.client_width * .9), round(window.info.client_height * .1))
 
 
-def formation_click(window: Window, x: float, y: float) -> None:
-    click(window, x, y, park=True)
+def formation_click(window: Window, x: float, y: float, *, managed: bool = False) -> None:
+    click(window, x, y, park=True, managed=managed)
 
 
 def _gesture(window: Window, x: float, y: float, *, hold: float = .05,
@@ -145,7 +149,14 @@ def _gesture(window: Window, x: float, y: float, *, hold: float = .05,
 def _raw_click(window: Window, x: float, y: float, *, button: str = "left", hold: float = 0.04) -> None:
     if button != "left":
         raise InputError(f"unsupported button {button!r}")
-    _gesture(window, x, y, hold=hold)
+    for attempt in range(3):
+        try:
+            _gesture(window, x, y, hold=hold)
+            return
+        except _MouseBusy:
+            if attempt == 2:
+                raise
+            time.sleep(0.5)
 
 
 @protected
