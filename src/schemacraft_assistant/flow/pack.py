@@ -27,6 +27,8 @@ from typing import Any
 import cv2
 import numpy as np
 
+from . import japanese
+
 MAP_ASSETS = Path(__file__).parent / "assets" / "map"
 DIGIT_ASSETS = Path(__file__).parent / "assets" / "digits"
 
@@ -59,8 +61,9 @@ class Pack:
         return self.keyword in ATTR_KEYWORDS
 
     def score(self) -> tuple[int, int, int]:
-        """等级 > 人格数 > 属性关键词。"""
-        return (self.level or 0, self.personas or 0, 1 if self.is_attr() else 0)
+        """纯 E.G.O 包按低两级比较，实际拆包等级保持不变。"""
+        penalty = 2 if self.counts_known and self.personas == 0 and self.has_ego() else 0
+        return ((self.level or 0) - penalty, self.personas or 0, int(self.is_attr()))
 
     def describe(self) -> str:
         if not self.counts_known:
@@ -412,6 +415,8 @@ def _read_ocr(
     crop = _crop(bgr, rect, scale)
     if crop.size == 0:
         return ""
+    if japanese.enabled() and rect[2:] in ((320, 76), (120, 45)):
+        return japanese.keyword(crop)
     rgb = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
     try:
         return str(reader(rgb, expected=expected)).replace(" ", "")
@@ -471,8 +476,10 @@ def read_pack_screen(
 
 def can_refresh(plane: int, level: int, left: int | None, total: int | None, *, boss: bool = False) -> bool:
     """包外与包内共用余额。首领奖励按已通关阶段处理。"""
-    if not (1 <= plane <= 5 and 4 <= level <= 6 and left and total and 0 < left <= total):
+    if not (1 <= plane <= 5 and 3 <= level <= 6 and left and total and 0 < left <= total):
         return False
+    if level == 3:
+        return left > 15
     if plane < 4 and not boss:
         return False
     reserve = 5 if plane == 4 and not boss and level < 6 else 0
@@ -490,11 +497,14 @@ def refresh_plan(
     ranks = {clean_keyword(k).casefold(): -i for i, k in enumerate(order or [])}
 
     def quality(p: Pack) -> tuple[int, int, int]:
-        return (p.level or 0, p.personas or 0, ranks.get(clean_keyword(p.keyword).casefold(), -len(ranks)))
+        level, count, _ = p.score()
+        return level, count, ranks.get(clean_keyword(p.keyword).casefold(), -len(ranks))
 
-    targets = [p for p in screen.backs if p.counts_known and p.level and p.personas
-               and (p.level > best.level or (p.level == best.level
-                    and (not best.personas or (order and quality(p) > quality(best)))))]
+    # 3 级的余额例外仅用于包内；外层只追 4 级及以上的人格包。
+    targets = [p for p in screen.backs if p.counts_known and p.level and p.level >= 4 and p.personas
+               and (p.level > best.score()[0] or (p.level == best.score()[0] and
+                    (not best.personas or (p.level > 4 and p.personas > best.personas)
+                     or (order and quality(p) > quality(best)))))]
     if not targets or not can_refresh(plane, max(p.level or 0 for p in targets),
                                       screen.refresh_left, screen.refresh_total, boss=boss):
         return []

@@ -24,6 +24,7 @@ import numpy as np
 from ..capture.input import InputError, click
 from ..capture.recovery import active_time
 from ..waiting import PAGE_TIMEOUT
+from . import japanese
 from .digits import DigitTemplates, find_pairs
 from .ocr import OcrUnavailable, read_lines, read_region
 from .screens import ScreenBook, ScreenSpec
@@ -223,6 +224,14 @@ class Selector:
         crop = rgb[y0:y1, x0:x1]
         columns = [int((COL_X0 + COL_PITCH * k - PANEL_X0) * scale) for k in range(COLUMNS)]
         found: list[CardCandidate] = []
+        if japanese.enabled():
+            for cx in columns:
+                band = crop[:, cx:cx + round(CARD_WIDTH * scale), ::-1]
+                for name, score, center in japanese.panel(band, names):
+                    box = (x0 + cx, y0 + center - round(NAME_OFFSET_Y * scale),
+                           round(CARD_WIDTH * scale), round(CARD_HEIGHT * scale))
+                    found.append(CardCandidate(name=name, ratio=score, box=box, loose=False))
+            return found
         seen: dict[tuple[str, int], int] = {}
         for factor in PANEL_SCALES:
             view = crop if factor == 1.0 else cv2.resize(crop, None, fx=factor, fy=factor)
@@ -285,6 +294,10 @@ class Selector:
 
         rgb, spec = self.grab()
         scale = rgb.shape[1] / max(1, spec.width)
+        if japanese.enabled():
+            if self._start_lit(rgb) and "构筑开始" in japanese.read(rgb[1278:1344, 989:1211, ::-1]):
+                return 1168, 1308
+            return None
         template = cv2.imread(str(START_READY), cv2.IMREAD_GRAYSCALE)
         if template is None:
             return None

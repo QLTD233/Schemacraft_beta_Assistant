@@ -51,12 +51,17 @@ def weekly_digits(frame: Any) -> tuple[int | None, int | None]:
     """只读取经验行的数字，跳过左侧汉字和上方的通行证等级进度。"""
     import cv2
 
-    from . import digits, formation
+    from . import digits, formation, japanese
 
     if not getattr(frame, "pixels", None):
         return None, None
     rgb = np.frombuffer(frame.pixels, np.uint8).reshape(frame.height, frame.width, 3)
-    roi = cv2.resize(rgb, (2560, 1440))[811:864, 350:590].max(axis=2)
+    band = cv2.resize(rgb, (2560, 1440))[811:864, 350:590]
+    if japanese.enabled():
+        current, limit = parse_weekly_xp(japanese.read(band[:, :, ::-1]))
+        if current is not None and limit and 0 <= current <= limit:
+            return current, limit
+    roi = band.max(axis=2)
     slash = digits._load_slash()
     if slash is None:
         return None, None

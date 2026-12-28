@@ -1756,7 +1756,7 @@ def cmd_flow_reward(args: argparse.Namespace) -> int:
             _emit("缺少本局记录，未试选")
             return 1
         bgr = rewardprobe.resolve(bgr, boss_header, screen, grab_bgr,
-                                  lambda x, y: click(window, x, y, park=True), _emit)
+                                  lambda x, y: click(window, x, y, park=True, managed=True), _emit)
     for line in screen.describe():
         _emit(line)
     if (screen.identities or boss_header is not None) and recheck_ok:
@@ -1790,6 +1790,7 @@ def cmd_flow_reward(args: argparse.Namespace) -> int:
                     bgr, screen, plan = reroll.run(
                         bgr, boss_header, screen, ranking, state, plan, grab_bgr,
                         lambda x, y: click(window, x, y, park=True), _emit, boss=boss,
+                        probe_click=lambda x, y: click(window, x, y, park=True, managed=True),
                     )
                     order = plan.report()["identity_slots"]
                 boss_info.update(plan.report())
@@ -1864,7 +1865,7 @@ def cmd_flow_reward(args: argparse.Namespace) -> int:
         if not num.isdigit():
             _emit(f"--probe 格式应为 identity:N 或 ego:N，收到 {item}")
             return 1
-        rewardprobe.probe(header, kind, int(num), grab_bgr, lambda x, y: click(window, x, y), _emit)
+        rewardprobe.probe(header, kind, int(num), grab_bgr, lambda x, y: click(window, x, y, managed=True), _emit)
     return 0
 
 
@@ -2412,6 +2413,7 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
         else:
             priority = ""
         state = current()
+        costs: dict[str, int] = {}
         if layout in (growth.SHARDS, growth.REST) and state and state.plane == args.plane:
             roster = {m.sinner: (m.identity.identity_id or "", m.identity.identity or "") for m in state.enlisted}
             visible = growth.shard_cards(frame, roster, layout)
@@ -2424,6 +2426,9 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
             if not visible:
                 _emit("休整成长界面未能核对全部已编入卡面")
                 return 1
+            if layout == growth.SHARDS:
+                costs = rest.affordable_upgrades(state, balance)
+                visible = [c for c in visible if c.sinner in costs]
             if layout == growth.SHARDS and all(c.status == "blocked" for c in visible):
                 if window is None or not args.apply:
                     _emit("泛用残片页全部禁选，将返回休整")
@@ -2492,10 +2497,12 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
             _emit("缺少可核对的本局记录，未提交成长")
             return 1
         update = Update(state, page_name)
-        old = state.sinner(target.sinner).identity
+        if layout == growth.SHARDS and target.sinner not in costs:
+            _emit("无法核实泛用残片缺口，停止")
+            return 1
         update.growth(target.sinner, target.identity_id, spend=layout == growth.SHARDS)
         if layout == growth.SHARDS:
-            update.changes[0]["spent"] = (old.needed - old.shards) * 2
+            update.changes[0]["spent"] = costs[target.sinner]
         button = clearance.CONFIRM_BOX if layout == growth.BOSS else layout.button
         if clearance.blue_state(rest.crop(frame, button))[0]:
             _emit("成长页已有选择，停止")

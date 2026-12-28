@@ -14,6 +14,12 @@ from . import rewardpick as rp
 
 TITLE = (294, 178, 524, 123)
 BUTTON = (2116, 1317, 281, 85)
+# 精锐成长单行。四人按五人、六人实拍约 375.5 px 的间距居中推算。
+SINGLE_ROW = {
+    4: (717, 1092, 1468, 1843),
+    5: (529, 904, 1280, 1656, 2031),
+    6: (341, 718, 1092, 1468, 1843, 2219),
+}
 CENTERS = (
     (340, 541), (722, 541), (1093, 541), (1473, 541), (1845, 541), (2218, 541),
     (340, 940), (721, 940), (1092, 940), (1473, 940), (1842, 940), (2220, 940),
@@ -62,6 +68,8 @@ def _label(img: Any, x: int, y: int) -> tuple[str, str, bool]:
     for pad in (20, 22):
         crop = img[y-pad:y+pad, x-134:x+134]
         label = rp._compact(rp._ocr_any(cv2.resize(crop, None, fx=2, fy=2)))
+        if "持有的" in label:
+            label = label.replace("ヶ片", "残片")
         if "泛用残片" in label:
             return label, "", True
         for code, name in SINNERS:
@@ -86,11 +94,14 @@ def read_cards(frame: Any, state: RunState | None) -> list[Card]:
     cards = []
     if 1 <= len(roster) <= 6:
         # 单行以屏幕中心对齐。按标签核对左右居中与左对齐两种排列。
-        offsets = dict.fromkeys((round((6-len(roster))*187.8), 0))
-        for offset in offsets:
+        n = len(roster)
+        centered = SINGLE_ROW.get(n, tuple(round(1280 + (i - (n-1)/2)*375.5) for i in range(n)))
+        best: list[Card] = []
+        best_hits = -1
+        for positions in dict.fromkeys((centered, SINGLE_ROW[6][:n])):
             row = []
             for i, enlisted in enumerate(roster):
-                x = (341, 718, 1092, 1468, 1843, 2219)[i] + offset
+                x = positions[i]
                 y = 775
                 text, code, full = _label(img, x, y)
                 count = None if full else _count(img[y+21:y+88, x-30:x+30])
@@ -98,9 +109,12 @@ def read_cards(frame: Any, state: RunState | None) -> list[Card]:
                 row.append(Card(i+1, (round(x*scale), round(742*scale)), text, code, full, count,
                                 enlisted.sinner, identity.identity_id or "",
                                 identity.shards if identity.sync != 4 and not full else None, identity.sync))
-            if all(c.full or c.code == c.recorded_code for c in row):
+            hits = sum(c.full or c.code == c.recorded_code for c in row)
+            if hits == n:
                 return row
-        return row
+            if hits > best_hits:
+                best, best_hits = row, hits
+        return best
     for i, (cx, cy) in enumerate(CENTERS):
         x = (341, 718, 1092, 1468, 1843, 2219)[i % 6]
         y = 575 if i < 6 else 976

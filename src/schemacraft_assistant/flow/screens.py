@@ -27,6 +27,7 @@ import numpy as np
 
 from ..capture.frame import Frame, image_from_file
 from ..tools.roi import RoiSet
+from . import japanese
 
 SCALES: tuple[float, ...] = (0.9, 0.95, 1.0, 1.05, 1.1)
 DEFAULT_THRESHOLD = 0.55
@@ -256,7 +257,7 @@ def read_texts(spec: ScreenSpec, frame: Frame) -> dict[str, str]:
     out: dict[str, str] = {}
     scale = frame.width / max(1, spec.width)
     for text_field in spec.texts:
-        bx, by, bw, bh = text_field.box
+        bx, by, bw, bh = japanese.box(text_field.box)
         x = round(bx * scale)
         y = round(by * scale)
         w = round(bw * scale)

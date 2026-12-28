@@ -287,14 +287,25 @@ def _read_enlist(
     scale: float,
 ) -> tuple[EliteCard, str]:
     text_crop = rp._crop(bgr, _scale(CARD2_TEXT, scale))
+    from . import japanese
+
+    sinner_hint = ""
+    if japanese.enabled() and reader is None:
+        lines = japanese.rows(text_crop, 145)
+        if len(lines) >= 2:
+            heading = japanese.raw(lines[0][2]).replace("フアウスト", "ファウスト")
+            sinner_hint = next((zh for jp, zh in japanese.data()["罪人"].items() if heading.endswith(jp)), "")
+            if sinner_hint:
+                text_crop = text_crop[lines[0][1]+1:]
+                lexicon = [c.name for c in roster if c.sinner_zh == sinner_hint]
     text = rp._ocr_name(text_crop, reader=reader, lexicon=lexicon)
     cost_crop = rp._crop(bgr, rp._expand_rect(_scale(CARD2_COST, scale), 8))
     cost, cost_score = rp.read_cost_digit(cost_crop)
     matches = _match_by_name(text, roster, cost)
-    sinner = rp._find_sinner(text)
+    sinner = sinner_hint or rp._find_sinner(text)
     if sinner and matches:
         kept = [(c, s) for c, s in matches if c.sinner_zh == sinner]
-        if kept:
+        if kept or sinner_hint:
             matches = kept
     candidates = [c for c, _s in matches]
     card = EliteCard(
@@ -538,6 +549,7 @@ class EliteDecision:
     enlist_new_level: int | None = None
     enlist_refund: int | None = None
     enlist_shard_delta: int = 0
+    enlist_upgrade: bool = False
     enlist_needs_dialog: bool = False
     reasons: list[str] = field(default_factory=list)
 
@@ -649,6 +661,7 @@ def _decide_enlist(
         if weight_gain <= 0:
             d.blocked_enlist = "编入人格较差"
             return
+        d.enlist_upgrade = True
         if old_level is None or new_level is None:
             # 主页面看不到替换弹窗里的等级：先按可尝试提升处理，打开弹窗后再最终决定
             d.enlist_gain = ctx.score(enlist_id) - ctx.score(victim) + 100_000
@@ -694,6 +707,7 @@ def _decide_enlist(
     if weight_gain <= 0:
         d.blocked_enlist = "编入人格较差"
         return
+    d.enlist_upgrade = True
     shard_delta = -ctx.growth_shards + sync_asset_value(new_level)
     d.enlist_shard_delta = shard_delta
     benefit = strategy_mod.upgrade_value(ctx.plane, weight_gain, w_new)
@@ -768,7 +782,18 @@ def decide_elite(
         enlist_new_level=enlist_new_level,
     )
 
-    # 3) 选择收益最大者；都为负/0 则成长
+    # 两项都可提升人格时先比较目标权重，避免低权重新入队的差值盖过高权重替换。
+    if d.replace_gain > 0 and d.enlist_id and d.enlist_upgrade:
+        replacement = ctx.weight(d.replace_id)
+        enlistment = ctx.weight(d.enlist_id)
+        if replacement is not None and enlistment is not None and replacement != enlistment:
+            d.option = "replace" if replacement > enlistment else "enlist"
+            if d.option == "enlist":
+                d.blocked_enlist = ""
+            d.reasons.append(f"目标人格权重优先，替换 {replacement}，编入 {enlistment}")
+            return d
+
+    # 同权重或只有一项可提升时，沿用等级与残片收益判断。
     probe_enlist = (
         d.enlist_needs_dialog
         and bool(d.enlist_id)

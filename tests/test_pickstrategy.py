@@ -127,3 +127,20 @@ def test_same_offer_changes_with_progress(run, plane, action):
         assert plan.changes[0]["weight_benefit"] == 6
         assert plan.changes[0]["sync_loss"] == 2
         assert plan.changes[0]["refund"] == 3
+
+
+def test_reserving_shards_drops_one_weight_without_editing_config(run):
+    cards = [card("10301", 2), card("10201", 1)]
+    cards[1].slot = 2
+    table = PackWeights(identities=[IdentityWeight("10315", 9), IdentityWeight("10201", 8),
+                                    IdentityWeight("10301", 0)], reserve_shards=True,
+                        pending_targets=frozenset({"10315"}))
+    screen = rewardpick.RewardScreen(identities=cards)
+    decision = pickstrategy.choose(Update(run, "pack"), screen, table, 1)
+    assert decision.changes[-1]["card_id"] == "10201"
+    assert decision.changes[-1]["action"] == "enlist"
+    assert table.weight_of("10315") == 9
+    table.identities[1].weight = 7
+    decision = pickstrategy.choose(Update(run, "pack"), screen, table, 1)
+    assert decision.changes[-1]["card_id"] == "10301"
+    assert decision.changes[-1]["action"] == "shards"

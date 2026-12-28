@@ -8,6 +8,7 @@ from dataclasses import replace
 from typing import Any
 
 from ..app.options import load_choices
+from ..capture.recovery import active_time
 from ..run import journal
 from ..run.state import RunStateError
 from ..waiting import polls
@@ -70,27 +71,65 @@ def probe(header: sinnerpack.Header, kind: str, slot: int, grab: Grab, click: Cl
             raise RunStateError("试选时截图失败或窗口大小变化")
         return frame
 
-    def wait_header(want: sinnerpack.Header) -> Any:
-        for _ in polls(0.35):
-            frame = capture()
-            if sinnerpack.read_header(frame, header) == want and not read_replace_dialog(frame):
+    def normalized(text: str) -> str:
+        return re.sub(r"[^\w]", "", text).casefold()
+
+    def undo(previous: str) -> Any:
+        # 只比较前一条信息，不要求取消后读出指定文案或名额。
+        log(f"{label} 取消试选，核对底栏变化")
+        for attempt in range(3):
+            if attempt:
+                log(f"{label} 底栏未变化，重试取消（{attempt}/2）")
+            click(*point)
+            retry_at = active_time() + 5
+            time.sleep(0.6)
+            for _ in range(10):
+                frame = capture()
+                if read_replace_dialog(frame):
+                    raise RunStateError("取消试选时出现替换弹窗，停止")
+                current_text = rp.read_selected_sinner(frame)[0]
+                if normalized(previous) and normalized(current_text) != normalized(previous):
+                    return frame
+                if not normalized(previous) and sinnerpack.read_header(frame, header) == header:
+                    return frame
+                if active_time() >= retry_at:
+                    break
+                time.sleep(0.45)
+            observed = sinnerpack.read_header(frame, header)
+            if observed == header:
+                # 名额已恢复时不再补点，以免重新选中。
                 return frame
-        raise RunStateError(f"{label} 未能核实试选后的领取数量，停止")
+            if observed not in (None, expected):
+                raise RunStateError(f"{label} 取消时卡包状态变化")
+        raise RunStateError(f"{label} 多次取消后底栏仍为原内容，停止")
 
     log(f"试选 {label}，读取所选项目")
-    click(*point)
-    time.sleep(0.8)
-    selected = capture()
-    dialog = read_replace_dialog(selected)
+    for attempt in range(3):
+        if attempt:
+            log(f"{label} 未看到试选反馈，补点（{attempt}/2）")
+        click(*point)
+        retry_at = active_time() + 5
+        time.sleep(0.8)
+        for _ in range(10):
+            selected = capture()
+            dialog = read_replace_dialog(selected)
+            text, action, sinner = rp.read_selected_sinner(selected)
+            feedback = dialog or (action in valid and sinner) or sinnerpack.read_header(selected, header) == expected
+            if feedback:
+                break
+            time.sleep(0.45)
+            if active_time() >= retry_at:
+                break
+        if feedback:
+            break
+        if not verify_before(selected):
+            raise RunStateError(f"{label} 无法核对试选状态，停止")
+    else:
+        raise RunStateError(f"{label} 未读到试选反馈，停止")
     if dialog:
         if dialog.kind != kind or not dialog.cancel_center:
             raise RunStateError("替换弹窗类型或取消按钮不明确，未确认替换")
-        # 弹窗背后仍有底栏。只取消弹窗，若保留了预选则再点原卡撤销。
-        try:
-            text, action, sinner = rp.read_selected_sinner(selected)
-        finally:
-            click(*dialog.cancel_center)
-        # 遮罩和底栏宽度可能截断末尾的 E.G.O，弹窗已核对类型。
+        click(*dialog.cancel_center)
         if action == "unknown" and "替换" in re.split("[，,；;、]", text)[-1]:
             action = "replace_ego" if kind == "ego" else "replace_persona"
         time.sleep(0.6)
@@ -99,18 +138,11 @@ def probe(header: sinnerpack.Header, kind: str, slot: int, grab: Grab, click: Cl
             raise RunStateError("未能关闭试选替换弹窗")
         current = sinnerpack.read_header(restored, header)
         if current == expected:
-            click(*point)
-            restored = wait_header(header)
+            restored = undo(text)
         elif current != header:
             raise RunStateError("关闭试选弹窗后未能核对领取数量")
     else:
-        if sinnerpack.read_header(selected, header) != expected:
-            selected = wait_header(expected)
-        try:
-            text, action, sinner = rp.read_selected_sinner(selected)
-        finally:
-            click(*point)
-            restored = wait_header(header)
+        restored = undo(text)
     log(f"{label} 所选项目 {text!r}，试选已取消")
     if action not in valid or not sinner:
         raise RunStateError(f"{label} 未读到对应的罪人和动作，停止选卡")

@@ -127,7 +127,8 @@ def choose(update: Update, screen: rp.RewardScreen, weights: PackWeights, count:
                       else "立即升至 III" if promoted and after.sync == 3
                       else "立即提升同步" if promoted else "积攒个人残片")
             # 同权重先看能否到 III，其次补人和即时升级，最后看实际入账量和原排序。
-            score = (values[beneficiary], int(promoted and after.sync == 3), 0,
+            # 未编入时只能预存。仅在本次比较中降一档，不改变实际人格权重或残片数。
+            score = (values[beneficiary] - int(not old.enlisted), int(promoted and after.sync == 3), 0,
                      int(promoted), effective, -ranks[beneficiary])
             add(draft, "shards", reason, score)
 

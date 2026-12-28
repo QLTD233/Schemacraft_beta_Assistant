@@ -14,7 +14,7 @@ from ..app.options import load_choices
 from ..app.strategy import IdentityWeight, PackWeights
 from ..run.roster import resolve
 from ..run.state import RARITIES, RunState, RunStateError
-from . import clearance, pack
+from . import clearance, japanese, pack
 from . import rewardpick as rp
 
 TITLE = (259, 83, 768, 97)
@@ -174,6 +174,10 @@ def read_header(frame: Any, expected: Header | None = None) -> Header | None:
                 layout = rp.LAYOUTS["2sinner"]
             elif 19 <= max(heights) <= 26:
                 layout = rp.LAYOUTS["2ego"]
+    if japanese.enabled():
+        header = parse_quota(japanese.quota(img, bool(top)), level, dual=bool(top), layout=layout)
+        if header:
+            return header
     # 若边框干扰数字，缩进两侧再读。
     inset = max(1, round(5 * scale))
     for area in (crop, crop[:, inset:-inset]):

@@ -32,7 +32,7 @@ import numpy as np
 
 from ..app import paths
 from ..app.options import EgoChoice, IdentityChoice, load_choices, load_egos
-from . import pack
+from . import japanese, pack
 from .ocr import read_region
 
 # --- 固定框（2560 基准） -------------------------------------------------
@@ -177,7 +177,7 @@ def _scale_rect(rect: tuple[int, int, int, int], scale: float) -> tuple[int, int
 
 
 def _crop(bgr: np.ndarray[Any, Any], rect: tuple[int, int, int, int]) -> np.ndarray[Any, Any]:
-    x, y, w, h = rect
+    x, y, w, h = japanese.box(rect)
     return bgr[max(0, y):y + max(0, h), max(0, x):x + max(0, w)]
 
 
@@ -302,6 +302,8 @@ def _ocr_name(
 
     if crop_bgr.size == 0:
         return ""
+    if japanese.enabled() and reader is None:
+        return japanese.card(crop_bgr, lexicon) if lexicon else japanese.read(crop_bgr)
     texts: list[str] = [
         _call_reader(reader, _white_rgb(crop_bgr)),
         _call_reader(reader, _gray_rgb(_bright_mask(crop_bgr))),
@@ -589,6 +591,15 @@ def read_shard_count(crop_bgr: np.ndarray[Any, Any], *, reader: Any = None) -> i
 
 def read_shard_info(crop_bgr: np.ndarray[Any, Any], *, reader: Any = None) -> tuple[int | None, bool | None]:
     """同一次 OCR 读取残片数量和类型。数值另与卡面罗马数字交叉验证。"""
+    if japanese.enabled() and reader is None:
+        # 日语卡的左右边缘会混入交换按钮和圆角，避免把 +2 连读为 +29。
+        width = crop_bgr.shape[1]
+        for left, right in ((.18, .87), (.15, .90), (0., 1.)):
+            band = crop_bgr[:, int(width * left):int(width * right)]
+            match = re.fullmatch(r"(汎用)?欠片[+:]?([1-4])", japanese.raw(band))
+            if match:
+                return int(match[2]), bool(match[1])
+        return None, None
     text = _compact(_ocr_any(crop_bgr, reader=reader)).replace("＋", "+")
     generic = True if "泛用残片" in text else False if text.startswith("残片") else None
     match = re.search(r"(?:残片|残|片)\+?(\d+)", text) or re.search(r"\+(\d+)", text)
@@ -1060,6 +1071,8 @@ def _ocr_selected_text(crop_bgr: np.ndarray[Any, Any], *, reader: Any = None) ->
 
     if crop_bgr.size == 0:
         return ""
+    if japanese.enabled() and reader is None:
+        return japanese.read(crop_bgr)
     gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
     texts = [
         _call_reader(reader, _white_rgb(crop_bgr)),
@@ -1099,6 +1112,10 @@ def read_selected_sinner(
     crop = _crop(bgr, _scale_rect(SIGN_BOXES["selected_text"], scale))
     if crop.size and crop.max() < 100:
         crop = cv2.convertScaleAbs(crop, alpha=5)
+    if japanese.enabled() and reader is None:
+        wide = _crop(bgr, (262, 1190, 1060, 55))
+        if re.search(r"[,，、]", japanese.raw(crop)):
+            crop = wide
     text = _ocr_selected_text(crop, reader=reader)
     action, sinner = parse_selected_text(text)
     return text, action, sinner

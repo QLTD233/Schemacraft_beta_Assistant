@@ -52,7 +52,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=["torch", "onnxruntime.training", "onnxruntime.tools", "onnxruntime.transformers"],
     noarchive=False,
     optimize=0,
 )

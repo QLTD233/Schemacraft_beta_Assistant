@@ -62,7 +62,8 @@ def test_identity_choice_and_cancel(monkeypatch, tmp_path, sinner, expected):
     card = rp.IdentityCard(2, header.layout.identity_rects[1],
                            candidates=[c for c, _ in rp.match_identities("Девять协会 北部3科", cost=3)])
     screen = rp.RewardScreen(header.layout.name, True, pack_level=2, identities=[card])
-    monkeypatch.setattr(rp, "read_selected_sinner", lambda _: ("编入" + sinner, "enlist", sinner))
+    monkeypatch.setattr(rp, "read_selected_sinner",
+                        lambda img: ("编入" + sinner if img is after else "", "enlist", sinner))
     clicks = []
 
     def run():
@@ -106,7 +107,7 @@ def test_preselected_or_failed_undo(monkeypatch):
     frames = iter([before])
     with pytest.raises(RunStateError):
         probe.probe(header, "identity", 2, lambda: next(frames, after), click, print)
-    assert click.call_count == 2
+    assert click.call_count == 4
 
 
 @pytest.mark.parametrize("carry", [True, False])
@@ -129,9 +130,10 @@ def test_apply_probes_before_deciding(monkeypatch, carry):
     monkeypatch.setattr(windows, "enable_dpi_awareness", lambda: None)
     frame = SimpleNamespace(width=2560, height=1, pixels=bytes(2560*3))
     monkeypatch.setattr(windows.Window, "find", lambda **kw: SimpleNamespace(grab=lambda: frame))
-    monkeypatch.setattr(mouse, "click", lambda w, x, y, *, park: clicks.append((x, y)))
+    monkeypatch.setattr(mouse, "click", lambda w, x, y, *, park, managed: clicks.append((x, y)))
     monkeypatch.setattr(rp, "read_reward_screen", lambda *a, **kw: screen)
-    monkeypatch.setattr(rp, "read_selected_sinner", lambda _: ("编入辛克莱", "enlist", "辛克莱"))
+    monkeypatch.setattr(rp, "read_selected_sinner",
+                        lambda _: ("编入辛克莱" if len(clicks) == 1 else "", "enlist", "辛克莱"))
     def read_header(frame, expected=None):
         if not clicks:
             assert expected == (h if carry else None) or expected == h
@@ -181,7 +183,8 @@ def test_new_duplicate_after_refresh(monkeypatch):
     monkeypatch.setattr(reroll, "choose", Mock(side_effect=[reroll.Decision((), 2), reroll.Decision((), None)]))
     monkeypatch.setattr(rp, "_ocr_any", lambda _: "刷新")
     monkeypatch.setattr(rp, "read_reward_screen", lambda *a, **kw: fresh)
-    monkeypatch.setattr(rp, "read_selected_sinner", lambda _: ("编入罗佳", "enlist", "罗佳"))
+    monkeypatch.setattr(rp, "read_selected_sinner",
+                        lambda _: ("编入罗佳" if len(clicks) == 2 else "", "enlist", "罗佳"))
     monkeypatch.setattr(sinnerpack, "read_header", lambda *_: replace(header, picked_identity=int(len(clicks) == 2)))
     monkeypatch.setattr(probe, "read_replace_dialog", lambda _: None)
 
@@ -202,7 +205,8 @@ def test_probe_waits_before_first_click(monkeypatch):
     selected = replace(header, picked_ego=1)
     monkeypatch.setattr(sinnerpack, "read_header", lambda img, *_: (
         None if img is unreadable else selected if img is after else header))
-    monkeypatch.setattr(rp, "read_selected_sinner", lambda _: ("装备浮士德的E.G.O", "equip_ego", "浮士德"))
+    monkeypatch.setattr(rp, "read_selected_sinner",
+                        lambda img: ("装备浮士德的E.G.O" if img is after else "", "equip_ego", "浮士德"))
     frames = iter([unreadable, unreadable, before, after, before])
     clicks = []
     probe.probe(header, "ego", 2, frames.__next__, lambda *pt: clicks.append(pt), print)
@@ -253,3 +257,27 @@ def test_devyat_mixed_glyphs(top, spacing):
     assert rp.devyat_name(card)
     card[:, :38+114] = 0
     assert not rp.devyat_name(card)
+
+
+@pytest.mark.parametrize("changed", ["", "无关内容", "编入辛克莱"])
+def test_undo_retries_only_while_text_matches(monkeypatch, changed):
+    header, before, after = fake_page(monkeypatch)
+    clicks = []
+    monkeypatch.setattr(sinnerpack, "read_header", lambda *_: header if not clicks else None)
+    monkeypatch.setattr(rp, "read_selected_sinner",
+                        lambda _: ("编入罗佳" if len(clicks) < 3 else changed, "enlist", "罗佳"))
+    _, name = probe.probe(header, "identity", 1, lambda: after if clicks else before,
+                          lambda *point: clicks.append(point), print)
+    assert name == "罗佳"
+    assert clicks == [rp.identity_center(1)] * 3
+
+
+def test_first_miss_does_not_repeat_cancel(monkeypatch):
+    header, before, after = fake_page(monkeypatch)
+    clicks = []
+    monkeypatch.setattr(rp, "read_selected_sinner", lambda frame: (
+        ("编入罗佳", "enlist", "罗佳") if frame is after else ("", "unknown", "")))
+    frame, name = probe.probe(header, "identity", 2, lambda: after if len(clicks) == 2 else before,
+                              lambda *point: clicks.append(point), print)
+    assert frame is before and name == "罗佳"
+    assert clicks == [rp.identity_center(2)] * 3

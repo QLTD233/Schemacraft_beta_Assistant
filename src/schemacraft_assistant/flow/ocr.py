@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 
 from ..tools.windows_ocr import OcrUnavailable, available, read_lines
+from . import japanese
 
 SCALES = (1.0, 1.5, 2.0, 2.5, 3.0)
 
@@ -26,6 +27,9 @@ def read_region(rgb: np.ndarray[Any, Any], *, min_chars: int = 1, expected: str 
 
     if rgb.ndim != 3 or rgb.shape[2] != 3:
         raise ValueError("read_region expects an (h, w, 3) RGB array")
+    if japanese.enabled():
+        result = japanese.read(rgb[:, :, ::-1], expected)
+        return result if len(result) >= min_chars else ""
     if not available():
         raise OcrUnavailable("Windows OCR is not available (install the winrt packages)")
     import cv2

@@ -30,6 +30,9 @@ def server_error(frame: Frame) -> bool:
     img = _pixels(frame)
     if img is None:
         return False
+    from ..flow import japanese
+    if japanese.enabled():
+        return bool(japanese.fixed(img[600:735, 900:1660]))
     crop = img[606:734, 1099:1421]
     tpl = _card_template("server_error")
     if tpl is not None:
@@ -96,6 +99,44 @@ class Recovery:
         self.paused = 0.0
         self.hwnd: int | None = None
 
+        self.capture_timeout = False
+
+    def read_frame(self, window: Any) -> Frame:
+        start = time.monotonic()
+        attempts = 0
+        try:
+            while True:
+                try:
+                    frame: Frame = window._grab_raw()
+                    if isinstance(frame, Frame) and (not frame.pixels or frame.width <= 0 or frame.height <= 0):
+                        raise CaptureError("游戏客户区为空")
+                    if attempts:
+                        self.log("已重新获取游戏画面，继续运行")
+                    self.capture_timeout = False
+                    return frame
+                except (CaptureError, OSError) as exc:
+                    remaining = 60 - (time.monotonic() - start)
+                    if self.capture_timeout or remaining <= 0:
+                        self.capture_timeout = True
+                        raise CaptureError(f"等待 60 秒仍无法获取游戏画面，{exc}") from exc
+                    attempts += 1
+                    if attempts == 1:
+                        self.log("游戏画面暂不可用，尝试恢复窗口并重新抓取")
+                        try:
+                            restore = getattr(window, "restore_capture", None)
+                            if restore:
+                                restore()
+                        except (CaptureError, OSError):
+                            pass
+                        continue
+                    if attempts == 2:
+                        self.log("重新抓取未成功，暂停操作并等待画面恢复，最多 60 秒")
+                    if self.stop.wait(min(1., remaining)):
+                        raise CaptureError("抓取已停止") from exc
+        finally:
+            if attempts:
+                self.paused += time.monotonic() - start
+
     def watch(self, window: Any) -> None:
         while not self.stop.wait(0.45):
             try:
@@ -119,7 +160,7 @@ class Recovery:
     def clean(self, window: Any) -> Frame:
         from .input import _raw_click
 
-        frame: Frame = window._grab_raw()
+        frame = self.read_frame(window)
         if not server_error(frame):
             if self.previous:
                 age = time.monotonic() - self.previous.when
@@ -133,20 +174,28 @@ class Recovery:
         self.log("检测到服务器错误，暂停流程，每隔两秒重试")
         try:
             due = start
+            center_due = start + 10
             while not self.stop.is_set():
                 if server_error(frame):
                     now = time.monotonic()
+                    if now >= center_due:
+                        _raw_click(window, 1280, 934)
+                        center_due = now + 10
+                        # 重新抓帧确认弹窗还在，再执行右侧重试。
+                        self.stop.wait(0.25)
+                        frame = self.read_frame(window)
+                        continue
                     if now >= due:
                         _raw_click(window, 1476, 934)
                         due = now + 2
                     self.stop.wait(0.25)
-                    frame = window._grab_raw()
+                    frame = self.read_frame(window)
                     continue
                 # 弹窗可能在重试过程中短暂消失。两次确认并等待服务器回包。
                 first = frame
                 if self.stop.wait(0.95):
                     break
-                frame = window._grab_raw()
+                frame = self.read_frame(window)
                 if server_error(frame):
                     continue
                 if prev and prev.unchanged(first) and prev.unchanged(frame):
@@ -154,7 +203,7 @@ class Recovery:
                     _raw_click(window, prev.x, prev.y)
                     prev = None
                     self.stop.wait(0.8)
-                    frame = window._grab_raw()
+                    frame = self.read_frame(window)
                     if server_error(frame):
                         continue
                 else:
@@ -166,6 +215,10 @@ class Recovery:
 
 
 _active: Recovery | None = None
+
+
+def current_guard() -> Recovery | None:
+    return _active
 
 
 @contextmanager

@@ -36,9 +36,10 @@ def choose(header: sinnerpack.Header, screen: rp.RewardScreen, weights: PackWeig
     values = {w.identity_id: w.weight for w in weights.identities}
     ranks = {w.identity_id: i for i, w in enumerate(weights.identities)}
     selected = {c["card"]: c for c in plan.update.changes if "card_id" in c and c["card_id"].startswith("1")}
-    scored: dict[int, tuple[int, ...]] = {}
-    eligible = set()
-    satisfied = set()
+    # 只刷新已通过名称、费用及等级/残片交叉核对的人格。
+    cards: dict[int, tuple[int, int, int, int]] = {}
+    eligible: list[int] = []
+    protected: dict[int, tuple[int, ...]] = {}
     for card in screen.identities:
         item = card.chosen
         if (not item or item.identity_id not in values or card.cost is None or card.cost != item.cost
@@ -47,27 +48,35 @@ def choose(header: sinnerpack.Header, screen: rp.RewardScreen, weights: PackWeig
         cid = item.identity_id
         old = state.sinner(item.sinner).identity
         action = selected.get(card.slot, {}).get("action")
-        target = cid == state.priority_identity_id or cid in weights.pending_targets or values[cid] >= 8
-        complete = (old.sync in (1, 2, 3) and old.needed > 0 and card.generic is False
-                    and old.shards + card.level >= old.needed and old.identity_id in values
-                    and (values[old.identity_id] >= 5 or old.identity_id == state.priority_identity_id))
         useful = action != "generic_shards" and not (card.generic and cid == old.identity_id)
-        if useful and (target or complete or card.cost >= level):
-            eligible.add(card.slot)
-        if useful and (target or complete or (card.cost >= 4 and values[cid] >= 4)):
-            satisfied.add(card.slot)
-        # 已经能领取的高收益组合与关键升级优先。其余按权重、费用、同档顺序比较。
-        scored[card.slot] = (int(useful), int(bool(action)), int(target or complete),
-                             values[cid], card.cost, -ranks[cid], -card.slot)
-    # 专属包保护准备领取的人格和同步阶段最高的残片卡。
-    keep = (tuple(selected) if screen.sinner_code
-            else tuple(sorted(eligible, key=scored.__getitem__, reverse=True)[:n]))
-    if level == 4 and len(keep) == n and all(i in satisfied for i in keep):
-        return Decision(keep, None)
-    available = [i for i in scored if i not in used and i not in keep]
-    if level == 4:
-        available = [i for i in available if (screen.identities[i-1].cost or 0) < 4]
-    slot = min(available, key=scored.__getitem__) if available else None
+        target = cid == state.priority_identity_id or cid in weights.pending_targets
+        weight = values[cid]
+        if level <= 4:
+            if (weight >= 4 or target or card.cost >= level or (level == 3 and card.level != 1)):
+                continue
+        elif useful:
+            if card.cost >= level:
+                eligible.append(card.slot)
+            # 最高权重卡达标时沿用原有的目标、关键升级和领取组合保护。
+            complete = (old.sync in (1, 2, 3) and old.needed > 0 and card.generic is False
+                        and old.shards + card.level >= old.needed and old.identity_id in values
+                        and (values[old.identity_id] >= 5 or old.identity_id == state.priority_identity_id))
+            valuable = target or weight >= 8 or complete
+            if valuable or card.cost >= level:
+                protected[card.slot] = (int(bool(action)), int(valuable), weight, card.cost, -ranks[cid], -card.slot)
+        cards[card.slot] = (weight, -ranks[cid], card.cost, card.slot)
+
+    if level <= 4:
+        keep = tuple(i for i in selected if i not in cards)
+    elif cards and cards[max(cards, key=cards.__getitem__)][2] < level:
+        # 最高权重卡费用不足，取消原保护，只保留达标卡。低费高权重卡最后才刷。
+        keep = tuple(sorted(eligible, key=cards.__getitem__, reverse=True)[:n])
+    elif screen.sinner_code:
+        keep = tuple(selected)
+    else:
+        keep = tuple(sorted(protected, key=protected.__getitem__, reverse=True)[:n])
+    available = [i for i in cards if i not in used and i not in keep]
+    slot = min(available, key=cards.__getitem__) if available else None
     return Decision(keep, slot)
 
 
@@ -78,7 +87,8 @@ def refresh_box(layout: rp.RewardLayout, slot: int, scale: float) -> tuple[int, 
 
 def run(frame: Any, header: sinnerpack.Header, screen: rp.RewardScreen, weights: PackWeights,
         state: RunState, plan: rewardplan.Plan, grab: Callable[[], Any], click: Callable[[int, int], None],
-        log: Callable[[str], None], *, boss: bool = False) -> tuple[Any, rp.RewardScreen, rewardplan.Plan]:
+        log: Callable[[str], None], *, boss: bool = False,
+        probe_click: Callable[[int, int], None] | None = None) -> tuple[Any, rp.RewardScreen, rewardplan.Plan]:
     used: set[int] = set()
     layout = header.layout
     while True:
@@ -111,6 +121,6 @@ def run(frame: Any, header: sinnerpack.Header, screen: rp.RewardScreen, weights:
         if (not ok or fresh.refresh_left != (screen.refresh_left or 0) - 1
                 or fresh.refresh_total != screen.refresh_total or sinnerpack.read_header(after, header) != header):
             raise RunStateError("未确认包内刷新次数减少 1 或名额异常，停止")
-        after = rewardprobe.resolve(after, header, fresh, grab, click, log)
+        after = rewardprobe.resolve(after, header, fresh, grab, probe_click or click, log)
         plan = rewardplan.decide(header, fresh, weights, state)
         frame, screen = after, fresh

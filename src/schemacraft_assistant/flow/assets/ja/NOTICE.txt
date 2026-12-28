@@ -1,0 +1,5 @@
+Japanese text recognition model (unmodified)
+RapidAI/RapidOCR, japan_PP-OCRv4_rec_mobile.onnx (PaddleOCR), bundled as jp.onnx
+https://www.modelscope.cn/models/RapidAI/RapidOCR
+Apache License 2.0, see LICENSE-APACHE.txt. This license applies to the model only.
+SHA-256 e1075a67dba758ecfc7ebc78a10ae61c95ac8fb66a9c86fab5541e33f085cb7a

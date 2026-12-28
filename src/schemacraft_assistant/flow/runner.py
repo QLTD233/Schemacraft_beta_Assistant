@@ -33,6 +33,7 @@ from ..capture.frame import Frame
 from ..capture.input import InputError, click, move_to
 from ..capture.recovery import active_time
 from ..waiting import PAGE_TIMEOUT
+from . import japanese
 from .screens import FlowError, ScreenBook, ScreenMatch, ScreenSpec, normalize_text
 from .state import STATE_THRESHOLD, state_score
 
@@ -310,7 +311,7 @@ def read_texts_at_scale(
     rgb = np.frombuffer(frame.pixels, np.uint8).reshape(frame.height, frame.width, 3)
     out: dict[str, str] = {}
     for name, box in boxes.items():
-        x, y, w, h = _scale_box(box, scale)
+        x, y, w, h = _scale_box(japanese.box(box), scale)
         crop = rgb[max(0, y) : y + h, max(0, x) : x + w]
         if crop.size == 0:
             out[name] = ""

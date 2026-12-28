@@ -9,7 +9,7 @@ from typing import Any
 import cv2
 import numpy as np
 
-from . import mapread
+from . import japanese, mapread
 from . import rewardpick as rp
 
 ROWS = (135, 417, 699, 981)
@@ -58,7 +58,7 @@ def read(frame: Any) -> Event:
     if highlighted and not selected:
         return Event(title=title)
     x = 1625 if selected else 1720
-    label = text(img[y+37:y+80, x:x+100])
+    label = text(img[y+37:y+80, x:x+(204 if japanese.enabled() else 100)])
     if label != "拒绝":
         result = text(img[y+87:y+142, x-54:x+196])
         label = "头目无变化" if result in ("获得头目无变化", "头目无变化") else ""

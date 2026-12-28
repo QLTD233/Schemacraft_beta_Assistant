@@ -87,7 +87,8 @@ def test_numbers(monkeypatch):
             assert rest.balance(img, box) == value
 
 
-def test_exchange_and_spend_twice(monkeypatch, tmp_path, map_frame):
+@pytest.mark.parametrize("remaining", [4, 2])
+def test_exchange_and_spend_twice(monkeypatch, tmp_path, map_frame, remaining):
     from schemacraft_assistant.capture.frame import Frame
     from schemacraft_assistant.cli import main
     from schemacraft_assistant.flow import elite
@@ -106,7 +107,7 @@ def test_exchange_and_spend_twice(monkeypatch, tmp_path, map_frame):
     run = RunState.create(plane=5)
     for cid in ("10117", "10712", "10415"):
         run.enrol(cid[1:3], "测试", identity_id=cid, sync=2)
-        run.add_shards(cid[1:3], 1)
+        run.add_shards(cid[1:3], 2 if remaining == 2 and cid == "10712" else 1)
     run.save()
     second = use.copy()
     second[285:642, 253:532] = use[285:642, 611:890]  # 升级后显示禁选，空白代表动画未完成
@@ -116,8 +117,8 @@ def test_exchange_and_spend_twice(monkeypatch, tmp_path, map_frame):
     upgrade[650:1007, 253:532] = upgrade[285:642, 970:1249]
     window, click = Mock(), Mock()
     window.grab.side_effect = [
-        frame(home(4, 7)), frame(exchange), frame(exchange), frame(home(1, 8)),
-        frame(use), frame(use, True), frame(home(1, 4)),
+        frame(home(4, remaining+3)), frame(exchange), frame(exchange), frame(home(1, remaining+4)),
+        frame(use), frame(use, True), frame(home(1, remaining)),
         frame(second), frame(second, True), frame(home(1, 0)),
         frame(load("初始/第4层.png")), frame(upgrade), frame(upgrade, True),
         frame(map_frame), frame(map_frame),
@@ -141,6 +142,7 @@ def test_exchange_and_spend_twice(monkeypatch, tmp_path, map_frame):
     assert main(["flow-rest", "--plane", "5", "--apply"]) == 0
     saved = RunState.load()
     assert [event["source"] for event in saved.events] == ["rest_shards", "rest_shards", "rest_growth"]
+    assert [e["changes"][0]["spent"] for e in saved.events[:2]] == [4, remaining]
     assert [(m.identity.sync, m.identity.shards) for m in saved.enlisted] == [(3, 0), (3, 1), (3, 0)]
     assert [c.args[1:] for c in click.call_args_list] == [
         (269, 781), (1637, 735), (1471, 942),
@@ -150,7 +152,13 @@ def test_exchange_and_spend_twice(monkeypatch, tmp_path, map_frame):
     ]
 
 
-def test_thresholds_and_unchanged_balance(monkeypatch):
+def test_thresholds_and_unchanged_balance(monkeypatch, tmp_path):
+    from schemacraft_assistant.run.state import RunState
+
+    monkeypatch.setenv("SCHEMACRAFT_RUN_DIR", str(tmp_path))
+    run = RunState.create(plane=5)
+    run.enrol("01", "测试", identity_id="10117", sync=1)
+    run.save()
     click, spend = Mock(), Mock(return_value=0)
     # 用虚拟时钟模拟慢帧，验证等待完整一分钟也不会再次消费。
     now = [0.0]
@@ -226,3 +234,46 @@ def test_all_blocked_back_then_growth(tmp_path, monkeypatch, map_frame):
     assert [c.args[1:] for c in click.call_args_list] == [
         (162, 206), (1464, 596), (2238, 1204), (1472, 462), (2235, 1207)]
     assert [e["source"] for e in RunState.load().events] == ["rest_growth"]
+
+
+def test_affordable_upgrades_respects_caps_and_partial_shards():
+    from schemacraft_assistant.run.state import RunState
+
+    state = RunState.create(plane=5)
+    for code, level, shards in [("01", 1, 1), ("02", 2, 2), ("03", 3, 2), ("04", 4, 0),
+                                ("05", 3, 0), ("06", 2, 0), ("07", 1, 0)]:
+        state.enrol(code, "测试", identity_id=f"1{code}01", sync=level)
+        state.add_shards(code, shards)
+    state.sinner("05").identity.observe_generic()
+    state.add_shards("08", 1)
+    assert not rest.affordable_upgrades(state, 1)
+    for amount in (2, 3):
+        assert rest.affordable_upgrades(state, amount) == {"01": 2, "02": 2, "03": 2}
+    assert rest.affordable_upgrades(state, 4)["07"] == 4
+    assert rest.affordable_upgrades(state, 6) == {"01": 2, "02": 2, "03": 2, "06": 6, "07": 4}
+
+
+@pytest.mark.parametrize("amount", [2, 3])
+def test_last_two_shards_trigger_and_recalculate(monkeypatch, tmp_path, amount):
+    from schemacraft_assistant.run.state import RunState
+
+    monkeypatch.setenv("SCHEMACRAFT_RUN_DIR", str(tmp_path))
+    state = RunState.create(plane=5)
+    state.enrol("01", "测试", identity_id="10117", sync=2)
+    state.add_shards("01", 2)
+    state.save()
+    monkeypatch.setattr(rest, "balance", lambda img, box: 0 if box == rest.EGO else img)
+    monkeypatch.setattr(rest, "page", lambda img, **kw: "rest_shards" if img == -1 else "rest_start")
+    monkeypatch.setattr(rest, "_balance_box", lambda img, box: box)
+    monkeypatch.setattr(rest, "center", lambda img, box: (630, 1040))
+    monkeypatch.setattr("time.sleep", Mock())
+    click = Mock()
+
+    def spend(img, balance):
+        assert balance == amount
+        state.add_shards("01", 1)
+        state.save()
+        return 0
+
+    assert rest.prepare_fifth(amount, "rest_start", iter([-1, amount-2]).__next__, click, spend, print) == amount-2
+    click.assert_called_once_with(630, 1040)

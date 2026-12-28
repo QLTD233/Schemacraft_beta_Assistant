@@ -8,6 +8,7 @@ from typing import Any
 import cv2
 import numpy as np
 
+from ..run.state import RunState
 from ..waiting import polls, wait_frame
 from . import clearance, growth, pack
 from . import rewardpick as rp
@@ -153,6 +154,21 @@ def balance(frame: Any, box: Box) -> int | None:
     return int("".join(digits)) if digits else None
 
 
+def affordable_upgrades(state: RunState, balance: int | None) -> dict[str, int]:
+    """只计算本层已编入人格的下一阶。续跑已在选人页时由红叹号核对余额。"""
+    costs: dict[str, int] = {}
+    if state.plane != 5:
+        return costs
+    for member in state.enlisted:
+        slot = member.identity
+        if not slot.identity_id or slot.identity_id == "unknown" or slot.sync is None or slot.sync >= slot.sync_cap:
+            continue
+        cost = (slot.needed - slot.shards) * 2
+        if cost > 0 and (balance is None or cost <= balance):
+            costs[member.sinner] = cost
+    return costs
+
+
 def prepare_fifth(
     frame: Any, stage: str, grab: Callable[[], Any], click: Callable[[int, int], None],
     spend: Callable[[Any, int | None], int], log: Callable[[str], None],
@@ -207,15 +223,25 @@ def prepare_fifth(
                 log("无法读取人格泛用残片")
                 return None
             log(f"人格泛用残片 {amount}")
-            if amount < 4:
+            # 每次返回休整都重新加载已确认的升级结果。
+            from ..run.updates import current
+
+            state = current()
+            if state is None or state.plane != 5:
+                log("无法核对第五层本局记录，停止用片")
+                return None
+            costs = affordable_upgrades(state, amount)
+            if not costs:
+                log("当前余额不足以升级任何已知可升级人格，结束用片")
                 return frame
+            log(f"按个人残片缺口计算可升级的罪人及花费 {costs}")
             click(*center(frame, _balance_box(frame, USE)))
             frame = wait_for("rest_shards")
             if frame is None:
                 return None
         result = spend(frame, amount)
         if result == ALL_BLOCKED:
-            log("所有已编入卡面均有红色感叹号，返回休整并结束泛用残片使用")
+            log("余额内无可选卡面，返回休整并结束泛用残片使用")
             x, y, w, h = SHARDS_BACK
             shift = growth.title_shift(frame, growth.SHARDS) or 0
             click(*center(frame, (x, y - shift, w, h)))

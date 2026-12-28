@@ -212,7 +212,7 @@ class AppWindow(tk.Tk):
         for label, values, var in (
             ("游戏画面", RESOLUTIONS, self._resolution),
             ("作战模式", tuple(RUN_MODES.values()), self._mode),
-            ("游戏语言", ("中文",), self._language),
+            ("游戏语言", ("中文", "日语（未测试）"), self._language),
         ):
             row = ttk.Frame(settings)
             row.pack(fill="x", pady=2)
@@ -597,6 +597,7 @@ class AppWindow(tk.Tk):
             return
         self._log("启动： " + " ".join(command))
         env = dict(os.environ)
+        env["SCHEMACRAFT_LANGUAGE"] = "ja" if config.game_language == "日语（未测试）" else "zh"
         env["SCHEMACRAFT_APP_CONFIG"] = str(self._config_path.resolve())
         src = str(ROOT / "src")
         env["PYTHONPATH"] = src + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")

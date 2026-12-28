@@ -114,6 +114,8 @@ if IS_WINDOWS:  # pragma: no cover - platform specific
     user32.GetClassNameW.restype = ctypes.c_int
     user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
     user32.ShowWindow.restype = wintypes.BOOL
+    user32.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.ShowWindowAsync.restype = wintypes.BOOL
     user32.IsZoomed.argtypes = [wintypes.HWND]
     user32.IsZoomed.restype = wintypes.BOOL
     user32.SetWindowPos.argtypes = [
@@ -420,7 +422,35 @@ class Window:
         *,
         backend: str = "auto",
     ) -> Window:
-        return cls(find_window(title, class_name, exe), backend=backend)
+        from .recovery import current_guard
+
+        guard = current_guard()
+        if guard is None:
+            return cls(find_window(title, class_name, exe), backend=backend)
+        start = time.monotonic()
+        warned = False
+        while True:
+            try:
+                info = find_window(title, class_name, exe, min_client=0)
+                if guard.hwnd is not None and guard.hwnd != info.hwnd:
+                    raise CaptureError("原游戏窗口已切换，停止操作")
+                window = cls(info, backend=backend)
+                if user32.IsIconic(info.hwnd):
+                    window.restore_capture()
+                return window
+            except WindowNotFound:
+                if not warned:
+                    guard.log("暂未找到游戏窗口，重新查找，最多等待 60 秒")
+                    warned = True
+                if time.monotonic() - start >= 60 or guard.stop.wait(1):
+                    raise
+
+    def restore_capture(self) -> None:
+        self.refresh()  # 验证句柄及进程，避免误恢复其他窗口
+        if user32.IsIconic(self.info.hwnd):
+            user32.ShowWindowAsync(self.info.hwnd, 4)  # SW_SHOWNOACTIVATE
+        if self.backend == "auto":
+            self._resolved = None
 
     # -- geometry ------------------------------------------------------- #
 
@@ -527,7 +557,10 @@ class Window:
             raise CaptureError("auto capture failed -> " + "; ".join(errors))
 
         backend = self._resolved or self.backend
-        return self._grab_with(backend, width, height)
+        frame = self._grab_with(backend, width, height)
+        if self.backend == "auto" and frame.is_probably_blank():
+            raise CaptureError("游戏窗口返回空白画面")
+        return frame
 
     def _grab_with(self, backend: str, width: int, height: int) -> Frame:
         source = user32.GetWindowDC(self.info.hwnd) if backend == "print" else user32.GetDC(0)

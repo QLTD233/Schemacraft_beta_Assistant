@@ -37,11 +37,11 @@ def test_outer_same_level_no_ego_priority():
     screen = pack.PackScreen([a, b, c], [pack.Pack(1, True, 5, "充能", 2)], 5, 7)
     assert screen.best(["烧伤", "流血"]) == b
     assert not pack.refresh_plan(screen, 4, set())
-    assert pack.refresh_plan(screen, 4, set(), boss=True)[0] == 3
+    assert pack.refresh_plan(screen, 4, set(), boss=True)[0] == 1
     screen.backs[0].level = 6
-    assert pack.refresh_plan(screen, 4, set())[0] == 3
+    assert pack.refresh_plan(screen, 4, set())[0] == 1
     screen.backs[0].level = 4
-    assert pack.refresh_plan(screen, 5, set(), ["充能", "流血"])[0] == 3
+    assert pack.refresh_plan(screen, 5, set(), ["充能", "流血"])[0] == 1
 
 
 def sample(costs, values, level=5, left=7):
@@ -72,14 +72,14 @@ def test_keep_changes_after_one_roll():
     assert reroll.choose(h, screen, weights, state, plan, {4, 5, 2}).slot == 3
 
 
-def test_early_stop_and_lower_cost_exception():
+def test_refresh_low_cost_even_when_enough_good_cards():
     state = RunState.create(plane=5)
     h, screen, weights = sample([4, 4, 2, 1, 1], [6, 5, 3, 2, 1], level=4)
     plan = rewardplan.decide(h, screen, weights, state)
-    assert reroll.choose(h, screen, weights, state, plan, set()).slot is None
+    assert reroll.choose(h, screen, weights, state, plan, set()).slot == 5
     h, screen, weights = sample([5, 6, 4, 2, 1], [9, 6, 4, 3, 1], level=6)
     plan = rewardplan.decide(h, screen, weights, state)
-    assert reroll.choose(h, screen, weights, state, plan, set()).keep == (1, 2)
+    assert reroll.choose(h, screen, weights, state, plan, set()).keep == (2,)
 
 
 @pytest.mark.parametrize("balance", [5, 6])
@@ -156,3 +156,34 @@ def test_refresh_reuses_unmodified_cards(monkeypatch):
     assert after.sinner_code == "06" and after.page_ok
     assert [a is b for a, b in zip(before.identities, after.identities, strict=True)] == [True, False, True]
     assert all(a is b for a, b in zip(before.egos, after.egos, strict=True))
+
+
+def test_three_excess_only_for_low_weight_one_shard():
+    state = RunState.create(plane=3)
+    h, screen, weights = sample([1, 2, 3, 2, 2], [1, 3, 0, 4, 2], level=3, left=16)
+    screen.refresh_total = 20
+    screen.identities[0].level = screen.identities[0].shard = 2
+    plan = rewardplan.decide(h, screen, weights, state)
+    assert reroll.choose(h, screen, weights, state, plan, set()).slot == 5
+    assert reroll.choose(h, screen, weights, state, plan, {5}).slot == 2
+    assert reroll.choose(h, screen, weights, state, plan, {5, 2}).slot is None
+    screen.refresh_left = 15
+    assert reroll.choose(h, screen, weights, state, plan, set()).slot is None
+
+
+@pytest.mark.parametrize("level", [5, 6])
+def test_under_cost_top_loses_protection(level):
+    state = RunState.create(plane=5)
+    h, screen, weights = sample([level-1, level, 2, 1, 3], [9, 7, 2, 1, 3], level=level)
+    plan = rewardplan.decide(h, screen, weights, state)
+    assert reroll.choose(h, screen, weights, state, plan, set()) == reroll.Decision((2,), 4)
+    assert reroll.choose(h, screen, weights, state, plan, {3, 4, 5}).slot == 1
+
+
+def test_ego_discount_and_bigger_back_pack():
+    a = pack.Pack(1, False, 6, "烧伤", 0, 2)
+    b = pack.Pack(2, False, 5, "流血", 1, 1)
+    screen = pack.PackScreen([a, b], [pack.Pack(1, True, 5, "充能", 2)], 7, 7)
+    assert a.score()[0] == 4 and a.level == 6
+    assert screen.best(["烧伤"]) == b
+    assert pack.refresh_plan(screen, 5, set()) == [1]

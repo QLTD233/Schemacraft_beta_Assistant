@@ -158,6 +158,10 @@ def test_real_unselected_pack_preview(run, folder, monkeypatch):
     screen = rp.read_reward_screen(img, layout=header.layout, read_selection=False)
     generic_slots = {"1sinner2ego": [1], "2sinner1ego": [2]}
     assert [card.slot for card in screen.identities if card.generic] == generic_slots.get(folder, [])
+    # 旧图含“替换人格”。补入对应的测试队员，避免空队校验把全部替换候选剔除。
+    # 截图不展示原人格，使用 LCB 作为模拟原人格，不冒充历史编队记录。
+    for code in {"1sinner2ego": ("03",), "2sinner": ("03",), "3sinner": ("06", "08", "10")}.get(folder, ()):
+        run.enrol(code, "LCB 罪人", identity_id=f"1{code}01", sync=1)
     plan = rewardplan.decide(header, screen, elite.load_elite_weights(acquisition=False), run)
     assert len(plan.picks) == len(plan.update.changes) == header.layout.required_identity + header.layout.required_ego
     assert not RunState.load().events

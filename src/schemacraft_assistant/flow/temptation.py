@@ -13,7 +13,7 @@ from ..app.options import IdentityChoice, load_choices
 from ..run import journal
 from ..run.state import RunState, default_path
 from ..waiting import polls, wait_frame
-from . import clearance, mapread
+from . import clearance, japanese, mapread
 from . import rewardpick as rp
 
 TITLE = (87, 230, 164, 93)
@@ -74,7 +74,8 @@ def decide(frame: Any, weights: Mapping[str, int]) -> Decision:
     def read(box: Box) -> IdentityChoice | None:
         for img in (normalized, frame):
             area = crop(img, box)
-            result = identify(rp._ocr_any(cv2.resize(area, (606, 166))), roster)
+            text = japanese.temptation(area) if japanese.enabled() else rp._ocr_any(cv2.resize(area, (606, 166)))
+            result = identify(text, roster)
             if result:
                 return result
         return None

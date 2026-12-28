@@ -158,6 +158,12 @@ def test_enlist_blocked_when_shard_loss_outweighs_weight_gain() -> None:
     assert d.blocked_enlist and "收益不足" in d.blocked_enlist
 
 
+def _legacy_cost_fixture(ctx):
+    # 固定旧截图的图鉴与默认权重，避免把本机自定义权重当作图鉴默认值。
+    ctx.costs["11214"] = ctx.weights["11214"] = 2
+    ctx.scores["11214"] = 200000
+
+
 def test_decide_elite_4_1_enlist_with_levels() -> None:
     bgr = _img("4/1.png")
     sc = elite.read_elite_screen(bgr)
@@ -170,6 +176,7 @@ def test_decide_elite_4_1_enlist_with_levels() -> None:
         capacity=6,
         team_levels={"11213": 1, "10207": 1, "10204": 1, "10212": 1},
     )
+    _legacy_cost_fixture(ctx)
     d = elite.decide_elite(sc, ctx, enlist_old_level=1, enlist_new_level=3)
     assert d.option == "enlist"
     assert d.enlist_id == "11214"
@@ -182,6 +189,7 @@ def test_decide_elite_4_1_enlist_with_levels() -> None:
 def test_decide_elite_4_1_probe_when_levels_unknown() -> None:
     sc = elite.read_elite_screen(_img("4/1.png"))
     ctx = elite.build_context(team_ids=["11213", "10207", "10204", "10212"], capacity=6)
+    _legacy_cost_fixture(ctx)
     d = elite.decide_elite(sc, ctx)
     assert d.option == "enlist"
     assert d.enlist_needs_dialog
@@ -297,3 +305,14 @@ def test_main_page_match_by_name_is_fuzzy_like_reward_page() -> None:
     matches = elite._match_by_name("囟叶公司E.G，0：黄蜂〖变调〗", roster, 5)
     assert matches and matches[0][0].identity_id == "10514"
     assert matches[0][1] >= 0.55
+
+
+@pytest.mark.parametrize("replace,enlist,option", [(9, 7, "replace"), (8, 9, "enlist")])
+def test_target_weight_before_gain(replace, enlist, option):
+    cur = _card(0, _choice("10615", "鸿璐", "原人格", 5))
+    alt = _card(1, _choice("10617", "鸿璐", "替换", 6))
+    new = _card(2, _choice("10108", "李箱", "编入", 4))
+    weights = {"10615": 7, "10617": replace, "10108": enlist, "10201": 0}
+    ctx = elite.EliteContext(weights=weights, scores={k: v*100000 for k, v in weights.items()},
+                             costs=dict.fromkeys(weights, 1), team_ids=["10615", "10201"])
+    assert elite.decide_elite(_screen(cur, [alt], new), ctx).option == option

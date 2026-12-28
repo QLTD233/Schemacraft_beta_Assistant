@@ -7,6 +7,7 @@ from typing import Any
 
 import numpy as np
 
+from . import japanese
 from . import rewardpick as rp
 
 # 2560x1440 基准坐标
@@ -73,6 +74,12 @@ def read_replace_dialog(
         return None
     scale = bgr.shape[1] / 2560.0
     title_raw = rp._ocr_any(rp._crop(bgr, _scale_rect(TITLE_BOX, scale)), expected="替换", reader=reader)
+    if japanese.enabled() and reader is None:
+        for region in ((1190, 300, 174, 67), (1160, 310, 230, 76)):
+            label = japanese.read(rp._crop(bgr, region))
+            if "替换人格" in label or "替换E.G.O" in label:
+                title_raw = label
+                break
     title = rp._compact(title_raw)
     if "替换" not in title:
         return None
