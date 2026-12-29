@@ -156,7 +156,10 @@ def restore(img: Any, mode: str, manual: set[int]) -> Progress:
 
 
 def connecting(img: Any) -> bool:
-    if not isinstance(img, np.ndarray) or img.shape[0] < 188 or img.shape[1] < 2455:
+    if not isinstance(img, np.ndarray):
+        return False
+    shape: tuple[int, ...] = img.shape
+    if len(shape) != 3 or shape[2] != 3 or shape[0] < 188 or shape[1] < 2455:
         return False
     b, g, r = cv2.split(img[108:188, 2090:2455].astype(np.int16))
     orange = (r > 120) & (r-g > 32) & (g-b > 30)
