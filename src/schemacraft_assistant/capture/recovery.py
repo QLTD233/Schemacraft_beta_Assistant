@@ -110,7 +110,7 @@ class Recovery:
                     frame: Frame = window._grab_raw()
                     if isinstance(frame, Frame) and (not frame.pixels or frame.width <= 0 or frame.height <= 0):
                         raise CaptureError("游戏客户区为空")
-                    if attempts:
+                    if attempts >= 2:
                         self.log("已重新获取游戏画面，继续运行")
                     self.capture_timeout = False
                     return frame
@@ -121,7 +121,6 @@ class Recovery:
                         raise CaptureError(f"等待 60 秒仍无法获取游戏画面，{exc}") from exc
                     attempts += 1
                     if attempts == 1:
-                        self.log("游戏画面暂不可用，尝试恢复窗口并重新抓取")
                         try:
                             restore = getattr(window, "restore_capture", None)
                             if restore:
@@ -130,7 +129,7 @@ class Recovery:
                             pass
                         continue
                     if attempts == 2:
-                        self.log("重新抓取未成功，暂停操作并等待画面恢复，最多 60 秒")
+                        self.log(f"重新抓取未成功（{exc}），暂停操作并等待画面恢复，最多 60 秒")
                     if self.stop.wait(min(1., remaining)):
                         raise CaptureError("抓取已停止") from exc
         finally:

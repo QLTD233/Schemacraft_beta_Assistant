@@ -46,3 +46,13 @@ def test_center_retry_only_while_dialog_visible(monkeypatch):
     assert [t for t, x, y in clicks if x == 1280 and y == 934] == [10., 20.]
     assert [t for t, x, y in clicks if x == 1476][:5] == [0., 2., 4., 6., 8.]
     assert clicks[-1] == (20., 1280, 934)
+
+
+def test_transient_frame_failure_is_silent():
+    log = Mock()
+    guard = recovery.Recovery(log)
+    window = Mock()
+    good = Frame(1, 1, b"abc")
+    window._grab_raw.side_effect = [CaptureError("empty"), good]
+    assert guard.read_frame(window) is good
+    log.assert_not_called()

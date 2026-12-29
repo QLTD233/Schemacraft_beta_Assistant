@@ -135,7 +135,6 @@ def execute(
         else:
             log(f"{label} 点击卡面选取")
             press(pick.point)
-        handled = False
         for _ in polls():
             frame = grab()
             dialog = read_replace_dialog(frame)
@@ -143,11 +142,9 @@ def execute(
                 if (pick.action, dialog.kind) not in (("replace", "identity"), ("replace_ego", "ego")):
                     log("替换弹窗与计划不符，停止")
                     return False
-                if not handled:
-                    if not journal.confirm_replacement(dialog, click, log):
-                        log("卡面替换目标未核实，停止")
-                        return False
-                    handled = True
+                if not journal.confirm_replacement(dialog, click, log):
+                    log("卡面替换目标未核实，停止")
+                    return False
                 continue
             if sinnerpack.read_header(frame, header) == expected:
                 break

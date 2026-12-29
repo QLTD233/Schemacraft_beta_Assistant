@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "schemacraft-assistant"
-version = "0.1.6.0"
+version = "0.1.7.0"
 description = "Windows assistant for Schemacraft (图式构筑) in Limbus Company"
 readme = "README.md"
 requires-python = ">=3.11"

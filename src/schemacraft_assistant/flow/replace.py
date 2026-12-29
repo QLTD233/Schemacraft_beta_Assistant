@@ -106,11 +106,12 @@ def read_replace_dialog(
             cancel_center = (cx + cw // 2, cy + ch // 2)
             if ctext == "取消":
                 break
-    # OCR 会把 E.G.O 的尾部读成 ℃，用标题前缀和按钮位置交叉核实。
+    # 标题可能只读到「替换」或「替换E·G·0」，用按钮位置确定类型。
     kind = "unknown"
-    if "人格" in title and rect == _scale_rect(BUTTON_BOXES[0], scale):
+    ego_title = "EG" in "".join(c for c in title.upper() if c.isalpha())
+    if not ego_title and rect == _scale_rect(BUTTON_BOXES[0], scale):
         kind = "identity"
-    elif "EG" in title.upper().replace(".", "").replace("．", "") and rect == _scale_rect(BUTTON_BOXES[1], scale):
+    elif "人格" not in title and rect == _scale_rect(BUTTON_BOXES[1], scale):
         kind = "ego"
     old_level, new_level = read_replace_levels(bgr) if kind == "identity" else (None, None)
     # 只比较新卡区域是否变化，避免同一弹窗重复计数。

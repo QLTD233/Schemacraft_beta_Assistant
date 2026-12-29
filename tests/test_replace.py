@@ -156,7 +156,19 @@ def test_resume_does_not_confirm_wrong_or_repeated_target(tmp_path, monkeypatch)
     dialog.signature = (11, 16, 19)
     assert journal.confirm_replacement(dialog, click, print)
     assert clicks == [(10, 11)]
+    now = journal.record()["replacement_at"]
+    monkeypatch.setattr(journal.time, "time", lambda: now + 5)
+    assert journal.confirm_replacement(dialog, click, print)
+    assert clicks.pop() == (10, 11)
+    assert journal.record()["replacement_clicks"] == ["20802"]
     dialog.signature = (70, 55, 100)
     assert journal.confirm_replacement(dialog, click, print)
     assert clicks == [(10, 11), (10, 11)]
     assert journal.record()["replacement_clicks"] == ["20802", "20807"]
+
+
+@pytest.mark.parametrize("title", ["替换E·G·0", "替换"])
+def test_ego_dialog_noisy_title(title):
+    labels = iter([title, "", "替换", "", "取消"])
+    dialog = rp.read_replace_dialog(np.zeros((1440, 2560, 3), np.uint8), reader=lambda *_a, **_kw: next(labels))
+    assert dialog and dialog.kind == "ego" and dialog.center == (1469, 1052)

@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from collections.abc import Callable
 from copy import deepcopy
 from functools import wraps
 from pathlib import Path
 from typing import Any, ParamSpec, TypeVar
 
-from ..capture.recovery import progress_lock
+from ..capture.recovery import current_guard, progress_lock
 from ..waiting import polls
 from . import state as storage
 from .state import RunState, RunStateError
@@ -225,7 +226,7 @@ def _record_temptation_level(data: dict[str, Any], dialog: Any, cid: str, log: C
 
 @progress_lock()
 def confirm_replacement(dialog: Any, click: Callable[[int, int], None], log: Callable[[str], None]) -> bool:
-    """同一弹窗连续出现时只提交一次。跨重启保留已提交目标。"""
+    """同一弹窗只记一次，持续停留五秒后允许补点。跨重启保留已提交目标。"""
     data = record()
     targets = replacements(data)
     done = data.setdefault("replacement_clicks", [])
@@ -233,26 +234,37 @@ def confirm_replacement(dialog: Any, click: Callable[[int, int], None], log: Cal
     if not queue:
         return False
     remaining = [cid for cid in queue if cid not in done]
-    if not remaining:
-        return True
     signature = getattr(dialog, "signature", ())
     if not isinstance(signature, (tuple, list)):
         signature = ()
     previous = data.get("last_card", [])
-    if (signature and len(previous) == len(signature) and data.get("last_kind") == dialog.kind
-            and sum(abs(a-b) for a, b in zip(previous, signature, strict=True)) < 10 * len(signature)):
+    retry = (signature and len(previous) == len(signature) and data.get("last_kind") == dialog.kind
+            and sum(abs(a-b) for a, b in zip(previous, signature, strict=True)) < 10 * len(signature))
+    if retry:
+        if time.time() - data.get("replacement_at", 0) < 5:
+            return True
+    elif not remaining:
         return True
-    data.update(last_card=signature, last_kind=dialog.kind)
-    cid = remaining[0]
     current = _read(storage.default_path())
     if not current or json.loads(current) != data["after"]:
         raise RunStateError("当前存档与替换计划不符，未点击")
-    if data["source"] == "temptation":
-        _record_temptation_level(data, dialog, cid, log)
-    done.append(cid)
+    if retry:
+        message = f"替换弹窗仍在，重试点击 {dialog.center}"
+    else:
+        cid = remaining[0]
+        data.update(last_card=signature, last_kind=dialog.kind)
+        if data["source"] == "temptation":
+            _record_temptation_level(data, dialog, cid, log)
+        done.append(cid)
+        message = f"确认替换 {len(done)}/{len(targets)}，{dialog.title}，计划目标 {cid}"
+    data["replacement_at"] = time.time()
     _write(pending(), json.dumps(data, ensure_ascii=False))
-    log(f"确认替换 {len(done)}/{len(targets)}，{dialog.title}，计划目标 {cid}")
+    log(message)
     click(*dialog.center)
+    # 此弹窗由上面的卡面比对负责补点，避免通用重试同时点击。
+    guard = current_guard()
+    if guard and guard.previous:
+        guard.previous.managed = True
     return True
 
 
