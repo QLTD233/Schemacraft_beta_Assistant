@@ -17,7 +17,6 @@ import tkinter as tk
 from functools import partial
 from pathlib import Path
 from tkinter import messagebox, ttk
-from tkinter.scrolledtext import ScrolledText
 from typing import Any
 
 from schemacraft_assistant import GAME_BASELINE, __version__
@@ -41,6 +40,7 @@ from schemacraft_assistant.app.options import (
 )
 from schemacraft_assistant.flow.session import PAUSED, READY, checkpoint, pause_request
 from schemacraft_assistant.run import journal
+from schemacraft_assistant.tools import app_theme
 
 ROOT = paths.root()
 DEFAULT_CONFIG = ROOT / "userdata" / "app_config.json"
@@ -104,11 +104,25 @@ class AppWindow(tk.Tk):
         self._mode = tk.StringVar()
         self._resolution = tk.StringVar()
         self._language = tk.StringVar(value="中文")
+        self._theme = tk.StringVar()
+        self._palette: app_theme.Palette | None = None
         self._build_ui()
         self._apply_config(self._config)
+        self._theme.trace_add("write", lambda *_: self._apply_theme())
+        self._watch_theme()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         if getattr(sys, "frozen", False):
             self.after_idle(self._check_update)
+
+    def _apply_theme(self) -> None:
+        colors = app_theme.resolve(self._theme.get())
+        if colors is not self._palette:
+            app_theme.apply(self, colors)
+            self._palette = colors
+
+    def _watch_theme(self) -> None:
+        self._apply_theme()
+        self.after(2000, self._watch_theme)
 
     # ---------- UI ----------
     def _build_ui(self) -> None:
@@ -182,7 +196,7 @@ class AppWindow(tk.Tk):
         self._priority_identity_combo.bind("<<ComboboxSelected>>", lambda _e: self._on_priority_identity_selected())
         ttk.Button(irow, text="清除", width=5, command=self._clear_priority).pack(side="left", padx=(4, 0))
 
-        ttk.Label(priority, wraplength=440, foreground="#355579", justify="left",
+        ttk.Label(priority, wraplength=440, style="Info.TLabel", justify="left",
                   text="如需使用高级设置中的「黑堂挂机」队，请选择堂吉诃德的「高级定制:: 黑派 品牌经理」人格。").pack(
                       anchor="w", pady=(4, 0))
         route = ttk.LabelFrame(left, text="寻路模式", padding=8)
@@ -204,7 +218,7 @@ class AppWindow(tk.Tk):
             text="勾选后请手动编队、战斗和重试。战斗结束后请停留在战斗报告页。",
             wraplength=440,
             justify="left",
-            foreground="#666",
+            style="Muted.TLabel",
         ).pack(anchor="w", pady=(4, 0))
 
         settings = ttk.LabelFrame(left, text="脚本设置", padding=8)
@@ -212,6 +226,7 @@ class AppWindow(tk.Tk):
         for label, values, var in (
             ("游戏画面", RESOLUTIONS, self._resolution),
             ("作战模式", tuple(RUN_MODES.values()), self._mode),
+            ("界面主题", ("跟随系统", "浅色", "深色"), self._theme),
             ("游戏语言", ("中文", "日语（未测试）"), self._language),
         ):
             row = ttk.Frame(settings)
@@ -245,7 +260,7 @@ class AppWindow(tk.Tk):
         self._discard = ttk.Button(row3, text="放弃续跑", command=self._discard_pause)
         if checkpoint().exists():
             self._discard.pack(side="left")
-        self._status = ttk.Label(actions, text="就绪", foreground="#555")
+        self._status = ttk.Label(actions, text="就绪", style="Muted.TLabel")
         self._status.pack(anchor="w", pady=(6, 0))
         if journal.pending().exists():
             self._show_recovery()
@@ -253,7 +268,7 @@ class AppWindow(tk.Tk):
         log_box = ttk.LabelFrame(right, text="日志", padding=6)
         log_box.pack(fill="both", expand=True)
         self._tips = ttk.Label(
-            log_box, wraplength=440, justify="left", padding=10, foreground="#355579",
+            log_box, wraplength=440, justify="left", padding=10, style="Info.TLabel",
             text=(
                 "请在图式构筑首页开始任务，如有未完成的图式构筑需先结束。\n\n"
                 "请将游戏画面切至窗口化。\n\n"
@@ -264,12 +279,18 @@ class AppWindow(tk.Tk):
             ),
         )
         self._tips.pack(fill="x")
-        self._log_text = ScrolledText(log_box, wrap="word", state="disabled", font=("Consolas", 9))
+        log_body = ttk.Frame(log_box)
+        log_body.pack(fill="both", expand=True)
+        self._log_text = tk.Text(log_body, wrap="word", state="disabled", font=("Consolas", 9),
+                                 relief="flat", padx=8, pady=6)
+        log_scroll = ttk.Scrollbar(log_body, command=self._log_text.yview)
+        self._log_text.configure(yscrollcommand=log_scroll.set)
+        log_scroll.pack(side="right", fill="y")
         self._log_text.pack(fill="both", expand=True)
         log_actions = ttk.Frame(log_box)
         log_actions.pack(fill="x", pady=(6, 0))
         ttk.Button(log_actions, text="清空日志", command=self._clear_log).pack(side="left")
-        ttk.Label(log_actions, text=f"配置：{self._config_path}", foreground="#777").pack(side="right")
+        ttk.Label(log_actions, text=f"配置：{self._config_path}", style="Muted.TLabel").pack(side="right")
 
     # ---------- 高级设置 ----------
     def _show_advanced(self) -> None:
@@ -330,6 +351,7 @@ class AppWindow(tk.Tk):
         self._boss5.set(config.manual_boss_5)
         self._mode.set(RUN_MODES[config.run_mode])
         self._language.set(config.game_language)
+        self._theme.set(config.theme)
         self._resolution.set(config.resolution if config.resolution in RESOLUTIONS else RESOLUTIONS[0])
         self._refresh_combos(preserve_priority=True)
 
@@ -366,6 +388,7 @@ class AppWindow(tk.Tk):
             resolution=self._resolution.get() or RESOLUTIONS[0],
             lock_resolution=True,
             game_language=self._language.get(),
+            theme=self._theme.get(),
         )
 
     # ---------- 交互（下拉框）----------

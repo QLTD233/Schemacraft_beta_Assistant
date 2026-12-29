@@ -90,9 +90,9 @@ class _MouseBusy(InputError):
     """按下消息尚未发送，可重新等待鼠标空闲。"""
 
 
-def _position(window: Window, x: float, y: float) -> tuple[int, int]:
+def _position(window: Window, x: float, y: float, *, attempts: int = 40) -> tuple[int, int]:
     api = _user32()
-    for _ in range(40):
+    for _ in range(attempts):
         if not any(api.GetAsyncKeyState(k) & 0x8000 for k in (1, 2, 4, 16, 17, 18)):
             pos = _move(window, x, y)
             time.sleep(.06)
@@ -170,7 +170,7 @@ def wheel(window: Window, notches: int, *, x: float | None = None, y: float | No
         api.SetForegroundWindow(hwnd)
         time.sleep(.25)
     try:
-        for attempt in range(120):
+        for attempt in range(3):
             if api.GetForegroundWindow() == hwnd:
                 break
             # 首次请求可能被 Windows 的前台锁拒绝。沿用原助手的 Alt 激活，
@@ -185,15 +185,15 @@ def wheel(window: Window, notches: int, *, x: float | None = None, y: float | No
                     api.keybd_event(0x12, 0, 2, 0)
             time.sleep(.5)
         else:
-            raise InputError("滚轮需要游戏前台，60 秒内未取得焦点")
+            raise InputError("滚轮暂未取得游戏焦点")
         info = window.refresh()
         cx = info.client_width // 2 if x is None else round(x)
         cy = info.client_height // 2 if y is None else round(y)
         old = _cursor()
-        pos = _position(window, cx, cy)
+        pos = _position(window, cx, cy, attempts=1)
         try:
             for _ in range(abs(notches)):
-                for _retry in range(20):
+                for _retry in range(2):
                     px, py = _cursor()
                     if (api.GetForegroundWindow() == _target(window)
                             and to_screen(window, cx, cy) == pos
@@ -202,7 +202,7 @@ def wheel(window: Window, notches: int, *, x: float | None = None, y: float | No
                         break
                     time.sleep(.25)
                     if api.GetForegroundWindow() == hwnd:
-                        pos = _position(window, cx, cy)
+                        pos = _position(window, cx, cy, attempts=1)
                 else:
                     raise InputError("未能确认滚轮目标为游戏窗口")
                 api.mouse_event(0x0800, 0, 0, 120 if notches > 0 else -120, 0)

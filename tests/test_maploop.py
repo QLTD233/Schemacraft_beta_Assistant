@@ -253,12 +253,12 @@ def test_zoom_limit():
     rec = Recorder()
     now = [0.0]
     loop = make_loop(rec, MapReading("2", 1, 0), clock=lambda: now[0], locate=lambda _: None)
-    # 首次立即下滚；失效后隔 2 秒重试，最多 5 次（0,2,4,6,8 秒）。
-    for now[0] in range(10):
+    # 首次立即下滚，之后每五秒重试，满一分钟停止。
+    for now[0] in range(60):
         assert loop.step(FakeWindow(), None, 1) == 0
-    now[0] = 10
+    now[0] = 60
     assert loop.step(FakeWindow(), None, 1) == 1
-    assert len(rec.wheels) == 5
+    assert len(rec.wheels) == 12
 
 
 def test_resume_before_rest_preserves_route():
@@ -380,3 +380,27 @@ def test_relocate_pending_move_after_five_seconds():
     loop.clock = lambda: 11
     loop.step(FakeWindow(), None, 5)
     assert len(rec.clicks) == 1
+
+
+def test_wheel_failure_rechecks_scale_before_rolling():
+    rec = Recorder()
+    now = [0.]
+    attempts = []
+    def wheel(window, delta):
+        attempts.append(now[0])
+        if len(attempts) == 1:
+            raise maploop.InputError("未能确认滚轮目标为游戏窗口")
+
+    loop = make_loop(rec, MapReading("?", 4, 2), clock=lambda: now[0],
+                     locate=lambda img: ("current", 1280, 720, .95) if img else None)
+    loop.wheel_fn = wheel
+    loop.reset_plane(5)
+    loop.zoom_out(FakeWindow())
+    for t in range(11):
+        now[0] = float(t)
+        assert loop.step(FakeWindow(), False, 5) == 0
+        assert not rec.clicks
+    assert attempts == [0., 5., 10.]
+    now[0] = 11.
+    assert loop.step(FakeWindow(), True, 5) == 0
+    assert rec.clicks == [maploop.DICE_CLICK]

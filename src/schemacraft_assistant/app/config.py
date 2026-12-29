@@ -62,6 +62,7 @@ class AppConfig:
     resolution: str = "2560×1440"
     lock_resolution: bool = True
     game_language: str = "中文"
+    theme: str = "跟随系统"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -79,6 +80,7 @@ class AppConfig:
             "resolution": self.resolution,
             "lock_resolution": self.lock_resolution,
             "game_language": self.game_language,
+            "theme": self.theme,
         }
 
     @classmethod
@@ -99,10 +101,13 @@ class AppConfig:
             run_mode=str(data.get("run_mode") or "single"),
             resolution=str(data.get("resolution") or "2560×1440"),
             lock_resolution=True,
+            theme=str(data.get("theme") or "跟随系统"),
             game_language=str(data.get("game_language") or "中文").replace("日语（待测试）", "日语（未测试）"),
         )
 
     def validate(self, *, require_team: bool = False) -> None:
+        if self.theme not in ("跟随系统", "浅色", "深色"):
+            raise ConfigError("请选择跟随系统、浅色或深色")
         if self.game_language not in ("中文", "日语（未测试）"):
             raise ConfigError("请选择中文或日语（未测试）")
         if self.route_mode not in ROUTE_MODES:

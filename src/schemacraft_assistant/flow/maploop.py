@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..capture.input import click, wheel
+from ..capture.input import InputError, click, wheel
 from ..capture.recovery import active_time
 from ..waiting import PAGE_TIMEOUT
 from . import plane5, route
@@ -23,8 +23,8 @@ DICE_CLICK = (2135, 1110)
 DEFAULT_STEP = 197.0
 ROLL_TIMEOUT = PAGE_TIMEOUT
 MOVE_TIMEOUT = PAGE_TIMEOUT
-MAX_ZOOM_ATTEMPTS = 5
-ZOOM_RETRY_DELAY = 2.0
+ZOOM_TIMEOUT = 60.0
+ZOOM_RETRY_DELAY = 5.0
 
 
 def strategy_for(plane: int, route_mode: str = "recommended") -> str:
@@ -106,6 +106,8 @@ class MapLoop:
     _before_roll: int | None = None
     _roll_retry_at: float = 0
     _zoom_count: int = 0
+    _zoom_since: float | None = None
+    _zoom_error: str = ""
     _attempts: int = 0
     _hint_shift: tuple[int, int] = (0, 0)
     _log_times: dict[str, float] = field(default_factory=dict)
@@ -124,6 +126,7 @@ class MapLoop:
         self._last_roll_click = self._last_zoom = None
         self._before_roll = None
         self._attempts = self._zoom_count = 0
+        self._zoom_since = None
         self._hint_shift = (0, 0)
 
     def _log(self, log: Callable[[str], None] | None, message: str, *, every: float = 3.0) -> None:
@@ -144,6 +147,7 @@ class MapLoop:
             return
         self._roll_kinds.clear()
         self._attempts = self._zoom_count = 0
+        self._zoom_since = None
         self._last_roll_click = self._before_roll = None
         if page == "rest":
             self._rest_done = True
@@ -358,25 +362,31 @@ class MapLoop:
     def zoom_out(self, window: Any) -> None:
         """wheel 默认先把鼠标移到实际客户区中心，再逐格发送滚轮事件。"""
         self._candidate = None
-        # 第一次下滚轮也算一次尝试；之后若仍定位不到地图，每 2 秒重试，最多 5 次。
-        self._zoom_count = 1
-        self._attempts = 0
-        self.wheel_fn(window, -3)
+        self._zoom_since = self.clock()
+        self._zoom_count = 0
+        self._send_zoom(window, -3)
+
+    def _send_zoom(self, window: Any, notches: int) -> None:
         self._last_zoom = self.clock()
+        self._zoom_count += 1
+        self._attempts = 0
+        self._zoom_error = ""
+        try:
+            self.wheel_fn(window, notches)
+        except InputError as exc:
+            self._zoom_error = str(exc)
 
     def _zoom_retry(self, window: Any, now: float, log: Callable[[str], None] | None, reason: str) -> int:
         self._candidate = None
-        if self._zoom_count >= MAX_ZOOM_ATTEMPTS:
-            self._log(log, f"缩小 {MAX_ZOOM_ATTEMPTS} 次后仍无法定位地图，停止")
+        if self._zoom_since is None:
+            self._zoom_since = now
+        if now - self._zoom_since >= ZOOM_TIMEOUT:
+            self._log(log, f"地图缩放等待 60 秒仍未确认，停止。{self._zoom_error or reason}", every=0)
             return 1
-        self._zoom_count += 1
-        self._last_zoom = now
-        self._attempts = 0  # 重试期间不能让 15 帧上限提前终止
-        self._log(
-            log,
-            f"{reason}（第 {self._zoom_count}/{MAX_ZOOM_ATTEMPTS} 次，{ZOOM_RETRY_DELAY:g} 秒后仍无效将再试）",
-        )
-        self.wheel_fn(window, -1)
+        if self._last_zoom is not None and now - self._last_zoom < ZOOM_RETRY_DELAY:
+            return 0
+        self._log(log, f"{self._zoom_error or reason}，重新居中缩放（第 {self._zoom_count+1} 次）", every=0)
+        self._send_zoom(window, -3 if self._zoom_count else -1)
         return 0
 
     # ---- 每帧入口 ----
@@ -384,8 +394,17 @@ class MapLoop:
         """处理一帧地图画面。返回 0 继续，非 0 表示应让 monitor 停止。"""
 
         if self._plane != plane:
+            zoom_start = self._zoom_since
+            last_zoom = self._last_zoom
             self.reset_plane(plane)
+            self._zoom_since, self._last_zoom = zoom_start, last_zoom
         now = self.clock()
+        if self._zoom_since is not None:
+            # 只匹配最小比例的当前位置，避免在放大画面读取首领或提前投骰。
+            if not self.locate_fn(bgr):
+                return self._zoom_retry(window, now, log, "未确认地图缩小")
+            self._zoom_error = ""
+
         if self._pending_move is not None:
             # 回踩已探索的岔口可能不打开节点页面。连续两帧骰面复位才更新相对坐标。
             pending = self._pending_move
@@ -446,6 +465,7 @@ class MapLoop:
         total = throws + extra
         dice = hud.dice
         if dice == "?":
+            self._zoom_since = None
             self._candidate = None
             if self._last_roll_click is not None:
                 if total == self._before_roll and now - max(self._roll_retry_at, self._last_roll_click) >= 5:
@@ -472,9 +492,7 @@ class MapLoop:
 
         found = self.locate_fn(bgr)
         if found is None:
-            if self._last_zoom is None or now - self._last_zoom >= ZOOM_RETRY_DELAY:
-                return self._zoom_retry(window, now, log, "未找到当前位置标记，缩小地图")
-            return 0
+            return self._zoom_retry(window, now, log, "未找到当前位置标记，缩小地图")
         _kind, cx, cy, _score = found
         scan = self.scan_fn(bgr)
         self.prepare_fn(bgr, scan, (int(cx), int(cy)))
@@ -483,11 +501,10 @@ class MapLoop:
         if step == DEFAULT_STEP and scan.step and scan.step > DEFAULT_STEP * 1.15:
             self._log(log, f"全图估计格距 {scan.step:.0f}px，已按当前位置相邻连线校准为 {step:.0f}px")
         if step > DEFAULT_STEP * 1.15:
-            if self._last_zoom is None or now - self._last_zoom >= ZOOM_RETRY_DELAY:
-                return self._zoom_retry(window, now, log, f"地图格距 {step:.0f}px 偏大，继续缩小")
-            return 0
+            return self._zoom_retry(window, now, log, f"地图格距 {step:.0f}px 偏大，继续缩小")
         # 地图已经稳定，重置缩放尝试计数，避免把之前的重试带到后续投掷。
         self._zoom_count = 0
+        self._zoom_since = None
         self._attempts = 0
         # 同一骰面蓝光不断变化。曾识别出的诱惑和事件不能在下一帧被当成普通战斗。
         for node in scan.nodes:

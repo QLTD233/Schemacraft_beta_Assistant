@@ -34,13 +34,14 @@ from schemacraft_assistant.app.strategy import (
     save_part,
     strategy_dir,
 )
+from schemacraft_assistant.tools import app_theme
 
 LABELS = {"identities": "人格", "egos": "E.G.O", "packs": "卡包与残片"}
 ROW_H = 28
 HEADER_H = 26
 
 
-class WeightTable(tk.Frame):
+class WeightTable(ttk.Frame):
     """Canvas 自绘表格：人格表带权重 +/- 和拖动，E.G.O 表带勾选优先和拖动。"""
 
     def __init__(
@@ -53,11 +54,12 @@ class WeightTable(tk.Frame):
         super().__init__(parent)
         self.kind = kind  # "identity" | "ego"
         self._on_change = on_change
-        self._canvas = tk.Canvas(self, bg="#1b1b1b", highlightthickness=0, height=260)
+        self._canvas = tk.Canvas(self, highlightthickness=0, height=260)
         scroll = ttk.Scrollbar(self, orient="vertical", command=self._canvas.yview)
         self._canvas.configure(yscrollcommand=scroll.set)
         self._canvas.pack(side="left", fill="both", expand=True)
         scroll.pack(side="right", fill="y")
+        self._canvas.bind("<<PaletteChanged>>", lambda _e: self._redraw())
         self._canvas.bind("<Configure>", lambda _e: self._redraw())
         self._canvas.bind("<MouseWheel>", self._on_wheel)
         self._canvas.bind("<ButtonPress-1>", self._on_press)
@@ -95,66 +97,68 @@ class WeightTable(tk.Frame):
 
     def _redraw(self) -> None:
         canvas = self._canvas
+        colors = app_theme.palette(self)
+        canvas.configure(background=colors.field)
         canvas.delete("all")
         col = self._columns()
         width = max(canvas.winfo_width(), 900)
-        canvas.create_rectangle(0, 0, width, HEADER_H, fill="#2b2b2b", outline="")
+        canvas.create_rectangle(0, 0, width, HEADER_H, fill=colors.header, outline="")
         font = ("Microsoft YaHei UI", 9)
         bold = ("Microsoft YaHei UI", 9, "bold")
-        canvas.create_text(col["name"], HEADER_H // 2, text="罪人 + 名字", anchor="w", fill="#ddd", font=bold)
+        canvas.create_text(col["name"], HEADER_H // 2, text="罪人 + 名字", anchor="w", fill=colors.text, font=bold)
         canvas.create_text(
             col["rarity"],
             HEADER_H // 2,
             text="稀有度" if self.kind == "identity" else "等级",
             anchor="w",
-            fill="#ddd",
+            fill=colors.text,
             font=bold,
         )
         if self.kind == "identity":
-            canvas.create_text(col["cost"], HEADER_H // 2, text="cost", anchor="w", fill="#ddd", font=bold)
-            canvas.create_text(col["weight"], HEADER_H // 2, text="权重", anchor="center", fill="#ddd", font=bold)
+            canvas.create_text(col["cost"], HEADER_H // 2, text="cost", anchor="w", fill=colors.text, font=bold)
+            canvas.create_text(col["weight"], HEADER_H // 2, text="权重", anchor="center", fill=colors.text, font=bold)
         else:
-            canvas.create_text(col["priority"], HEADER_H // 2, text="优先选取", anchor="w", fill="#ddd", font=bold)
-        canvas.create_text(col["drag"], HEADER_H // 2, text="拖动排序", anchor="w", fill="#ddd", font=bold)
+            canvas.create_text(col["priority"], HEADER_H // 2, text="优先选取", anchor="w", fill=colors.text, font=bold)
+        canvas.create_text(col["drag"], HEADER_H // 2, text="拖动排序", anchor="w", fill=colors.text, font=bold)
         total = HEADER_H + ROW_H * len(self._rows)
         canvas.configure(scrollregion=(0, 0, width, max(total, HEADER_H + 10)))
         for index, row in enumerate(self._rows):
             y0 = HEADER_H + index * ROW_H
             y1 = y0 + ROW_H
             if self._drag == index:
-                bg = "#2f3b52"
+                bg = colors.selected
             elif index % 2:
-                bg = "#222222"
+                bg = colors.alt
             else:
-                bg = "#1b1b1b"
+                bg = colors.field
             canvas.create_rectangle(0, y0, width, y1, fill=bg, outline="")
             mid = (y0 + y1) // 2
-            canvas.create_text(col["name"], mid, text=str(row["label"]), anchor="w", fill="#eee", font=font)
+            canvas.create_text(col["name"], mid, text=str(row["label"]), anchor="w", fill=colors.text, font=font)
             canvas.create_text(
                 col["rarity"],
                 mid,
                 text=str(row["rarity_text"]),
                 anchor="w",
-                fill="#eee",
+                fill=colors.text,
                 font=font,
             )
             if self.kind == "identity":
-                canvas.create_text(col["cost"], mid, text=str(row["cost"]), anchor="w", fill="#eee", font=font)
+                canvas.create_text(col["cost"], mid, text=str(row["cost"]), anchor="w", fill=colors.text, font=font)
                 if row.get("pinned"):
-                    canvas.create_text(col["weight"], mid, text=str(WEIGHT_MAX), fill="#ffd866", font=bold)
-                    canvas.create_text(col["drag"], mid, text="置顶", anchor="w", fill="#9ad", font=bold)
+                    canvas.create_text(col["weight"], mid, text=str(WEIGHT_MAX), fill=colors.weight, font=bold)
+                    canvas.create_text(col["drag"], mid, text="置顶", anchor="w", fill=colors.link, font=bold)
                     continue
                 canvas.create_rectangle(
-                    col["minus"] - 12, mid - 10, col["minus"] + 12, mid + 10, outline="#888", fill="#333"
+                    col["minus"] - 12, mid - 10, col["minus"] + 12, mid + 10, outline=colors.border, fill=colors.header
                 )
-                canvas.create_text(col["minus"], mid, text="-", fill="#fff", font=bold)
+                canvas.create_text(col["minus"], mid, text="-", fill=colors.text, font=bold)
                 canvas.create_text(
-                    col["weight"], mid, text=str(row["weight"]), anchor="center", fill="#ffd866", font=bold
+                    col["weight"], mid, text=str(row["weight"]), anchor="center", fill=colors.weight, font=bold
                 )
                 canvas.create_rectangle(
-                    col["plus"] - 12, mid - 10, col["plus"] + 12, mid + 10, outline="#888", fill="#333"
+                    col["plus"] - 12, mid - 10, col["plus"] + 12, mid + 10, outline=colors.border, fill=colors.header
                 )
-                canvas.create_text(col["plus"], mid, text="+", fill="#fff", font=bold)
+                canvas.create_text(col["plus"], mid, text="+", fill=colors.text, font=bold)
             else:
                 checked = bool(row.get("priority"))
                 bx = col["priority"]
@@ -163,12 +167,12 @@ class WeightTable(tk.Frame):
                     mid - 8,
                     bx + 8,
                     mid + 8,
-                    outline="#9ad",
-                    fill="#4da3ff" if checked else "#222",
+                    outline=colors.link,
+                    fill=colors.accent if checked else colors.field,
                 )
                 if checked:
-                    canvas.create_text(bx, mid, text="✓", fill="#fff", font=bold)
-            canvas.create_text(col["drag"], mid, text="☰", anchor="w", fill="#9ad", font=bold)
+                    canvas.create_text(bx, mid, text="✓", fill="white", font=bold)
+            canvas.create_text(col["drag"], mid, text="☰", anchor="w", fill=colors.link, font=bold)
         if self._drag is not None and self._hover is not None:
             y = HEADER_H + self._hover * ROW_H
             canvas.create_line(0, y, width, y, fill="#ff5555", width=2)
@@ -246,7 +250,7 @@ class WeightTable(tk.Frame):
     _on_priority: Callable[[str, bool], None] | None = None
 
 
-class AdvancedPage(tk.Frame):
+class AdvancedPage(ttk.Frame):
     """整页高级设置：策略选择 + 人格权重表 + E.G.O 排序表 + 保存。"""
 
     def __init__(
@@ -280,7 +284,7 @@ class AdvancedPage(tk.Frame):
         self._combos: dict[str, ttk.Combobox] = {}
         self._active: dict[str, str] = {}
         self._baseline: dict[str, str | None] = {}
-        self._status = ttk.Label(bar, text="", foreground="#555")
+        self._status = ttk.Label(bar, text="", style="Muted.TLabel")
         self._status.pack(side="right")
         self._tabs = ttk.Notebook(self)
         self._tabs.pack(fill="both", expand=True, padx=8, pady=8)
@@ -301,7 +305,7 @@ class AdvancedPage(tk.Frame):
             ttk.Button(row, text="导入", command=partial(self._import, kind)).pack(side="left")
             ttk.Button(row, text="新建", command=partial(self._new, kind)).pack(side="left", padx=6)
             ttk.Button(row, text=f"保存{label}策略", command=partial(self._save, kind)).pack(side="right")
-            ttk.Label(page, text=str(strategy_dir(root, kind)), foreground="#666").pack(side="bottom", anchor="w")
+            ttk.Label(page, text=str(strategy_dir(root, kind)), style="Muted.TLabel").pack(side="bottom", anchor="w")
         self._strategy_var = self._profile_vars["identities"]
         self._combo = self._combos["identities"]
 
@@ -326,7 +330,7 @@ class AdvancedPage(tk.Frame):
         weight_combo.pack(side="left", padx=(0, 6))
         weight_combo.bind("<<ComboboxSelected>>", lambda _e: self._rebuild())
         ttk.Button(filter_bar, text="清除筛选", command=self._clear_filter).pack(side="left")
-        self._filter_info = ttk.Label(filter_bar, text="", foreground="#777")
+        self._filter_info = ttk.Label(filter_bar, text="", style="Muted.TLabel")
         self._filter_info.pack(side="right")
         self._filter_text.trace_add("write", lambda *_: self._rebuild())
 
@@ -346,12 +350,12 @@ class AdvancedPage(tk.Frame):
         ttk.Label(
             ego_notes,
             text="注：1. 本脚本战斗不会自动释放 ego，需要请手动释放",
-            foreground="#666",
+            style="Muted.TLabel",
         ).pack(anchor="w")
         ttk.Label(
             ego_notes,
             text="2. 本脚本不记录及强化 ego 等级，请根据自己的初始 ego 练度和阵容选择对 ego 进行排序",
-            foreground="#666",
+            style="Muted.TLabel",
         ).pack(anchor="w")
         ttk.Label(
             ego_notes,
@@ -359,7 +363,7 @@ class AdvancedPage(tk.Frame):
                 "3. 优先选取 ego 说明：每个罪人每个等级 ego 限一个，"
                 "选取后会忽视原来是否存在该等级的 ego 进行优先获取/替换"
             ),
-            foreground="#666",
+            style="Muted.TLabel",
         ).pack(anchor="w")
         bottom.pack(fill="both", expand=True)
         self._build_packs(pages["packs"])

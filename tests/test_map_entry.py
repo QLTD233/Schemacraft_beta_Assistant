@@ -67,6 +67,7 @@ def test_return_wait_zoom_before_roll(monkeypatch, tmp_path):
     clock = [0]
     events = []
     loop = session.MapLoop(
+        locate_fn=lambda _: ("current", 1280, 723, .9),
         wheel_fn=lambda _, n: events.append((clock[0], "wheel", n)),
         click_fn=lambda _, x, y: events.append((clock[0], "click", (x, y))),
         read_hud_fn=lambda _: mapread.MapReading("?", 4, 0),
