@@ -92,7 +92,7 @@ class AppWindow(tk.Tk):
         }
         self._identity_label_map: dict[str, IdentityChoice] = {}
         self._slots: list[TeamSlot | None] = [None, None, None, None]
-        self._run_text = tk.StringVar(value="继续" if checkpoint().exists() else "启动")
+        self._run_text = tk.StringVar(value="启动")
         self._saved_config = self._config
         self._priority_slot: TeamSlot | None = None
         self._priority_sinner = tk.StringVar()
@@ -257,13 +257,10 @@ class AppWindow(tk.Tk):
         self._pause_button = ttk.Button(row3, text="暂停", command=self._pause, state="disabled")
         self._pause_button.pack(side="left", padx=8)
         ttk.Button(row3, text="保存现场", command=self._snapshot).pack(side="left", padx=4)
-        self._discard = ttk.Button(row3, text="放弃续跑", command=self._discard_pause)
-        if checkpoint().exists():
-            self._discard.pack(side="left")
+        self._discard = ttk.Button(row3, text="清除记录", command=self._discard_pause)
         self._status = ttk.Label(actions, text="就绪", style="Muted.TLabel")
         self._status.pack(anchor="w", pady=(6, 0))
-        if journal.pending().exists():
-            self._show_recovery()
+        self._refresh_resume()
 
         log_box = ttk.LabelFrame(right, text="日志", padding=6)
         log_box.pack(fill="both", expand=True)
@@ -695,17 +692,43 @@ class AppWindow(tk.Tk):
         self._pause_button.configure(state="disabled")
         self._status.configure(text="正在暂停，请等待保存完成…")
 
-    def _discard_pause(self) -> None:
-        if self._process is None and messagebox.askyesno("放弃续跑", "清除暂停记录？本局编队文件将保留。", parent=self):
-            checkpoint().unlink(missing_ok=True)
-            self._discard.pack_forget()
+    def _refresh_resume(self) -> None:
+        self._discard.pack_forget()
+        if self._process is not None:
+            return
+        if journal.pending().exists():
+            self._run_text.set("恢复")
+            self._status.configure(text="有待核对的操作，保持游戏画面后点击恢复")
+        elif checkpoint().exists():
+            self._run_text.set("继续")
+            self._status.configure(text="已保留续跑记录")
+        else:
             self._run_text.set("启动")
             self._status.configure(text="就绪")
+            return
+        self._discard.pack(side="left", padx=4)
 
-    def _show_recovery(self) -> None:
-        self._discard.pack_forget()
-        self._run_text.set("恢复")
-        self._status.configure(text="有待核对的操作，保持游戏画面后点击恢复")
+    def _discard_pause(self) -> None:
+        if self._process is not None:
+            return
+        files = [path for path in (checkpoint(), journal.pending()) if path.exists()]
+        if not files:
+            self._refresh_resume()
+            return
+        note = "清除后，助手将无法从上次中断的位置继续。"
+        if journal.pending() in files:
+            note += "尚未核对的操作也将不再恢复或回滚。"
+        note += "\n\n保留本局编队、配置和日志，不会重置游戏进度。确认清除？"
+        if not messagebox.askyesno("清除续跑记录", note, parent=self, default="no"):
+            return
+        try:
+            for path in files:
+                path.unlink(missing_ok=True)
+        except OSError as exc:
+            messagebox.showerror("未能清除全部记录", str(exc), parent=self)
+        else:
+            self._log("已清除上次续跑记录。请在游戏中返回图式构筑首页后再启动。")
+        self._refresh_resume()
 
     def _script_finished(self, code: int) -> None:
         self._tips.pack(fill="x", before=self._log_text.master)
@@ -713,16 +736,13 @@ class AppWindow(tk.Tk):
         if self._process is not None:
             pause_request(self._process.pid).unlink(missing_ok=True)
         self._process = None
-        if journal.pending().exists():
-            self._show_recovery()
-        elif checkpoint().exists():
-            self._discard.pack(side="left")
-            self._run_text.set("继续")
-            self._status.configure(text="已暂停" if code == PAUSED else "未恢复，请查看日志")
-        else:
-            self._log(f"脚本结束，返回码 {code}")
-            self._status.configure(text=f"已结束（{code}）")
-            self._run_text.set("启动")
+        self._refresh_resume()
+        if not journal.pending().exists():
+            if checkpoint().exists():
+                self._status.configure(text="已暂停" if code == PAUSED else "未恢复，请查看日志")
+            else:
+                self._log(f"脚本结束，返回码 {code}")
+                self._status.configure(text=f"已结束（{code}）")
 
         if not self._stopped and code != PAUSED:
             if code:
