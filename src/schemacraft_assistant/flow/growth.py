@@ -12,6 +12,7 @@ from ..app.config import SINNER_CODES
 from ..app.options import IdentityChoice, load_choices
 from . import clearance
 from . import rewardpick as rp
+from .labels import ui_matches
 
 
 @dataclass(frozen=True)
@@ -56,9 +57,9 @@ def title_shift(bgr: Any, layout: Layout, reader: Any = None) -> int | None:
         box = rp._scale_rect((x, y - shift, w, h), scale)
         text = rp._compact(rp._ocr_any(rp._crop(bgr, box), reader=reader))
         if layout == SHARDS:
-            if "使用泛用残片" in text:
+            if ui_matches("使用泛用残片", text):
                 return shift
-        elif title in text and "成长" in text:
+        elif ui_matches(title, text) and ui_matches("成长", text):
             return shift
     return None
 

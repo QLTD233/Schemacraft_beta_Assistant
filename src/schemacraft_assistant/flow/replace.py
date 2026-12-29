@@ -9,6 +9,7 @@ import numpy as np
 
 from . import japanese
 from . import rewardpick as rp
+from .labels import label_key, ui_matches
 
 # 2560x1440 基准坐标
 TITLE_BOX = (1050, 250, 620, 190)
@@ -81,13 +82,13 @@ def read_replace_dialog(
                 title_raw = label
                 break
     title = rp._compact(title_raw)
-    if "替换" not in title:
+    if not ui_matches("替换", title):
         return None
     best: tuple[int, str, tuple[int, int, int, int]] | None = None
     for box in BUTTON_BOXES:
         rect = _scale_rect(box, scale)
         text = rp._compact(rp._ocr_any(rp._crop(bgr, rect), expected="替换", reader=reader))
-        if "替换" not in text:
+        if not ui_matches("替换", text):
             continue
         # 优先完整读出「替换」的按钮框（另一个框常把按钮上半截一起读成杂字）
         score = 2 if text == "替换" else 1
@@ -101,17 +102,17 @@ def read_replace_dialog(
     for box in CANCEL_BOXES:
         crect = _scale_rect(box, scale)
         ctext = rp._compact(rp._ocr_any(rp._crop(bgr, crect), expected="取消", reader=reader))
-        if "取消" in ctext:
+        if ui_matches("取消", ctext):
             cx, cy, cw, ch = crect
             cancel_center = (cx + cw // 2, cy + ch // 2)
             if ctext == "取消":
                 break
     # 标题可能只读到「替换」或「替换E·G·0」，用按钮位置确定类型。
     kind = "unknown"
-    ego_title = "EG" in "".join(c for c in title.upper() if c.isalpha())
+    ego_title = "EG" in "".join(c for c in label_key(title) if c.isalpha())
     if not ego_title and rect == _scale_rect(BUTTON_BOXES[0], scale):
         kind = "identity"
-    elif "人格" not in title and rect == _scale_rect(BUTTON_BOXES[1], scale):
+    elif not ui_matches("人格", title) and rect == _scale_rect(BUTTON_BOXES[1], scale):
         kind = "ego"
     old_level, new_level = read_replace_levels(bgr) if kind == "identity" else (None, None)
     # 只比较新卡区域是否变化，避免同一弹窗重复计数。

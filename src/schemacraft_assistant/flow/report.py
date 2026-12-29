@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import unicodedata
 from dataclasses import dataclass
 from typing import Any
 
@@ -11,6 +10,7 @@ import cv2
 import numpy as np
 
 from . import rewardpick as rp
+from .labels import label_key, ui_matches
 
 
 def compact_texts(texts: dict[str, str]) -> dict[str, str]:
@@ -20,7 +20,7 @@ def compact_texts(texts: dict[str, str]) -> dict[str, str]:
 def is_report(texts: dict[str, str]) -> bool:
     """战斗报告页：标题「战斗报告」+ 按钮「确认」都在。"""
     compact = compact_texts(texts)
-    return "战斗报告" in compact.get("sign_ocr_1", "") and "确认" in compact.get("sign_ocr_2", "")
+    return ui_matches("战斗报告", compact.get("sign_ocr_1", "")) and ui_matches("确认", compact.get("sign_ocr_2", ""))
 
 
 RETRY_BOX = (1683, 1269, 355, 90)
@@ -34,8 +34,8 @@ class Outcome:
 
 
 def parse_retry(text: str) -> int | None:
-    compact = "".join(unicodedata.normalize("NFKC", text).split())
-    match = re.search(r"重试[(]?剩余([12])次[)]?", compact)
+    compact = label_key(text)
+    match = re.search(r"重试[^0-9]{0,4}([12])(?![0-9])", compact)
     return int(match[1]) if match else None
 
 

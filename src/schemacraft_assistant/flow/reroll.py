@@ -12,6 +12,7 @@ from ..run.state import RunState, RunStateError
 from ..waiting import polls
 from . import pack, pickstrategy, rewardplan, rewardprobe, sinnerpack
 from . import rewardpick as rp
+from .labels import ui_matches
 
 
 @dataclass(frozen=True)
@@ -99,7 +100,7 @@ def run(frame: Any, header: sinnerpack.Header, screen: rp.RewardScreen, weights:
         x, y, w, h = refresh_box(layout, slot, frame.shape[1]/2560)
         used.add(slot)
         text = rp._compact(rp._ocr_any(rp._crop(frame, (x, y, w, h))))
-        if "完成" in text or "已刷" in text:
+        if ui_matches("完成", text) or ui_matches("已刷", text):
             continue
         if journal.pending().exists() or RunState.load().to_dict() != plan.update.before:
             raise RunStateError("本局状态变化，停止刷新")

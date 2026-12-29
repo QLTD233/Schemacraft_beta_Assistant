@@ -14,6 +14,7 @@ from ..run.state import RunStateError
 from ..waiting import polls
 from . import rewardpick as rp
 from . import sinnerpack
+from .labels import ui_matches
 from .replace import read_replace_dialog
 
 Grab = Callable[[], Any]
@@ -130,7 +131,7 @@ def probe(header: sinnerpack.Header, kind: str, slot: int, grab: Grab, click: Cl
         if dialog.kind != kind or not dialog.cancel_center:
             raise RunStateError("替换弹窗类型或取消按钮不明确，未确认替换")
         click(*dialog.cancel_center)
-        if action == "unknown" and "替换" in re.split("[，,；;、]", text)[-1]:
+        if action == "unknown" and ui_matches("替换", re.split("[，,；;、]", text)[-1]):
             action = "replace_ego" if kind == "ego" else "replace_persona"
         time.sleep(0.6)
         restored = capture()
@@ -162,7 +163,7 @@ def resolve(frame: Any, header: sinnerpack.Header, screen: rp.RewardScreen, grab
     for card in cards:
         if isinstance(card, rp.IdentityCard) and card.chosen and state:
             owned = state.sinner(card.chosen.sinner).identity.enlisted
-            if (card.replace and not owned) or ("编入" in card.label and owned):
+            if (card.replace and not owned) or (ui_matches("编入", card.label) and owned):
                 log(f"人格 {card.slot} 顶栏与本局编队矛盾，试选核对罪人")
                 frame, sinner = probe(header, "identity", card.slot, grab, click, log)
                 roster = [c for c in load_choices() if c.sinner_zh == sinner]

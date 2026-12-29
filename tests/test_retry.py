@@ -112,7 +112,9 @@ def test_rebuild_empty_team_after_retry(tmp_path, monkeypatch, team):
         return form
 
     win = load("战斗流程/3战斗报告/1")
-    click = mock_flow(monkeypatch, [failure(), team_frame(0), team_frame(2), win, *[np.zeros_like(win)] * 3])
+    # 逐位验证人数，选满后还会复核一次总人数。
+    frames = [failure(), team_frame(0), team_frame(1), team_frame(2), team_frame(2), win, *[np.zeros_like(win)] * 3]
+    click = mock_flow(monkeypatch, frames)
     result = main(["flow-report", "--team", team, "--state", str(tmp_path / "team.json")])
     actual = [c.args[1:] for c in click.call_args_list]
     if team == "3:2":

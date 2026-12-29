@@ -11,6 +11,7 @@ import numpy as np
 
 from . import japanese, mapread
 from . import rewardpick as rp
+from .labels import ui_matches
 
 ROWS = (135, 417, 699, 981)
 
@@ -59,15 +60,15 @@ def read(frame: Any) -> Event:
         return Event(title=title)
     x = 1625 if selected else 1720
     label = text(img[y+37:y+80, x:x+(204 if japanese.enabled() else 100)])
-    if label != "拒绝":
+    if not ui_matches("拒绝", label):
         result = text(img[y+87:y+142, x-54:x+196])
-        label = "头目无变化" if result in ("获得头目无变化", "头目无变化") else ""
+        label = "头目无变化" if "无" in result and ui_matches("头目无变化", result) else ""
 
     # 有向下双箭头时尚未到底。未解锁、普通收益或代价文字均不能作为退出依据。
     down = bool(np.count_nonzero(img[1192:1224, 2066:2107].min(2) > 115) > 120)
     if not label and not down and not highlighted:
         # 双箭头闪烁时，以前几行的事件收益说明确认拖动区域。
-        down = sum("获得" in rp._compact(rp._ocr_any(img[line+32:line+153, 1660:1900]))
+        down = sum(ui_matches("获得", rp._compact(rp._ocr_any(img[line+32:line+153, 1660:1900])))
                    for line in rows[:-1]) >= 2
     if down and not highlighted:
         # 进入节点时骰子底色会短暂变黑，地图亮斑也可能落在下箭头框内。
@@ -82,7 +83,7 @@ def read(frame: Any) -> Event:
         return Event("select", title, label, len(rows), point(1780, y), confirm_point=point(2310, y+127))
     confirm = text(img[y+37:y+80, 2260:2360])
     diamond = img[y+89:y+159, 2270:2350]
-    if confirm not in ("确认", "确定") or np.count_nonzero(diamond.min(2) > 85) < 180:
+    if not ui_matches("确认", confirm) or np.count_nonzero(diamond.min(2) > 85) < 180:
         return Event(title=title)
     return Event("confirm", title, label, len(rows), point(2310, y+127))
 

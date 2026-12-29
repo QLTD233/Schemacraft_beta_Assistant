@@ -14,6 +14,7 @@ from ..run.updates import Update
 from ..waiting import polls, wait_frame
 from . import pickstrategy, sinnerpack
 from . import rewardpick as rp
+from .labels import ui_matches
 from .replace import read_replace_dialog
 
 
@@ -158,7 +159,7 @@ def execute(
     def ready(frame: Any) -> bool:
         return (rp.read_confirm_blue(frame, scale)[0] and not read_replace_dialog(frame)
                 and sinnerpack.read_header(frame, header) == header
-                and "确定" in rp._ocr_any(rp._crop(frame, rp._scale_rect(rp.SIGN_BOXES["confirm"], scale))))
+                and ui_matches("确定", rp._ocr_any(rp._crop(frame, rp._scale_rect(rp.SIGN_BOXES["confirm"], scale)))))
 
     if (header.picked_identity != header.layout.required_identity or header.picked_ego != header.layout.required_ego
             or wait_frame(grab, ready) is None):

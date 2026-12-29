@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import json
 import re
-import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
@@ -33,6 +32,7 @@ import numpy as np
 from ..app import paths
 from ..app.options import EgoChoice, IdentityChoice, load_choices, load_egos
 from . import japanese, pack
+from .labels import label_key, normalize_ego, ui_matches
 from .ocr import read_region
 
 # --- 固定框（2560 基准） -------------------------------------------------
@@ -335,7 +335,7 @@ def _compact(text: str) -> str:
 def clean_name(text: str) -> str:
     """规范化 OCR 名称：全角转半角、去空白/标点、常见误识别、去 SEASON 行。"""
 
-    t = unicodedata.normalize("NFKC", str(text))
+    t = normalize_ego(str(text))
     t = _compact(t)
     t = re.sub(r"SEASON\s*\d+", "", t, flags=re.IGNORECASE)
     t = t.replace("。", ".").replace("·", "").replace("•", "")
@@ -601,7 +601,7 @@ def read_shard_info(crop_bgr: np.ndarray[Any, Any], *, reader: Any = None) -> tu
                 return int(match[2]), bool(match[1])
         return None, None
     text = _compact(_ocr_any(crop_bgr, reader=reader)).replace("＋", "+")
-    generic = True if "泛用残片" in text else False if text.startswith("残片") else None
+    generic = True if ui_matches("泛用残片", text) else False if text.startswith("残片") else None
     match = re.search(r"(?:残片|残|片)\+?(\d+)", text) or re.search(r"\+(\d+)", text)
     return (int(match[1]) if match else None), generic
 
@@ -659,7 +659,7 @@ def read_rarity(crop_bgr: np.ndarray[Any, Any], *, reader: Any = None) -> str:
     best_rarity = ""
     best_score = 0.0
     for text in texts:
-        compact = _CJK_ALNUM.sub("", text).upper()
+        compact = label_key(text)
         if not compact:
             continue
         for rarity, hints in _RARITY_OCR_HINT.items():
@@ -705,7 +705,8 @@ def read_ego_top_labels(
     def white(crop: np.ndarray[Any, Any]) -> float:
         return float((crop.min(axis=2) > 115).mean()) if crop.size else 0.0
 
-    buttons = "替换" in left or "残片" in right or (white(crop_replace) > 0.08 and white(crop_shard) > 0.05)
+    buttons = ui_matches("替换", left) or ui_matches("残片", right) or (
+        white(crop_replace) > 0.08 and white(crop_shard) > 0.05)
     return left, right, buttons
 
 
@@ -855,7 +856,7 @@ def read_reward_screen(
     screen.refresh_text = _compact(t1)
     screen.refresh_left, screen.refresh_total = pack.read_counter(bgr, pack.REWARD_COUNTER, reader or read_region)
     screen.confirm_text = _compact(t2)
-    screen.page_ok = ("刷新" in t1 or "刷新概率" in t1) and ("确定" in t2)
+    screen.page_ok = (ui_matches("刷新", t1) or "刷新概率" in t1) and (ui_matches("确定", t2))
     level, _ls = pack.reward_level(bgr)
     screen.pack_level = level
     screen.confirm_blue, screen.confirm_depth, screen.confirm_frac = read_confirm_blue(bgr, scale)
@@ -886,7 +887,7 @@ def read_reward_screen(
         card = IdentityCard(slot=slot, rect=rect)
         label_crop = _crop(bgr, _sub_rect(rect, IDENTITY_REL["label"], IDENTITY_REF))
         card.label = _compact(_ocr_name(label_crop, reader=reader))
-        card.replace = "替换" in card.label
+        card.replace = ui_matches("替换", card.label)
         shard_crop = _crop(bgr, _sub_rect(rect, IDENTITY_REL["shard"], IDENTITY_REF))
         card.shard_raw, card.generic = read_shard_info(shard_crop, reader=reader)
         level_crop = _crop(bgr, _sub_rect(rect, IDENTITY_REL["level"], IDENTITY_REF))
@@ -992,20 +993,21 @@ _SINNER_ALIASES: dict[str, str] = {
 
 def _detect_action(part: str) -> str:
     compact = _compact(part)
-    up = compact.upper()
+    up = label_key(compact)
     # 未编入的罪人显示“保存辛克莱的E.G.O”，末尾 O 在蓝色底栏常识别成 ℃。
-    if ("保存" in compact or "保管" in compact) and "的EG" in _PUNCT.sub("", up) and "残片" not in compact:
+    if ((ui_matches("保存", compact) or ui_matches("保管", compact))
+            and "的EG" in up and not ui_matches("残片", compact)):
         return "save_ego"
-    if "装备" in compact or "装備" in compact or ("装" in compact and "备" in compact):
+    if ui_matches("装备", compact) or ("装" in compact and "备" in compact):
         return "equip_ego"
-    has_replace = "替换" in compact or "替換" in compact or ("替" in compact and "换" in compact)
-    if has_replace and "人格" in compact:
+    has_replace = ui_matches("替换", compact) or ("替" in compact and "换" in compact)
+    if has_replace and ui_matches("人格", compact):
         return "replace_persona"
     if has_replace and ("E.G" in up or "EGO" in up or "EG" in up):
         return "replace_ego"
-    if "编入" in compact or ("编" in compact and "入" in compact):
+    if ui_matches("编入", compact) or ("编" in compact and "入" in compact):
         return "enlist"
-    if "残片" in compact or ("残" in compact and "片" in compact):
+    if ui_matches("残片", compact) or ("残" in compact and "片" in compact):
         return "shard"
     return "unknown"
 
@@ -1049,7 +1051,7 @@ def parse_selected_actions(text: str) -> list[tuple[str, str]]:
     OCR 文字会带空格/误字，这里先全半角归一、去空格，再用别名+模糊匹配纠罪人名。
     """
 
-    t = unicodedata.normalize("NFKC", str(text))
+    t = normalize_ego(str(text))
     t = _compact(t)
     t = t.replace("纟扁", "编").replace("編", "编").replace("裝備", "装备").replace("裝備", "装备")
     t = t.replace("替換", "替换").replace("殘片", "残片").replace("殘", "残")

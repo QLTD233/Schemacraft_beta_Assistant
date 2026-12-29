@@ -10,6 +10,7 @@ import cv2
 from ..waiting import polls
 from . import clearance, entry
 from . import rewardpick as rp
+from .labels import ui_matches
 
 TITLE = (51, 58, 359, 80)
 STATUS = (51, 142, 178, 56)  # 仅取四字状态，避开右侧的失败关卡说明
@@ -37,15 +38,15 @@ def read(frame: Any) -> Reading:
         return rp._crop(frame, rp._scale_rect(box, scale))
 
     def confirm(box: Box) -> tuple[int, int] | None:
-        if "确认" not in clearance.read_button(crop(box), "确认"):
+        if not ui_matches("确认", clearance.read_button(crop(box), "确认")):
             return None
         x, y, w, h = rp._scale_rect(box, scale)
         return x + w // 2, y + h // 2
 
     # 经验弹窗后方仍能看到上一页的标题与按钮。
-    if "通行证等级提升" in rp._compact(rp._ocr_any(crop(XP_TITLE))):
+    if ui_matches("通行证等级提升", rp._compact(rp._ocr_any(crop(XP_TITLE)))):
         return Reading("experience", point=confirm(XP_OK))
-    if "最终战斗结果" not in rp._compact(rp._ocr_any(crop(TITLE))):
+    if not ui_matches("最终战斗结果", rp._compact(rp._ocr_any(crop(TITLE)))):
         return Reading()
     point = confirm(RESULT_OK)
     if not point:

@@ -16,6 +16,7 @@ from ..run.roster import resolve
 from ..run.state import RARITIES, RunState, RunStateError
 from . import clearance, japanese, pack
 from . import rewardpick as rp
+from .labels import label_key, ui_matches
 
 TITLE = (259, 83, 768, 97)
 CONFIRM = (2133, 1279, 331, 77)
@@ -37,10 +38,10 @@ def on_page(frame: Any, reader: Any = None) -> bool:
         return False
     scale = frame.shape[1] / 2560
     title = rp._compact(rp._ocr_any(rp._crop(frame, rp._scale_rect(TITLE, scale)), reader=reader))
-    if "图式通关奖励" not in title or "罪人卡包" not in title:
+    if not ui_matches("图式通关奖励", title) or not ui_matches("罪人卡包", title):
         return False
     button = rp._crop(frame, rp._scale_rect(CONFIRM, scale))
-    return "确认" in clearance.read_button(button, "确认", reader)
+    return ui_matches("确认", clearance.read_button(button, "确认", reader))
 
 
 @dataclass(frozen=True)
@@ -135,9 +136,9 @@ def parse_quota(text: str, level: int, *, dual: bool, layout: rp.RewardLayout | 
         count, limit = pairs[0]
         if layout:
             ego_only = not layout.required_identity
-        elif limit == 3 or "人格" in raw:
+        elif limit == 3 or ui_matches("人格", raw):
             ego_only = False
-        elif "EG" in raw:
+        elif "EG" in label_key(raw):
             ego_only = True
         else:
             return None

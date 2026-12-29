@@ -28,6 +28,7 @@ import cv2
 import numpy as np
 
 from . import japanese
+from .labels import ui_matches
 
 MAP_ASSETS = Path(__file__).parent / "assets" / "map"
 DIGIT_ASSETS = Path(__file__).parent / "assets" / "digits"
@@ -180,14 +181,14 @@ def on_pack_page(bgr: Any) -> bool:
         rewardpick._ocr_any(_crop(bgr, (128, 937, 110, 38), scale), expected="刷新次数"),
         rewardpick._ocr_any(_crop(bgr, (128, 937 + LAYOUT_SHIFT_NEW, 110, 38), scale), expected="刷新次数"),
     )
-    if not any("刷新" in label for label in labels):
+    if not any(ui_matches("刷新", label) for label in labels):
         return False
     button = clearance.read_button(_crop(bgr, CONFIRM_BUTTON, scale), "拆开卡包")
-    if "拆开卡包" in button:
+    if ui_matches("拆开卡包", button):
         return True
     for rect in ((80, 166, 650, 110), (80, 30, 700, 150)):
         title = rewardpick._ocr_any(_crop(bgr, rect, scale), expected="卡包选择")
-        if "卡包选择" in title:
+        if ui_matches("卡包选择", title):
             return True
     return False
 
@@ -393,7 +394,7 @@ def clean_keyword(text: str) -> str:
     t = t.strip("一丨工")
     if t[:1].islower() and len(t) > 1 and t[1:2].isupper():
         t = t[0].upper() + t[1:]
-    if t.lower() == "seven协会":
+    if t.endswith("协会") and ui_matches("Seven", t[:-2]):
         t = "Seven协会"
     if t == "血":
         t = "流血"
@@ -585,8 +586,8 @@ def reward_ready(frame: Any) -> bool:
     scale = frame.shape[1] / 2560
     level, score = reward_level(frame)
     return (bool(level) and score >= 0.70
-            and "刷新" in rp._ocr_any(_crop(frame, rp.SIGN_BOXES["refresh_probability"], scale))
-            and "确定" in rp._ocr_any(_crop(frame, rp.SIGN_BOXES["confirm"], scale)))
+            and ui_matches("刷新", rp._ocr_any(_crop(frame, rp.SIGN_BOXES["refresh_probability"], scale)))
+            and ui_matches("确定", rp._ocr_any(_crop(frame, rp.SIGN_BOXES["confirm"], scale))))
 
 
 def _wait_for_pack_update(grab: Any, check: Any, sleep: Any, log: Any, target: str) -> bool:

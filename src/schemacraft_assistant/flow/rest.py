@@ -12,6 +12,7 @@ from ..run.state import RunState
 from ..waiting import polls, wait_frame
 from . import clearance, growth, pack
 from . import rewardpick as rp
+from .labels import ui_matches
 
 Box = tuple[int, int, int, int]
 TITLE = (82, 230, 181, 98)
@@ -46,7 +47,7 @@ def _layout_shift(frame: Any) -> int | None:
     # 新版标题向上、左下残片区向下移动，中间卡面与选择键不变。
     x, y, w, h = TITLE
     for shift in (0, 144):
-        if "休息" in rp._compact(rp._ocr_any(crop(frame, (x, y - shift, w, h)))):
+        if ui_matches("休息", rp._compact(rp._ocr_any(crop(frame, (x, y - shift, w, h))))):
             return shift
     return None
 
@@ -58,13 +59,13 @@ def _balance_box(frame: Any, box: Box) -> Box:
 
 def page(frame: Any, *, fifth: bool = False) -> str:
     if fifth:
-        if "替换人格泛用残片" in rp._compact(rp._ocr_any(crop(frame, EXCHANGE_TITLE))):
+        if ui_matches("替换人格泛用残片", rp._compact(rp._ocr_any(crop(frame, EXCHANGE_TITLE)))):
             return "rest_exchange"
         if growth.on_page(frame, growth.SHARDS):
             return "rest_shards"
-    if "有未领取的奖励" in rp._compact(rp._ocr_any(crop(frame, WARNING))):
+    if ui_matches("有未领取的奖励", rp._compact(rp._ocr_any(crop(frame, WARNING)))):
         button = crop(frame, CONFIRM)
-        if "确认" in clearance.read_button(button, "确认") and clearance.blue_state(button)[0]:
+        if ui_matches("确认", clearance.read_button(button, "确认")) and clearance.blue_state(button)[0]:
             return "rest_warning"
         return ""
     if growth.on_page(frame, growth.REST):
@@ -72,7 +73,7 @@ def page(frame: Any, *, fifth: bool = False) -> str:
     if _layout_shift(frame) is None:
         return ""
     button = crop(frame, SELECT)
-    if "选择" not in clearance.read_button(button, "选择"):
+    if not ui_matches("选择", clearance.read_button(button, "选择")):
         return ""
     if not clearance.blue_state(button)[0]:
         return "rest_start"
@@ -206,7 +207,7 @@ def prepare_fifth(
         time.sleep(0.5)
         frame = grab()
         button = crop(frame, EXCHANGE_OK)
-        if (page(frame, fifth=True) != "rest_exchange" or "确认" not in clearance.read_button(button, "确认")
+        if (page(frame, fifth=True) != "rest_exchange" or not ui_matches("确认", clearance.read_button(button, "确认"))
                 or not clearance.blue_state(button)[0]):
             return None
         click(*center(frame, EXCHANGE_OK))

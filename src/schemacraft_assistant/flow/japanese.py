@@ -14,6 +14,8 @@ from typing import Any
 import cv2
 import numpy as np
 
+from .labels import normalize_ego, ui_matches
+
 ROOT = Path(__file__).parent / "assets" / "ja"
 Box = tuple[int, int, int, int]
 
@@ -155,7 +157,7 @@ def translate(text: str) -> str:
     text = re.sub(r"再挑戦\(?残り回数([12])\)?", r"重试剩余\1次", text)
     text = re.sub(r"同期化([1-4])[段設]階", r"同步\1阶段", text)
     text = text.replace("ムルソ一", "ムルソー")
-    text = re.sub(r"E[.,]*[GC][.,]*[O0]", "E.G.O", text)
+    text = normalize_ego(text)
     for jp in ("最終ボス戦闘", "ボス戦闘", "精鋭戦闘", "一般戦闘"):
         if jp in text:
             return str(data()["words"][jp])
@@ -181,9 +183,9 @@ def read(img: Any, expected: str = "") -> str:
     if img.shape[:2] == (65, 456) and text.startswith("スキーマクリア"):
         return "图式通关奖励"
     result = translate(text)
-    if expected and expected not in result and img.shape[0] > 45:
+    if expected and not ui_matches(expected, result) and img.shape[0] > 45:
         extra = translate("".join(raw(line) for _, _, line in rows(img, 130)))
-        if expected in extra:
+        if ui_matches(expected, extra):
             return extra
     return result
 

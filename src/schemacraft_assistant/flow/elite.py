@@ -27,6 +27,7 @@ from ..app import strategy as strategy_mod
 from ..app.options import IdentityChoice, load_choices, load_egos
 from ..run.state import replacement_refund
 from . import rewardpick as rp
+from .labels import ui_matches
 
 PAGE_BOXES: dict[str, tuple[int, int, int, int]] = {
     "title": (85, 209, 366, 71),
@@ -359,7 +360,7 @@ def page_title(bgr: Any, reader: Any = None) -> tuple[str, bool]:
     for shift in (0, 144):
         box = _scale((x, y - shift, w, h), bgr.shape[1] / 2560)
         text = rp._compact(rp._ocr_any(rp._crop(bgr, box), expected="精锐奖励", reader=reader))
-        if "精锐" in text or ("奖励" in text and "选择" in text):
+        if ui_matches("精锐", text) or (ui_matches("奖励", text) and ui_matches("选择", text)):
             return text, bool(shift)
     return "", False
 
@@ -389,7 +390,8 @@ def read_elite_screen(
     screen.confirm_text = rp._compact(
         rp._ocr_any(rp._crop(bgr, _scale(PAGE_BOXES["confirm"], scale)), expected="确认", reader=reader)
     )
-    screen.page_ok = ("精锐" in screen.title_text or "奖励" in screen.title_text) and "确认" in screen.confirm_text
+    screen.page_ok = ((ui_matches("精锐", screen.title_text) or ui_matches("奖励", screen.title_text))
+                      and ui_matches("确认", screen.confirm_text))
     screen.confirm_blue, screen.confirm_depth, screen.confirm_frac = _confirm_blue(bgr, scale)
     if not screen.page_ok:
         return screen
@@ -837,7 +839,7 @@ def is_replace_detail(bgr: np.ndarray[Any, Any], reader: Any = None) -> bool:
     x, y, w, h = DETAIL_BOXES["title"]
     for shift in (0, 144):
         box = _scale((x, y - shift, w, h), scale)
-        if "替换人格" in rp._compact(rp._ocr_any(rp._crop(bgr, box), expected="替换人格", reader=reader)):
+        if ui_matches("替换人格", rp._ocr_any(rp._crop(bgr, box), expected="替换人格", reader=reader)):
             return True
     return False
 

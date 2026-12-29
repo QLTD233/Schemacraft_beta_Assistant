@@ -13,6 +13,7 @@ from ..waiting import polls
 from . import clearance
 from . import rewardpick as rp
 from .formation import has_counter_title, read_counter
+from .labels import ui_matches
 
 SOURCE = "ryoshu_defense"
 DEFENSE = (1563, 1278, 216, 73)
@@ -33,7 +34,7 @@ def target(state: RunState) -> tuple[int, int] | None:
 
 def on_page(img: Any) -> bool:
     return (clearance.blue_state(rp._crop(img, DEFENSE))[0]
-            and "不使用" in rp._ocr_any(rp._crop(img, DISABLE)))
+            and ui_matches("不使用", rp._ocr_any(rp._crop(img, DISABLE))))
 
 
 def selected(img: Any) -> bool:
@@ -60,7 +61,7 @@ def ensure(window: Any, state: RunState | None, log: Callable[[str], None]) -> b
 
     def formation(img: Any) -> bool:
         return (clearance.blue_state(rp._crop(img, FORMATION))[0]
-                and "防御策略" in rp._ocr_any(rp._crop(img, DEFENSE))
+                and ui_matches("防御策略", rp._ocr_any(rp._crop(img, DEFENSE)))
                 and (read_counter(img) is not None or has_counter_title(img)))
 
     frame = grab_game(window)

@@ -20,6 +20,7 @@ import cv2
 import numpy as np
 
 from . import digits
+from .labels import ui_matches
 
 # 每一层可出战(前台)人数 / 可编入(总)人数
 FRONTLINE = {1: 5, 2: 6, 3: 7, 4: 8, 5: 8}
@@ -137,12 +138,12 @@ def apply_formation(state: TeamState, members: list[Member], plane: int) -> Team
 
 
 def on_formation(compact: dict[str, str]) -> bool:
-    if "开始战斗" in compact.get("sign_ocr_2", "") and parse_counter(compact.get("sign_ocr_4", "")):
+    if ui_matches("开始战斗", compact.get("sign_ocr_2", "")) and parse_counter(compact.get("sign_ocr_4", "")):
         return True
     checks = (
-        "重置选择" in compact.get("sign_ocr_1", ""),
-        "开始战斗" in compact.get("sign_ocr_2", ""),
-        "参战人数" in compact.get("sign_ocr_3", ""),
+        ui_matches("重置选择", compact.get("sign_ocr_1", "")),
+        ui_matches("开始战斗", compact.get("sign_ocr_2", "")),
+        ui_matches("参战人数", compact.get("sign_ocr_3", "")),
     )
     return sum(checks) >= 2
 
@@ -152,7 +153,7 @@ def has_counter_title(image: Any) -> bool:
     from . import rewardpick as rp
 
     for box in ((1125, 85, 175, 74), (1154, 85, 182, 74)):
-        if "参战人数" in rp._ocr_any(rp._crop(image, box)).replace("參", "参"):
+        if ui_matches("参战人数", rp._ocr_any(rp._crop(image, box)).replace("參", "参")):
             return True
     return False
 

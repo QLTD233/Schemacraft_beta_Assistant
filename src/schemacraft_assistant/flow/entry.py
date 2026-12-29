@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 
+from .labels import label_key, ui_matches
 from .ocr import OcrUnavailable, read_region
 
 # 入口页右下角按钮（2560x1440 坐标系；1.png 与 1_1.png 同一位置）
@@ -73,9 +74,11 @@ def read_entry_button(
         seen = ""
         for box in boxes:
             try:
-                text = _compact(reader(_crop(rgb, box, scale)))
+                text = label_key(reader(_crop(rgb, box, scale)))
             except OcrUnavailable:
                 continue
+            if text not in ALLOWED and len(text) <= 4 and not any(c in text for c in "不未无"):
+                text = next((word for word in ALLOWED if ui_matches(word, text)), text)
             if accept(text):
                 return text
             if len(text) > len(seen):
@@ -84,10 +87,10 @@ def read_entry_button(
 
     try:
         text = first((ENTER_BOX, ENTER_WIDE), lambda value: value in ALLOWED)
-        restart_text = first((RESTART_BOX, RESTART_WIDE), lambda value: value == RESTART)
+        restart_text = first((RESTART_BOX, RESTART_WIDE), lambda value: ui_matches(RESTART, value))
     except OcrUnavailable as exc:
         return EntryReading(error=str(exc))
-    return EntryReading(text=text, restart=RESTART in restart_text)
+    return EntryReading(text=text, restart=ui_matches(RESTART, restart_text))
 
 
 def wait_entry_button(

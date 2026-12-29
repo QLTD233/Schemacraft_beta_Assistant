@@ -15,6 +15,7 @@ from ..run.state import RunState, default_path
 from ..waiting import polls, wait_frame
 from . import clearance, japanese, mapread
 from . import rewardpick as rp
+from .labels import ui_matches
 
 TITLE = (87, 230, 164, 93)
 BUTTON = (2075, 1164, 330, 75)
@@ -37,9 +38,9 @@ def on_page(frame: Any) -> bool:
     if frame is None or not frame.size:
         return False
     x, y, w, h = TITLE
-    return (any("诱惑" in rp._compact(rp._ocr_any(crop(frame, (x, y - shift, w, h))))
+    return (any(ui_matches("诱惑", rp._compact(rp._ocr_any(crop(frame, (x, y - shift, w, h)))))
                 for shift in (0, 144))
-            and "选择" in clearance.read_button(crop(frame, BUTTON), "选择"))
+            and ui_matches("选择", clearance.read_button(crop(frame, BUTTON), "选择")))
 
 
 @dataclass(frozen=True)
@@ -112,9 +113,9 @@ def decline_dialog(frame: Any) -> bool:
         return False
     button = crop(frame, DECLINE_CONFIRM)
     return (bool(button.size) and clearance.blue_state(button)[0]
-            and "确认" in clearance.read_button(button, "确认")
-            and "未领取的奖励" in rp._ocr_any(crop(frame, (1070, 472, 420, 85)))
-            and "直接跳过" in rp._ocr_any(crop(frame, (867, 635, 825, 124))))
+            and ui_matches("确认", clearance.read_button(button, "确认"))
+            and ui_matches("未领取的奖励", rp._ocr_any(crop(frame, (1070, 472, 420, 85))))
+            and ui_matches("直接跳过", rp._ocr_any(crop(frame, (867, 635, 825, 124)))))
 
 
 def finish_decline(grab: Callable[[], Any], click: Callable[[int, int], None],

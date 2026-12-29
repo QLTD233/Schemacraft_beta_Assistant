@@ -14,6 +14,7 @@ from typing import Any
 import numpy as np
 
 from . import rewardpick as rp
+from .labels import ui_matches
 
 # 2560x1440 基准坐标
 TITLE_BOX = (60, 60, 560, 130)
@@ -58,7 +59,7 @@ def blue_state(crop: Any) -> tuple[bool, float, float]:
 
 def read_button(crop: Any, expected: str, reader: Any = None) -> str:
     text = rp._compact(rp._ocr_any(crop, expected=expected, reader=reader))
-    if expected in text or not crop.size:
+    if ui_matches(expected, text) or not crop.size:
         return text
     # 蓝底降低白字灰度对比度，红通道可保留白字并压暗背景。
     gray = np.repeat(crop[:, :, 2:3], 3, axis=2)
@@ -75,7 +76,7 @@ def read_clearance_screen(bgr: np.ndarray[Any, Any], reader: Any = None) -> Clea
     confirm = read_button(confirm_crop, "确认", reader)
     blue, depth, frac = read_confirm_blue(bgr, scale)
     return ClearanceScreen(
-        page_ok=("图式通关奖励" in title and "确认" in confirm),
+        page_ok=(ui_matches("图式通关奖励", title) and ui_matches("确认", confirm)),
         title=title,
         confirm_text=confirm,
         confirm_blue=blue,

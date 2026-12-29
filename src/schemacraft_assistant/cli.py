@@ -28,6 +28,7 @@ from .app import diagnostics, paths
 from .capture.recovery import active_time, monitoring
 from .config import DEFAULT_RULES, Rules
 from .exporter import PayloadError, dump_json, load_payload, planes_from_payload, planes_to_payload
+from .flow.labels import ui_matches
 from .generator import GenerationError, GeneratorConfig, PlaneGenerator
 from .model.plane import Plane
 from .perception import MapScanError
@@ -1349,7 +1350,7 @@ def cmd_flow_enter(args: argparse.Namespace) -> int:
         text = texts.get("ocr_2", "")
         compact = "".join(text.split())
         _emit(f"OCR ocr_2 = {text!r}")
-        return compact if "进入表象" in compact else None
+        return compact if ui_matches("进入表象", compact) else None
 
     def button_center(frame: Any) -> tuple[int, int]:
         scale = frame.width / max(1, spec.width)

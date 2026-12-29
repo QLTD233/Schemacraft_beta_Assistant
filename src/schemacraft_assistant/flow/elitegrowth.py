@@ -11,6 +11,7 @@ import numpy as np
 from ..run.state import SINNERS, RunState
 from . import clearance, pack
 from . import rewardpick as rp
+from .labels import ui_matches
 
 TITLE = (294, 178, 524, 123)
 BUTTON = (2116, 1317, 281, 85)
@@ -59,8 +60,8 @@ def on_page(frame: Any) -> bool:
     for shift in (0, 144):
         box = rp._scale_rect((x, y - shift, w, h), frame.shape[1] / 2560)
         title = rp._compact(rp._ocr_any(rp._crop(frame, box)))
-        if "成长" in title and "残片+3枚" in title:
-            return "确认" in clearance.read_button(button(frame), "确认")
+        if ui_matches("成长", title) and "残片+3枚" in title:
+            return ui_matches("确认", clearance.read_button(button(frame), "确认"))
     return False
 
 
@@ -68,12 +69,12 @@ def _label(img: Any, x: int, y: int) -> tuple[str, str, bool]:
     for pad in (20, 22):
         crop = img[y-pad:y+pad, x-134:x+134]
         label = rp._compact(rp._ocr_any(cv2.resize(crop, None, fx=2, fy=2)))
-        if "持有的" in label:
+        if ui_matches("持有的", label):
             label = label.replace("ヶ片", "残片")
-        if "泛用残片" in label:
+        if ui_matches("泛用残片", label):
             return label, "", True
         for code, name in SINNERS:
-            if name in label and "残片" in label:
+            if name in label and ui_matches("残片", label):
                 return label, code, False
     return label, "", False
 

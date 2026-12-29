@@ -26,6 +26,7 @@ from ..capture.recovery import active_time
 from ..waiting import PAGE_TIMEOUT
 from . import japanese
 from .digits import DigitTemplates, find_pairs
+from .labels import ui_matches
 from .ocr import OcrUnavailable, read_lines, read_region
 from .screens import ScreenBook, ScreenSpec
 from .sinners import sinner_name
@@ -295,7 +296,7 @@ class Selector:
         rgb, spec = self.grab()
         scale = rgb.shape[1] / max(1, spec.width)
         if japanese.enabled():
-            if self._start_lit(rgb) and "构筑开始" in japanese.read(rgb[1278:1344, 989:1211, ::-1]):
+            if self._start_lit(rgb) and ui_matches("构筑开始", japanese.read(rgb[1278:1344, 989:1211, ::-1])):
                 return 1168, 1308
             return None
         template = cv2.imread(str(START_READY), cv2.IMREAD_GRAYSCALE)
@@ -381,7 +382,7 @@ class Selector:
             return "list"
         if max(rows) == 0:
             label = self._ocr(rgb[1250:1370, 1710:2040], expected="选择出战人格")
-            if "选择出战人格" in _compact(label):
+            if ui_matches("选择出战人格", _compact(label)):
                 return "manual"
         return ""
 

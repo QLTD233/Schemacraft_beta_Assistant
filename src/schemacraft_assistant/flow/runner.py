@@ -34,6 +34,7 @@ from ..capture.input import InputError, click, move_to
 from ..capture.recovery import active_time
 from ..waiting import PAGE_TIMEOUT
 from . import japanese
+from .labels import ui_matches
 from .screens import FlowError, ScreenBook, ScreenMatch, ScreenSpec, normalize_text
 from .state import STATE_THRESHOLD, state_score
 
@@ -87,7 +88,7 @@ def text_matches(expected: str, actual: str) -> bool:
         return True
     if not got:
         return False
-    return want in got or _char_overlap(want, got) >= TEXT_OVERLAP
+    return ui_matches(expected, actual) or want in got or _char_overlap(want, got) >= TEXT_OVERLAP
 
 
 @dataclass

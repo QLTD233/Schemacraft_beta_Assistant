@@ -37,6 +37,7 @@ from . import (
 )
 from . import rewardpick as rp
 from .actions import WEEKLY_DONE
+from .labels import ui_matches
 from .maploop import MapLoop
 from .mapmodel import locate_current
 
@@ -173,32 +174,33 @@ def observe(img: Any, *, after_battle: bool = False, entry_kind: str = "") -> tu
     def text(box: tuple[int, int, int, int]) -> str:
         return rp._ocr_any(rp._crop(img, box))
 
-    if "进入表象" in text((2147, 1255, 202, 69)):
+    if ui_matches("进入表象", text((2147, 1255, 202, 69))):
         if entry_kind:
             return (entry_kind if entry_kind in ("ordinary", "boss") else "unknown"), 0
         title = text((1850, 73, 629, 58))
         floor = re.search(r"第([1-5])", text((55, 50, 360, 130)))
-        kind = "boss" if "首领" in title or "头目" in title else "unknown"
+        kind = "boss" if ui_matches("首领", title) or ui_matches("头目", title) else "unknown"
         if title in ("普通遭遇战", "常规遭遇战", "精锐遭遇战"):
             kind = "ordinary"
         return kind, int(floor[1]) if floor else 0
-    if "开始战斗" in text((2164, 1259, 238, 76)):
+    if ui_matches("开始战斗", text((2164, 1259, 238, 76))):
         pair = formation.read_counter(img)
         if pair is not None:
             return "formation", pair[1] if pair[0] == pair[1] else 0
         if formation.has_counter_title(img):
             return "formation", 0
     title = text((71, 49, 296, 103))
-    if "战斗报告" in title and "确认" in text((2100, 1245, 350, 110)):
+    if ui_matches("战斗报告", title) and ui_matches("确认", text((2100, 1245, 350, 110))):
         outcome = report.read_outcome(img)
         return outcome.action, outcome.remaining or 0
-    if "图式通关奖励" in text(clearance.TITLE_BOX) and clearance.read_clearance_screen(img).page_ok:
+    if ui_matches("图式通关奖励", text(clearance.TITLE_BOX)) and clearance.read_clearance_screen(img).page_ok:
         return "clearance", 0
     if not after_battle and pack.on_pack_page(img):
         return "pack", 0
-    if "刷新" in text(rp.SIGN_BOXES["refresh_probability"]) and "确定" in text(rp.SIGN_BOXES["confirm"]):
+    if (ui_matches("刷新", text(rp.SIGN_BOXES["refresh_probability"]))
+            and ui_matches("确定", text(rp.SIGN_BOXES["confirm"]))):
         return "reward", 0
-    if elite.page_title(img)[0] and "确认" in text(elite.PAGE_BOXES["confirm"]):
+    if elite.page_title(img)[0] and ui_matches("确认", text(elite.PAGE_BOXES["confirm"])):
         return "elite", 0
     if elitegrowth.on_page(img):
         return "elite", 0
@@ -296,7 +298,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             continue
         if post_battle and p.confirmed and isinstance(img, np.ndarray):
             # 右上角 CONNECTING 为橙色，战报联网时不重复点确认。
-            if connecting(img) and "战斗报告" in rp._ocr_any(rp._crop(img, (71, 49, 296, 103))):
+            if connecting(img) and ui_matches("战斗报告", rp._ocr_any(rp._crop(img, (71, 49, 296, 103)))):
                 if connection_start is None:
                     connection_start = active_time()
                     log("战报正在连接服务器，暂停切页计时")

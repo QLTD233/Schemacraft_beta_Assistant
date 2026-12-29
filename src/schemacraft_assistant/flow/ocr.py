@@ -8,12 +8,14 @@ import numpy as np
 
 from ..tools.windows_ocr import OcrUnavailable, available, read_lines
 from . import japanese
+from .labels import label_key
 
 SCALES = (1.0, 1.5, 2.0, 2.5, 3.0)
 
 
 def _overlap(text: str, expected: str) -> int:
-    compact = text.replace(" ", "")
+    compact = label_key(text)
+    expected = label_key(expected)
     return sum(1 for ch in expected if ch in compact)
 
 
