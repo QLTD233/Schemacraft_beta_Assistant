@@ -120,12 +120,18 @@ def map_signature(img: Any) -> list[Any] | None:
     return [hud.dice, hud.throws, hud.extra, here[0], int(here[1]), int(here[2])]
 
 
+def _formation_entry(img: Any) -> bool:
+    return "开始编队" in rp._compact(rp._ocr_any(rp._crop(img, (2147, 1255, 202, 69))))
+
+
 def save_pause(img: Any, progress: Progress, mode: str, manual: set[int]) -> None:
     path = checkpoint()
     state = RunState.load()
     data = {"run": state.run_id, "plane": state.plane, "progress": asdict(progress), "mode": mode,
             "manual": sorted(manual), "preview": preview(img).tolist()}
     data["map"] = map_signature(img)
+    if data["map"] is None and img.shape[:2] == (1440, 2560) and _formation_entry(img):
+        data["formation_entry"] = True
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data), encoding="utf8")
     tmp.replace(path)
@@ -147,6 +153,11 @@ def restore(img: Any, mode: str, manual: set[int]) -> Progress:
                    and diff[78:87, 5:92].mean() <= 6 and diff[5:10, 4:23].mean() <= 23)
     else:
         matches = diff.mean() <= 6 and (diff.max(axis=2) > 32).mean() <= 0.04
+    if data.get("formation_entry"):
+        # 地图背景持续滚动，只比较战斗详情和队伍栏，并复核按钮、遭遇战及可读楼层。
+        page, floor = observe(img)
+        matches = (_formation_entry(img) and page in ("ordinary", "boss") and floor in (0, state.plane)
+                   and diff[4:51, 115:].mean() <= 7 and diff[78:87, 5:92].mean() <= 6)
     if not matches and progress.confirmed and progress.waiting_clearance:
         # 已提交的战报在停机期间可能联网成功。仅接续同局可验证的战后页面。
         matches = observe(img, after_battle=True)[0] in ("pack", "clearance")
@@ -174,7 +185,9 @@ def observe(img: Any, *, after_battle: bool = False, entry_kind: str = "") -> tu
     def text(box: tuple[int, int, int, int]) -> str:
         return rp._ocr_any(rp._crop(img, box))
 
-    if ui_matches("进入表象", text((2147, 1255, 202, 69))):
+    entrance = text((2147, 1255, 202, 69))
+    # 从编队页退出后，已进入的战斗格会改为「开始编队」。避免与「开始战斗」模糊匹配。
+    if ui_matches("进入表象", entrance) or "开始编队" in rp._compact(entrance):
         if entry_kind:
             return (entry_kind if entry_kind in ("ordinary", "boss") else "unknown"), 0
         title = text((1850, 73, 629, 58))
@@ -417,13 +430,12 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             reform = not seen[1]
             if page == "formation" and execute_reward and not p.manual(manual):
                 run = current()
-                if not defense.ensure(window, run, log):
-                    return 1
-                if run and seen[1]:
+                if defense.required(run):
+                    reform = True
+                    log("首次设置蜘蛛巢之刃良秀防御策略，先按优先级重新编队")
+                elif run and seen[1]:
                     from ..run.updates import Update, recorded_team
 
-                    # 防守策略可能刚刚更新过本局记录。
-                    run = current() or run
                     team = recorded_team(run)
                     front = formation.frontline_count(p.plane)
                     if seen[1] not in {len(team.members), min(front, len(team.members))}:

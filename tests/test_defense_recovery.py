@@ -52,12 +52,13 @@ def test_position_and_toggle():
     assert AppConfig.from_dict(AppConfig(guard_ryoshu=True).to_dict()).guard_ryoshu
     state = RunState.create()
     state.enrol("04", "蜘蛛巢之刃", identity_id="10415")
-    assert defense.target(state) == (235, 514)
+    assert defense.target(state, [4]) == (235, 514)
     state.enrol("03", "LCB 罪人", identity_id="10301")
     state.enrol("01", "LCB 罪人", identity_id="10101")
-    assert defense.target(state) == (783, 514)
+    assert defense.target(state, [3, 4, 1]) == (509, 514)
+    assert defense.target(state, [1, 2, 3, 5, 6, 7, 4]) == (235, 921)
     state.events.append({"source": defense.SOURCE})
-    assert defense.target(state) is None
+    assert defense.target(state, [4]) is None
 
 
 def test_defense_sequence(tmp_path, monkeypatch):
@@ -83,8 +84,8 @@ def test_defense_sequence(tmp_path, monkeypatch):
     monkeypatch.setattr("time.sleep", lambda _: None)
     clicks = []
     monkeypatch.setattr(defense, "click", lambda w, x, y: clicks.append((x, y)))
-    assert defense.ensure(None, state, print)
-    assert defense.ensure(None, RunState.load(), print)
+    assert defense.ensure(None, state, print, [4])
+    assert defense.ensure(None, RunState.load(), print, [4])
     assert clicks == [(1543, 1314), (235, 514), (2128, 352), (1339, 1313)]
 
 

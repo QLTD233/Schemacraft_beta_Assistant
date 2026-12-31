@@ -46,7 +46,7 @@ def test_refresh_plan_conditions() -> None:
     # 逐次重评，保留当前最好的一包。
     assert refresh_plan(base, 3, set()) == []
     assert refresh_plan(base, 4, set()) == [2, 1]  # lowest level first
-    assert refresh_plan(base, 4, {2}) == [1]  # each pack at most once
+    assert refresh_plan(base, 4, {2}) == [2, 1]  # same slot is still weakest
     assert refresh_plan(_screen(fronts, backs, left=10, total=5), 4, set()) == []
     no_back = _screen(fronts, [Pack(1, True, level=2, keyword="x", personas=1)], 10, 10)
     assert refresh_plan(no_back, 4, set()) == []
@@ -110,9 +110,11 @@ def test_run_pack_flow_refreshes_and_unpacks(monkeypatch: pytest.MonkeyPatch) ->
             Pack(2, False, level=6, keyword="烧伤", personas=1),
             Pack(3, False, level=5, keyword="烧伤", personas=1),
         ],
-        before.backs, left=6, total=8,
+        before.backs, left=5, total=8,
     )
-    screens = iter([before, before, after_refresh])
+    middle = _screen([before.fronts[0], Pack(2, False, level=1, keyword="LCB", personas=1),
+                      before.fronts[2]], [before.backs[0], before.backs[2]], left=6, total=8)
+    screens = iter([before, before, middle, after_refresh])
     ready = iter([False, False, False, True])
     monkeypatch.setattr(pack_mod, "reward_ready", lambda _img: next(ready))
     monkeypatch.setattr(pack_mod, "read_pack_screen", lambda _img: next(screens))
@@ -121,14 +123,14 @@ def test_run_pack_flow_refreshes_and_unpacks(monkeypatch: pytest.MonkeyPatch) ->
     result = run_pack_flow(
         grab_bgr=lambda: np.zeros((4, 4, 3), np.uint8),
         click_xy=lambda x, y: clicks.append((x, y)),
-        plane=4, sleep=lambda _s: None, log=logs.append, still_on_page=lambda _img: len(clicks) == 1,
+        plane=4, sleep=lambda _s: None, log=logs.append, still_on_page=lambda _img: len(clicks) <= 2,
     )
     assert result["ok"]
-    assert result["refreshed"] == [2]
+    assert result["refreshed"] == [2, 2]
     assert result["drawn"] == {2: 1}
     assert result["picked"].slot == 2
-    # click refresh(2) -> card(2) -> unpack
-    assert len(clicks) == 3
+    assert clicks[0] == clicks[1] == pack_mod.refresh_center(2)
+    assert len(clicks) == 4
     assert any("已刷出高等级卡包" in line for line in logs)
 
 

@@ -66,6 +66,10 @@ class Pack:
         penalty = 2 if self.counts_known and self.personas == 0 and self.has_ego() else 0
         return ((self.level or 0) - penalty, self.personas or 0, int(self.is_attr()))
 
+    def priority(self, ranks: dict[str, int]) -> tuple[int, int, int, int]:
+        level, n, attr = self.score()
+        return level, n, ranks.get(clean_keyword(self.keyword).casefold(), -len(ranks)), attr
+
     def describe(self) -> str:
         if not self.counts_known:
             return f"{'后' if self.back else '前'}{self.slot}: Lv{self.level} {self.keyword} 数量未知或空位"
@@ -83,15 +87,8 @@ class PackScreen:
 
     def best(self, order: list[str] | None = None) -> Pack | None:
         eligible = [p for p in self.fronts if p.counts_known and p.level]
-        if not order:
-            return max(eligible, key=Pack.score) if eligible else None
-        ranks = {clean_keyword(name).casefold(): -i for i, name in enumerate(order)}
-
-        def score(p: Pack) -> tuple[int, int, int, int]:
-            level, n, attr = p.score()
-            return level, n, ranks.get(clean_keyword(p.keyword).casefold(), -len(order)), attr
-
-        return max(eligible, key=score) if eligible else None
+        ranks = {clean_keyword(name).casefold(): -i for i, name in enumerate(order or [])}
+        return max(eligible, key=lambda p: p.priority(ranks)) if eligible else None
 
     def front_max_level(self) -> int:
         return max((p.level or 0) for p in self.fronts)
@@ -497,7 +494,7 @@ def can_refresh(plane: int, level: int, left: int | None, total: int | None, *, 
 
 
 def refresh_plan(
-    screen: PackScreen, plane: int, already_refreshed: set[int],
+    screen: PackScreen, plane: int, already_refreshed: set[int] | None = None,
     order: list[str] | None = None, *, boss: bool = False,
 ) -> list[int]:
     """只追比现有最佳包更好的后排目标。保护前排最佳包，每次只执行第一步。"""
@@ -506,9 +503,8 @@ def refresh_plan(
         return []
     ranks = {clean_keyword(k).casefold(): -i for i, k in enumerate(order or [])}
 
-    def quality(p: Pack) -> tuple[int, int, int]:
-        level, count, _ = p.score()
-        return level, count, ranks.get(clean_keyword(p.keyword).casefold(), -len(ranks))
+    def quality(p: Pack) -> tuple[int, int, int, int]:
+        return p.priority(ranks)
 
     # 3 级的余额例外仅用于包内；外层只追 4 级及以上的人格包。
     targets = [p for p in screen.backs if p.counts_known and p.level and p.level >= 4 and p.personas
@@ -518,14 +514,9 @@ def refresh_plan(
     if not targets or not can_refresh(plane, max(p.level or 0 for p in targets),
                                       screen.refresh_left, screen.refresh_total, boss=boss):
         return []
-    candidates = [p.slot for p in sorted(screen.fronts, key=quality)
-                  if p.counts_known and p.level and p.slot not in already_refreshed and p.slot != best.slot]
-    # 仅剩最后一个可刷新位且后排只剩更高等级的目标时，可以安全换掉前排最佳包。
-    remaining = [p for p in screen.backs if p.level]
-    if (not candidates and best.slot not in already_refreshed and len(remaining) == 1
-            and remaining[0] in targets and len(screen.fronts) == 3):
-        return [best.slot]
-    return candidates
+    # 刷新替换的是卡包，槽位本身可重复使用。旧调用方传入的历史槽位不参与排名。
+    return [p.slot for p in sorted(screen.fronts, key=quality)
+            if p.counts_known and p.level and p.slot != best.slot]
 
 
 def pick_pack(screen: PackScreen, order: list[str] | None = None) -> Pack | None:
@@ -643,7 +634,7 @@ def run_pack_flow(
     refreshed: list[int] = []
     drawn: dict[int, int | None] = {}
     while len(refreshed) < max_refresh and not dry_run:
-        plan = refresh_plan(screen, plane, set(refreshed), order, boss=boss)
+        plan = refresh_plan(screen, plane, order=order, boss=boss)
         if not plan:
             break
         slot = plan[0]
@@ -660,7 +651,7 @@ def run_pack_flow(
             candidate = read_pack_screen(image)
             if candidate.refresh_left != previous - 1 or len(candidate.fronts) < slot:
                 return False
-            if not candidate.fronts[slot - 1].level:
+            if not candidate.fronts[slot - 1].level or not candidate.fronts[slot - 1].counts_known:
                 return False
             screen = candidate
             return True

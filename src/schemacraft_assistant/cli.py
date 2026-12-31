@@ -2932,6 +2932,9 @@ def cmd_flow_form(args: argparse.Namespace, *, retry_window: Any = None) -> int:
         _emit("编队页" if ok else "不是编队页")
         return 0 if ok else 1
 
+    from .flow import defense
+
+    guard = defense.required(run)
     if retry:
         window = retry_window
         for _ in polls(0.6):
@@ -2944,13 +2947,7 @@ def cmd_flow_form(args: argparse.Namespace, *, retry_window: Any = None) -> int:
         else:
             _emit("重试后未确认编队界面和参战人数，停止")
             return 1
-        from .flow import defense
-
-        if not defense.ensure(window, run, _emit):
-            return 1
-        if run:
-            run = current()
-        if counter[0] == counter[1]:
+        if counter[0] == counter[1] and not guard:
             _emit("原编队已满员，直接开始战斗")
             click(window, *center(frame, "sign_ocr_2"))
             time.sleep(1.2)
@@ -2968,20 +2965,15 @@ def cmd_flow_form(args: argparse.Namespace, *, retry_window: Any = None) -> int:
             _emit("错误: 当前不在编队页")
             return 1
 
-        if not args.verify_only:
-            from .flow import defense
-
-            if not defense.ensure(window, run, _emit):
-                return 1
-            if run:
-                run = current()
-
     members: list[Member] = parse_team(args.team) if args.team else list(state.members)
     if not members:
         _emit("错误: 没有编入人格（用 --team 或先保存 state）")
         return 1
 
     need, reasons = should_reform(state, members, plane)
+    if guard:
+        need = True
+        reasons.append("首次设置良秀防御策略")
     _emit(f"重排判定: {'需要' if need else '不需要'} ({'; '.join(reasons) or '无'})")
     if retry and (counter is None or len(members) != counter[1]):
         _emit("原编队未满且记录人数与画面不符，停止")
@@ -3087,6 +3079,8 @@ def cmd_flow_form(args: argparse.Namespace, *, retry_window: Any = None) -> int:
     _emit(f"编队完成并写入 {state_path}")
     _emit("目标顺序: " + str(state.order))
 
+    if guard and not defense.ensure(window, current(), _emit, [m.sinner for m in ordered_members]):
+        return 1
     if not retry and args.no_start:
         _emit("(--no-start) 未点击开始战斗")
         return 0

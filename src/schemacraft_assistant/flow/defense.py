@@ -22,14 +22,20 @@ DISABLE = (1811, 302, 635, 100)
 TITLE = (1910, 144, 590, 83)
 
 
-def target(state: RunState) -> tuple[int, int] | None:
-    if any(e.get("source") == SOURCE for e in state.events):
+def pending(state: RunState) -> bool:
+    return (any(m.sinner == "04" and m.identity.identity_id == "10415" for m in state.enlisted)
+            and not any(e.get("source") == SOURCE for e in state.events))
+
+
+def required(state: RunState | None) -> bool:
+    return bool(state and pending(state) and runtime_config(paths.root()).guard_ryoshu)
+
+
+def target(state: RunState, order: list[int]) -> tuple[int, int] | None:
+    if not pending(state) or 4 not in order:
         return None
-    members = sorted(state.enlisted, key=lambda m: int(m.sinner))
-    for i, m in enumerate(members):
-        if m.sinner == "04" and m.identity.identity_id == "10415":
-            return (235, 509, 783, 1051, 1321, 1595)[i % 6], (514, 921)[i // 6]
-    return None
+    i = order.index(4)
+    return (235, 509, 783, 1051, 1321, 1595)[i % 6], (514, 921)[i // 6]
 
 
 def on_page(img: Any) -> bool:
@@ -45,11 +51,16 @@ def disabled(img: Any) -> bool:
     return selected(img) and clearance.blue_state(rp._crop(img, DISABLE))[2] >= 0.06
 
 
-def ensure(window: Any, state: RunState | None, log: Callable[[str], None]) -> bool:
+def ensure(window: Any, state: RunState | None, log: Callable[[str], None], order: list[int]) -> bool:
     from .session import grab_game
 
-    if not state or not (point := target(state)) or not runtime_config(paths.root()).guard_ryoshu:
+    if not state or not required(state):
         return True
+    point = target(state, order)
+    if point is None:
+        log("良秀未进入本次出战顺序，延后设置防御策略")
+        return True
+    log(f"按本次编队第 {order.index(4) + 1} 位设置良秀防御策略")
 
     def wait(check: Callable[[Any], bool]) -> Any:
         for _ in polls(0.35):
