@@ -1,4 +1,4 @@
-"""普通、特殊事件只选明确标为拒绝或头目无变化的末项。"""
+"""普通和特殊事件退出，优先核对拒绝文字。"""
 from __future__ import annotations
 
 import time
@@ -27,7 +27,7 @@ class Event:
     confirm_point: tuple[int, int] | None = None
 
 
-def read(frame: Any) -> Event:
+def read(frame: Any, kind: str = "") -> Event:
     if frame is None or not frame.size:
         return Event()
     h, w = frame.shape[:2]
@@ -48,44 +48,40 @@ def read(frame: Any) -> Event:
     title = rp._compact(rp._ocr_any(img[75:184, 90:650])).strip("／/ ")
     if not title:
         return Event()
-    y = rows[-1]
-    highlighted = []
-    for line in rows:
-        bar = img[line-30:line+30, 1510:2100].astype(np.int16)
-        if np.count_nonzero(bar[:, :, 0] - bar[:, :, 2] > 55) > 5000:
-            highlighted.append(line)
-    # 选中后整行左移，拒绝说明和特殊事件结果也跟着移动。
-    selected = highlighted == [y]
-    if highlighted and not selected:
-        return Event(title=title)
-    x = 1625 if selected else 1720
-    label = text(img[y+37:y+80, x:x+(204 if japanese.enabled() else 100)])
-    if not ui_matches("拒绝", label):
-        result = text(img[y+87:y+142, x-54:x+196])
-        label = "头目无变化" if "无" in result and ui_matches("头目无变化", result) else ""
+    def diamond(y: int) -> bool:
+        return bool(np.count_nonzero(img[y+89:y+159, 2270:2350].min(2) > 85) >= 180)
 
-    # 有向下双箭头时尚未到底。未解锁、普通收益或代价文字均不能作为退出依据。
+    # 悬停也会使整行变蓝。按右侧确认菱形核实是否已选中。
+    selected = next((y for y in rows if diamond(y) and
+                    ui_matches("确认", text(img[y+37:y+80, 2260:2360]))), None)
     down = bool(np.count_nonzero(img[1192:1224, 2066:2107].min(2) > 115) > 120)
-    if not label and not down and not highlighted:
-        # 双箭头闪烁时，以前几行的事件收益说明确认拖动区域。
+    for row in ((4,) if kind == "special" else (4, 3)):
+        y = ROWS[row-1]
+        if y not in rows:
+            continue
+        x = 1625 if selected == y else 1720
+        label = text(img[y+37:y+80, x:x+(204 if japanese.enabled() else 100)])
+        if not ui_matches("拒绝", label):
+            result = text(img[y+87:y+142, x-54:x+196])
+            label = "头目无变化" if "无" in result and ui_matches("头目无变化", result) else ""
+        if not label:
+            continue
+        if selected == y:
+            return Event("confirm", title, label, row, point(2310, y+127))
+        if not down:
+            return Event("select", title, label, row, point(1780, y), confirm_point=point(2310, y+127))
+
+    if selected or diamond(rows[-1]):
+        return Event(title=title)
+    if not down and kind not in ("event", "special"):
         down = sum(ui_matches("获得", rp._compact(rp._ocr_any(img[line+32:line+153, 1660:1900])))
                    for line in rows[:-1]) >= 2
-    if down and not highlighted:
-        # 进入节点时骰子底色会短暂变黑，地图亮斑也可能落在下箭头框内。
-        # 事件背景可能透出次数，只有骰面和次数同时清楚时才排除拖动。
+    if down or kind in ("event", "special"):
         hud = mapread.read_map_state(frame)
         if hud.dice is not None and hud.throws is not None and hud.dice_score >= 0.78:
             return Event()
         return Event("drag", title, point=point(2030, 1060), drag_to=point(2030, 695))
-    if not label or down:
-        return Event(title=title)
-    if not selected:
-        return Event("select", title, label, len(rows), point(1780, y), confirm_point=point(2310, y+127))
-    confirm = text(img[y+37:y+80, 2260:2360])
-    diamond = img[y+89:y+159, 2270:2350]
-    if not ui_matches("确认", confirm) or np.count_nonzero(diamond.min(2) > 85) < 180:
-        return Event(title=title)
-    return Event("confirm", title, label, len(rows), point(2310, y+127))
+    return Event(title=title)
 
 
 def _same_title(first: str, second: str) -> bool:
@@ -100,7 +96,7 @@ def _same_title(first: str, second: str) -> bool:
 
 def run(
     state: Event, grab: Callable[[], Any], click: Callable[[int, int], None],
-    drag: Callable[[int, int, int, int], None], log: Callable[[str], None],
+    drag: Callable[[int, int, int, int], None], log: Callable[[str], None], *, kind: str = "",
 ) -> bool:
     """拖动后重新识别。选中后直接点击同行确认，已选中的页面只点确认。"""
     for _ in range(2):
@@ -109,10 +105,26 @@ def run(
         log("向上拖动事件选项栏")
         drag(*state.point, *state.drag_to)
         time.sleep(0.7)
-        after = read(grab())
-        if not _same_title(state.title, after.title) or after.action not in ("select", "drag"):
+        frame = grab()
+        after = read(frame, kind) if kind else read(frame)
+        if not _same_title(state.title, after.title) or after.action not in ("select", "drag", "confirm"):
             return False
         state = after
+    if state.action == "drag" and kind in ("event", "special"):
+        # 只在已知事件格、滚动后仍是同一个事件时尝试固定位置。
+        h, w = frame.shape[:2]
+        for row in ((4,) if kind == "special" else (4, 3)):
+            y = ROWS[row-1]
+            log(f"未读到退出文字，尝试第 {row} 行和同行确认")
+            click(round(1780*w/2560), round(y*h/1440))
+            time.sleep(0.8)
+            click(round(2310*w/2560), round((y+127)*h/1440))
+            if row == 4 and kind == "event":
+                time.sleep(1.5)
+                check = read(grab(), kind)
+                if not _same_title(state.title, check.title) or check.action != "drag":
+                    return True
+        return True
     if state.action == "select" and state.point and state.confirm_point:
         log(f"选择第 {state.row} 行 {state.label}")
         click(*state.point)

@@ -89,6 +89,7 @@ class Progress:
     boss_reward: bool = False
     route_memory: dict[str, Any] | None = None
     settled_plane: int = 0
+    event_kind: str = ""
 
     def manual(self, floors: set[int]) -> bool:
         # 编队本身看不到战斗类型。漏掉入口时也保留人工控制。
@@ -216,7 +217,7 @@ def observe(img: Any, *, after_battle: bool = False, entry_kind: str = "") -> tu
         if hud.dice is not None and hud.throws is not None:
             return "map", 0
         return "", 0
-    if event.read(img).action in {"select", "drag", "confirm"}:
+    if event.read(img, entry_kind).action in {"select", "drag", "confirm"}:
         return "event", 0
     return "", 0
 
@@ -319,7 +320,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             ok = settlement.run(result, lambda: grab_game(window), lambda x, y: _click_scaled(window, x, y), log)
             return 0 if ok else 1
         move = map_loop.snapshot().get("move")
-        kind = move["kind"] if move else ""
+        kind = move["kind"] if move else p.event_kind
         entry_kind = {"battle": "ordinary", "blue": "ordinary", "elite": "ordinary"}.get(kind, kind)
         # 已在地图且尚未点落点，骰面和次数清晰时无需逐页扫描奖励、休整等 OCR。
         quick_map = False
@@ -346,6 +347,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
         if page in entrances and last[0] in entrances:
             seen = last
             page = last[0]
+        display = "进入表象确认页" if page == "unknown" else page
         # 只重复已确认仍在原页的推进按钮，不重复记账或切换卡片。
         if seen == last and active_time() >= next_retry and active_time() - since < 60:
             repeat = None
@@ -358,7 +360,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             if repeat and not connecting(img):
                 check = grab_game(window)
                 if not connecting(check) and observe(check, entry_kind=entry_kind)[0] == page:
-                    log(f"{page} 仍在原页，重新点击推进按钮")
+                    log(f"{display} 仍在原页，重新点击推进按钮")
                     _click_scaled(window, *repeat, managed=True)
                 next_retry = active_time() + 5
                 continue
@@ -366,7 +368,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             log("点击进入表象后 60 秒未确认节点页面，停止并保留诊断")
             return 1
         if page and seen != last:
-            log(f"第 {p.plane} 层，识别页面 {page}")
+            log(f"第 {p.plane} 层，识别页面 {display}")
         # 临时读不到骰面不代表离开地图。只在识别出其他页面后重新计时。
         if page and page != "map":
             prepared_plane = 0
@@ -384,6 +386,8 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             continue
         if page and page not in ("ordinary", "boss", "unknown"):
             map_loop.note_page(page)
+            if page == "map":
+                p.event_kind = ""
         map_frames = map_frames + 1 if page == "map" else 0
         if until_map and map_frames >= 2 and handled:
             log("已确认返回地图")
@@ -403,7 +407,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             # 操作前复读，避免在过渡帧误判重试耗尽或点击已经离开的界面。
             if page in ("formation", "victory", "exhausted", "retry", "event"):
                 time.sleep(0.55)
-                if request.exists() or observe(grab_game(window)) != seen:
+                if request.exists() or observe(grab_game(window), entry_kind=entry_kind) != seen:
                     continue
             observed = seen
             if page == "unknown" and p.encounter in ("ordinary", "boss"):
@@ -458,6 +462,8 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
                 log("已核对进入表象，点击进入")
             if execute_reward and page in ("pack", "reward", "elite", "rest", "clearance", "event", "temptation"):
                 command = ["flow-" + seen[0]]
+                if page == "event" and kind in ("event", "special"):
+                    command.extend(["--event-kind", kind])
                 if seen[0] in ("pack", "reward") and p.boss_reward:
                     command.append("--boss-reward")
                 if seen[0] in ("rest", "pack"):
@@ -491,6 +497,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
                 else:
                     _click_scaled(window, *point)
                 if page in ("boss", "ordinary", "unknown"):
+                    p.event_kind = kind if kind in ("event", "special") else ""
                     map_loop.note_page(page)
                 else:
                     handled = True

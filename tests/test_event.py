@@ -111,3 +111,26 @@ def test_direct_confirmation_without_reading_again(monkeypatch, name, expected, 
     assert event.run(initial, grab, lambda *pt: actions.append(pt), Mock(), Mock())
     assert actions == [(round(x * width / 2560), round(y * width / 2560)) for x, y in expected]
     grab.assert_not_called()
+
+
+@pytest.mark.parametrize("kind,still_here", [("special", True), ("event", True), ("event", False)])
+def test_unreadable_exit_positions(monkeypatch, kind, still_here):
+    frame = np.zeros((1440, 2560, 3), np.uint8)
+    state = event.Event("drag", "破布之丘", point=(2030, 1060), drag_to=(2030, 695))
+    monkeypatch.setattr(event, "read", Mock(side_effect=[state, state, state if still_here else event.Event()]))
+    monkeypatch.setattr("time.sleep", Mock())
+    clicks = []
+    drag = Mock()
+    assert event.run(state, lambda: frame, lambda *p: clicks.append(p), drag, print, kind=kind)
+    assert drag.call_count == 2
+    expected = [(1780, 981), (2310, 1108)]
+    if kind == "event" and still_here:
+        expected += [(1780, 699), (2310, 826)]
+    assert clicks == expected
+
+
+def test_hover_first_option_does_not_hide_refusal():
+    img = image("普通/2")
+    img[105:165, 1510:2100, 0] = 255
+    state = event.read(img, "event")
+    assert (state.action, state.row, state.label) == ("select", 4, "拒绝")

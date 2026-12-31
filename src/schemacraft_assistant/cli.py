@@ -2342,7 +2342,7 @@ def cmd_flow_event(args: argparse.Namespace) -> int:
         _emit("未识别诱惑页，停止")
         return 1
 
-    state = event.read(frame)
+    state = event.read(frame, args.event_kind)
     _emit(f"事件 {state.title}  动作 {state.action}  选项 {state.label}  位置 {state.point}")
     if args.json:
         args.json.write_text(json.dumps(asdict(state), ensure_ascii=False, indent=2), encoding="utf8")
@@ -2354,7 +2354,7 @@ def cmd_flow_event(args: argparse.Namespace) -> int:
     if args.image is not None or not args.apply:
         return 0
     ok = event.run(state, grab, lambda x, y: click(window, x, y),
-                   lambda x, y, u, v: drag(window, x, y, u, v), _emit)
+                   lambda x, y, u, v: drag(window, x, y, u, v), _emit, kind=args.event_kind)
     if not ok:
         _emit("事件未按预期切换，停止操作")
     return 0 if ok else 1
@@ -3787,6 +3787,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_settlement = sub.add_parser("flow-settlement", help="判定构筑成败、确认经验结算并返回首页")
     p_settlement.set_defaults(func=cmd_flow_settlement)
     p_event = sub.add_parser("flow-event", help="上拖事件栏，选择末项拒绝或头目无变化并确认")
+    p_event.add_argument("--event-kind", choices=("event", "special"), default="")
     p_event.set_defaults(func=cmd_flow_event)
     p_temptation = sub.add_parser("flow-temptation", help="诱惑页：仅比较免费替换与拒绝")
     p_temptation.set_defaults(func=cmd_flow_event, temptation_only=True)
