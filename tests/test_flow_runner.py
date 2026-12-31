@@ -146,18 +146,25 @@ def test_click_unknown_roi_raises(tmp_path: Path) -> None:
         runner.click_roi(spec, FakeWindow(pixels).grab(), "nope")
 
 
-def test_click_roi_parks_cursor_in_bottom_right(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    root = tmp_path / "flow"
-    _png, pixels = _make_screen(root)
-    book = load_book(root)
-    spec = book.spec("demo/1")
-    window = FakeWindow(pixels)
-    runner = FlowRunner(book, window, ocr=False)
-    moves: list[tuple[int, int]] = []
-    monkeypatch.setattr(runner_mod, "click", lambda win, x, y: None)
-    monkeypatch.setattr(runner_mod, "move_to", lambda win, x, y: moves.append((x, y)))
-    runner.click_roi(spec, window.grab(), "sign_a")
-    assert len(moves) == 1
-    x, y = moves[0]
-    assert 1280 - 15 <= x <= 1280 - 10
-    assert 720 - 15 <= y <= 720 - 10
+def test_park_only_script_cursor(monkeypatch: pytest.MonkeyPatch) -> None:
+    from unittest.mock import Mock
+
+    from schemacraft_assistant.capture import input as mouse
+
+    window = Mock()
+    window.info.client_size = (2560, 1440)
+    window.info.hwnd = 17
+    api = Mock()
+    api.WindowFromPoint.return_value = 17
+    monkeypatch.setattr(mouse, "_user32", lambda: api)
+    monkeypatch.setattr(mouse, "_post", Mock())
+    monkeypatch.setattr(mouse, "to_screen", lambda w, x, y: (x, y))
+    monkeypatch.setattr(mouse, "_cursor", lambda: (100, 200))
+    mouse._park(window, (500, 400), (100, 200))
+    api.SetCursorPos.assert_called_once_with(2304, 144)
+    api.SetCursorPos.reset_mock()
+    mouse._park(window, (-10, 300), (100, 200))
+    api.SetCursorPos.assert_called_once_with(-10, 300)
+    api.SetCursorPos.reset_mock()
+    mouse._park(window, (500, 400), (101, 200))
+    api.SetCursorPos.assert_not_called()

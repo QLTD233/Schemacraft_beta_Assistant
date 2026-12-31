@@ -132,7 +132,7 @@ def test_exchange_and_spend_twice(monkeypatch, tmp_path, map_frame, remaining):
     weights.update({"10117": 7, "10712": 6})
     weights[growth.read_cards(upgrade, growth.REST)[3].identity_id] = 5
     monkeypatch.setattr(elite, "identity_scores", lambda _: (weights, weights))
-    def check_before_click(_, x, y):
+    def check_before_click(_, x, y, **kwargs):
         code = {(392, 462): "01", (391, 831): "07", (1472, 462): "04"}.get((x, y))
         if code:
             slot = RunState.load().sinner(code).identity
@@ -242,7 +242,7 @@ def test_affordable_upgrades_respects_caps_and_partial_shards():
     state = RunState.create(plane=5)
     for code, level, shards in [("01", 1, 1), ("02", 2, 2), ("03", 3, 2), ("04", 4, 0),
                                 ("05", 3, 0), ("06", 2, 0), ("07", 1, 0)]:
-        state.enrol(code, "测试", identity_id=f"1{code}01", sync=level)
+        state.enrol(code, "测试", identity_id=f"1{code}01", sync=level, cost=4)
         state.add_shards(code, shards)
     state.sinner("05").identity.observe_generic()
     state.add_shards("08", 1)
@@ -277,3 +277,13 @@ def test_last_two_shards_trigger_and_recalculate(monkeypatch, tmp_path, amount):
 
     assert rest.prepare_fifth(amount, "rest_start", iter([-1, amount-2]).__next__, click, spend, print) == amount-2
     click.assert_called_once_with(630, 1040)
+
+
+def test_faint_balance_glyphs(monkeypatch):
+    monkeypatch.setattr(rest, "_layout_shift", lambda _: 0)
+    img = np.zeros((1440, 2560, 3), np.uint8)
+    for box, color in [(rest.EGO, (90, 135, 90)), (rest.PERSONAL, (90, 135, 145))]:
+        number(img, box, 12)
+        area = rest.crop(img, box)
+        area[area.max(axis=2) > 0] = color
+        assert rest.balance(img, box) == 12

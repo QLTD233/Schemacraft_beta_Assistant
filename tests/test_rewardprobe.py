@@ -130,7 +130,7 @@ def test_apply_probes_before_deciding(monkeypatch, carry):
     monkeypatch.setattr(windows, "enable_dpi_awareness", lambda: None)
     frame = SimpleNamespace(width=2560, height=1, pixels=bytes(2560*3))
     monkeypatch.setattr(windows.Window, "find", lambda **kw: SimpleNamespace(grab=lambda: frame))
-    monkeypatch.setattr(mouse, "click", lambda w, x, y, *, park, managed: clicks.append((x, y)))
+    monkeypatch.setattr(mouse, "click", lambda w, x, y, *, managed: clicks.append((x, y)))
     monkeypatch.setattr(rp, "read_reward_screen", lambda *a, **kw: screen)
     monkeypatch.setattr(rp, "read_selected_sinner",
                         lambda _: ("编入辛克莱" if len(clicks) == 1 else "", "enlist", "辛克莱"))
@@ -281,3 +281,18 @@ def test_first_miss_does_not_repeat_cancel(monkeypatch):
                               lambda *point: clicks.append(point), print)
     assert frame is before and name == "罗佳"
     assert clicks == [rp.identity_center(2)] * 3
+
+
+def test_named_pack_skips_all_probes(monkeypatch):
+    header, before, _ = fake_page(monkeypatch)
+    choices = [c for c, _ in rp.match_identities("Девять协会 北部3科", cost=3)]
+    card = rp.IdentityCard(2, header.layout.identity_rects[1], candidates=choices)
+    egos = [next(e for e in rp.load_egos() if e.sinner == code) for code in ("09", "10")]
+    ego = rp.EgoCard(1, header.layout.ego_rects[0], candidates=egos)
+    screen = rp.RewardScreen(header.layout.name, True, pack_level=2, identities=[card], egos=[ego], sinner_code="09")
+    grab, click = Mock(), Mock()
+    assert probe.resolve(before, header, screen, grab, click, print) is before
+    assert card.chosen and card.chosen.sinner == "09"
+    assert ego.chosen and ego.chosen.sinner == "09"
+    grab.assert_not_called()
+    click.assert_not_called()

@@ -85,6 +85,8 @@ def apply(root: tk.Tk, p: Palette) -> None:
                   foreground=[("disabled", p.muted), ("readonly", p.text)],
                   background=[("active", p.selected)], bordercolor=[("focus", p.link)],
                   selectbackground=[("readonly", p.field)], selectforeground=[("readonly", p.text)])
+    # 保留复选按钮的独立开关行为，指示器与单选项共用圆点。
+    style.layout("TCheckbutton", style.layout("TRadiobutton"))
     for name in ("TCheckbutton", "TRadiobutton"):
         style.configure(name, indicatorbackground=p.field, indicatorforeground=p.text)
         style.map(name, indicatorbackground=[("selected", p.selected), ("active", p.header)],

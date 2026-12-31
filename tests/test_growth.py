@@ -91,7 +91,7 @@ def test_first_plane_click_sequence(monkeypatch, tmp_path, map_frame):
     monkeypatch.setattr("schemacraft_assistant.capture.input.click", click)
     monkeypatch.setattr(plane_record, "advance_plane_after_boss", Mock())
     monkeypatch.setattr("time.sleep", Mock())
-    def check_before_click(_, x, y):
+    def check_before_click(_, x, y, **kwargs):
         if (x, y) == (1089, 554):
             assert RunState.load().sinner("03").identity.sync == 3
 
@@ -162,8 +162,14 @@ def test_rest_sequence(monkeypatch, plane, warning, tmp_path, map_frame):
     start, selected = load("初始/1.png"), load("初始/第4层.png")
     popup, growth = load("初始/2.png"), load("休息_成长/3.png")
     other = start.copy()
-    rest.crop(other, rest.SELECT)[:] = rest.crop(selected, rest.SELECT)
+    rest.crop(other, rest.CARD1)[:] = rest.crop(selected, rest.CARD2)
     assert rest.page(other) == "rest_other"
+    outline = selected.copy()
+    rest.crop(outline, rest.SELECT)[:] = rest.crop(start, rest.SELECT)
+    assert rest.page(outline) == "rest_selected"
+    for y in (1150, 1250):
+        outline[y:y+10, 2100:2376] = (200, 30, 15)
+    assert rest.page(outline) == "rest_selected"
     blue = growth.copy()
     blue[1171:1244, 2081:2390, 0] = 255
     frames = [start, selected] if plane == 1 else [selected]
@@ -179,7 +185,7 @@ def test_rest_sequence(monkeypatch, plane, warning, tmp_path, map_frame):
     cards = g.read_cards(growth, g.REST)
     weights = {c.identity_id: (6 if c.sinner == "04" else 1) for c in cards if c.status == "ready"}
     monkeypatch.setattr(elite, "identity_scores", lambda _: (weights, weights))
-    def check_before_click(_, x, y):
+    def check_before_click(_, x, y, **kwargs):
         if (x, y) == (1472, 462):
             assert RunState.load().sinner("04").identity.sync == 3
 
@@ -194,7 +200,7 @@ def test_rest_sequence(monkeypatch, plane, warning, tmp_path, map_frame):
     assert [call.args[1:] for call in click.call_args_list] == expected
 
 
-def test_rest_timeout_does_not_repeat_click():
+def test_rest_unlit_tries_confirm_once_before_retry_delay():
     from unittest.mock import Mock, patch
 
     from schemacraft_assistant.flow import rest
@@ -203,7 +209,7 @@ def test_rest_timeout_does_not_repeat_click():
     img = np.zeros((720, 1280, 3), np.uint8)
     with patch.object(rest, "page", return_value="rest_start"), patch("time.sleep"):
         assert rest.advance(img, "rest_start", lambda: img, click) is None
-    click.assert_called_once_with(732, 298)
+    assert [c.args for c in click.call_args_list] == [(732, 298), rest.center(img, rest.SELECT)]
 
 
 def test_frontline_only_with_eligible_cards():
@@ -228,3 +234,29 @@ def test_frontline_only_with_eligible_cards():
     assert choose([replace(first, status="blocked"), second, reserve]) == second
     levels["10201"] = 4
     assert choose([replace(first, status="blocked"), second, reserve]) == reserve
+
+
+def test_rest_retry_selected_only(monkeypatch):
+    from schemacraft_assistant.flow import rest
+
+    img = np.zeros((720, 1280, 3), np.uint8)
+    stages = iter(["rest_selected", "rest_selected", "rest_growth"])
+    clock = iter([0, 4, 5, 5])
+    monkeypatch.setattr(rest, "active_time", lambda: next(clock))
+    monkeypatch.setattr(rest, "polls", lambda _: range(3))
+    monkeypatch.setattr(rest, "page", lambda _: next(stages))
+    clicks = []
+    assert rest.advance(img, "rest_selected", lambda: img, lambda x, y: clicks.append((x, y))) is img
+    assert clicks == [rest.center(img, rest.SELECT)] * 2
+
+
+def test_growth_dim_and_desaturated():
+    path = SHOTS / "休整/休息_成长/3.png"
+    if not path.exists():
+        pytest.skip(f"缺少本地截图 {path}")
+    frame = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)
+    gray = cv2.cvtColor(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)
+    dim = cv2.addWeighted(frame, .65, gray, .27, 0)
+    cards = g.read_cards(dim, g.REST, names=False)
+    assert [int(c.sinner) for c in cards if c.status == "blocked"] == [3, 6, 8]
+    assert [int(c.sinner) for c in cards if c.status == "ready"] == [2, 4, 5, 7, 10]

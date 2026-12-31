@@ -197,30 +197,8 @@ class AppWindow(tk.Tk):
         ttk.Button(irow, text="清除", width=5, command=self._clear_priority).pack(side="left", padx=(4, 0))
 
         ttk.Label(priority, wraplength=440, style="Info.TLabel", justify="left",
-                  text="如需使用高级设置中的「黑堂挂机」队，请选择堂吉诃德的「高级定制:: 黑派 品牌经理」人格。").pack(
+                  text="使用【默认】黑堂挂机时，请选择堂吉诃德的「高级定制:: 黑派 品牌经理」。").pack(
                       anchor="w", pady=(4, 0))
-        route = ttk.LabelFrame(left, text="寻路模式", padding=8)
-        route.pack(fill="x", pady=(0, 8))
-        ttk.Radiobutton(route, text="推荐（前三层全打）", value="recommended", variable=self._route).pack(anchor="w")
-        ttk.Radiobutton(
-            route, text="自定义（后续开放）", value="custom", variable=self._route, state="disabled"
-        ).pack(anchor="w")
-        ttk.Label(route, text=recommended_plan_text(), wraplength=440, justify="left").pack(anchor="w", pady=(4, 0))
-
-        ttk.Checkbutton(left, text="防小指良砍队友", variable=self._guard_ryoshu).pack(anchor="w", pady=(0, 6))
-
-        extra = ttk.LabelFrame(left, text="额外选项（连续通关不建议勾选）", padding=8)
-        extra.pack(fill="x", pady=(0, 8))
-        ttk.Checkbutton(extra, text="第 4 图式手动进行首领战", variable=self._boss4).pack(anchor="w")
-        ttk.Checkbutton(extra, text="第 5 图式手动进行首领战", variable=self._boss5).pack(anchor="w")
-        ttk.Label(
-            extra,
-            text="勾选后请手动编队、战斗和重试。战斗结束后请停留在战斗报告页。",
-            wraplength=440,
-            justify="left",
-            style="Muted.TLabel",
-        ).pack(anchor="w", pady=(4, 0))
-
         settings = ttk.LabelFrame(left, text="脚本设置", padding=8)
         settings.pack(fill="x", pady=(0, 8))
         for label, values, var in (
@@ -290,6 +268,52 @@ class AppWindow(tk.Tk):
         ttk.Label(log_actions, text=f"配置：{self._config_path}", style="Muted.TLabel").pack(side="right")
 
     # ---------- 高级设置 ----------
+    def _build_more(self, advanced: Any) -> None:
+        left = ttk.Frame(advanced._tabs, padding=16)
+        advanced._tabs.add(left, text="  更多设置  ")
+        route = ttk.LabelFrame(left, text="寻路模式", padding=8)
+        route.pack(fill="x", pady=(0, 8))
+        ttk.Radiobutton(route, text="推荐（前三层全打）", value="recommended", variable=self._route).pack(anchor="w")
+        ttk.Radiobutton(
+            route, text="自定义（后续开放）", value="custom", variable=self._route, state="disabled"
+        ).pack(anchor="w")
+        ttk.Label(route, text=recommended_plan_text(), wraplength=780, justify="left").pack(anchor="w", pady=(4, 0))
+
+        ttk.Checkbutton(left, text="防小指良砍队友", variable=self._guard_ryoshu).pack(anchor="w", pady=(0, 6))
+
+        extra = ttk.LabelFrame(left, text="额外选项（连续通关不建议勾选）", padding=8)
+        extra.pack(fill="x", pady=(0, 8))
+        ttk.Checkbutton(extra, text="第 4 图式手动进行首领战", variable=self._boss4).pack(anchor="w")
+        ttk.Checkbutton(extra, text="第 5 图式手动进行首领战", variable=self._boss5).pack(anchor="w")
+        ttk.Label(
+            extra,
+            text="勾选后请手动编队、战斗和重试。战斗结束后请停留在战斗报告页。",
+            wraplength=780,
+            justify="left",
+            style="Muted.TLabel",
+        ).pack(anchor="w", pady=(4, 0))
+
+        ttk.Button(left, text="保存设置", command=self._save).pack(anchor="w", pady=6)
+        logs = ttk.LabelFrame(left, text="报错记录", padding=10)
+        logs.pack(fill="x", pady=(12, 0))
+        ttk.Label(logs, text="仅清除 failures 下的报错日志和截图，保留配置与续跑记录。").pack(anchor="w")
+        ttk.Button(logs, text="清除报错日志", command=self._clear_failures).pack(anchor="w", pady=(8, 0))
+
+    def _clear_failures(self) -> None:
+        from ..app.diagnostics import clear_failures
+
+        if self._process:
+            messagebox.showinfo("清除报错日志", "请在任务停止后清除报错日志。", parent=self)
+            return
+        if messagebox.askyesno("清除报错日志", "确定删除 failures 内的所有报错日志和截图？删除后无法恢复。",
+                               default="no", parent=self):
+            try:
+                count = clear_failures(ROOT / "failures")
+            except OSError as exc:
+                messagebox.showerror("清除失败", str(exc), parent=self)
+                return
+            messagebox.showinfo("清除报错日志", f"已删除 {count} 个文件。", parent=self)
+
     def _show_advanced(self) -> None:
         from schemacraft_assistant.tools.app_advanced import AdvancedPage
 
@@ -303,6 +327,7 @@ class AppWindow(tk.Tk):
                 on_back=self._show_basic,
                 on_strategy_change=self._on_strategy_change,
             )
+            self._build_more(self._advanced)
         self._paned.pack_forget()
         self._advanced.pack(fill="both", expand=True, padx=8, pady=8)
         priority_id = self._priority_slot.identity_id if self._priority_slot else ""

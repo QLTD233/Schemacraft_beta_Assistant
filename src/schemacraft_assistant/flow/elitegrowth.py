@@ -8,7 +8,7 @@ from typing import Any
 import cv2
 import numpy as np
 
-from ..run.state import SINNERS, RunState
+from ..run.state import SINNERS, RunState, sync_costs
 from . import clearance, pack
 from . import rewardpick as rp
 from .labels import ui_matches
@@ -40,11 +40,13 @@ class Card:
     recorded_count: int | None = None
     sync: int | None = None
 
+    cost: int | None = None
+
     @property
     def wastes_shards(self) -> bool:
-        """III 升 IV 需要三枚，已有的部分会使本次 +3 溢出。"""
+        """按费用计算距离满级的缺口。"""
         held = self.count if self.count is not None else self.recorded_count
-        return self.sync == 3 and held is not None and held > 0
+        return self.sync is not None and held is not None and sum(sync_costs(self.cost)[self.sync-1:]) - held < 3
 
     @property
     def mismatch(self) -> bool:
@@ -69,12 +71,11 @@ def _label(img: Any, x: int, y: int) -> tuple[str, str, bool]:
     for pad in (20, 22):
         crop = img[y-pad:y+pad, x-134:x+134]
         label = rp._compact(rp._ocr_any(cv2.resize(crop, None, fx=2, fy=2)))
-        if ui_matches("持有的", label):
-            label = label.replace("ヶ片", "残片")
-        if ui_matches("泛用残片", label):
+        label = label.replace("ヶ片", "残片").replace("歹戋片", "残片").replace("罗亻圭", "罗佳")
+        if "泛用" in label or ui_matches("泛用残片", label):
             return label, "", True
         for code, name in SINNERS:
-            if name in label and ui_matches("残片", label):
+            if name in label and (ui_matches("残片", label) or "持有" in label):
                 return label, code, False
     return label, "", False
 
@@ -86,6 +87,14 @@ def _count(crop: Any) -> int | None:
         return None
     digit, score = pack._match_digit(glyph)
     return digit if score >= 0.78 else None
+
+
+def _held(img: Any, x: int, y: int) -> int | None:
+    # 1231 数字左侧增加残片图标，旧截图的数字仍在卡面中线。
+    strip = img[y+21:y+88]
+    if (strip[:, x+28:x+52].min(2) > 120).sum() > 40:
+        return _count(strip[:, x+13:x+61])
+    return _count(strip[:, x-30:x+30])
 
 
 def read_cards(frame: Any, state: RunState | None) -> list[Card]:
@@ -105,11 +114,12 @@ def read_cards(frame: Any, state: RunState | None) -> list[Card]:
                 x = positions[i]
                 y = 775
                 text, code, full = _label(img, x, y)
-                count = None if full else _count(img[y+21:y+88, x-30:x+30])
+                count = None if full else _held(img, x, y)
                 identity = enlisted.identity
                 row.append(Card(i+1, (round(x*scale), round(742*scale)), text, code, full, count,
                                 enlisted.sinner, identity.identity_id or "",
-                                identity.shards if identity.sync != 4 and not full else None, identity.sync))
+                                identity.shards if identity.sync != 4 and not full else None,
+                                identity.sync, identity.cost))
             hits = sum(c.full or c.code == c.recorded_code for c in row)
             if hits == n:
                 return row
@@ -122,13 +132,14 @@ def read_cards(frame: Any, state: RunState | None) -> list[Card]:
         if np.count_nonzero(img[y-200:y-45, x-110:x+110].max(2) > 100) < 500:
             continue
         text, code, full = _label(img, x, y)
-        count = None if full else _count(img[y+21:y+88, x-30:x+30])
+        count = None if full else _held(img, x, y)
         member = roster[i] if i < len(roster) else None
         slot = member.identity if member else None
         cards.append(Card(
             i+1, (round(cx*scale), round(cy*scale)), text, code, full, count,
             member.sinner if member else "", (slot.identity_id or "") if slot else "",
             slot.shards if slot and slot.sync != 4 and not full else None, slot.sync if slot else None,
+            slot.cost if slot else None,
         ))
     return cards
 
@@ -144,6 +155,9 @@ def choose(
         if card.slot != i or not card.recorded_code:
             return None
         if card.full:
+            continue
+        if not card.code and len(cards) >= 4 and sum(c.code == c.recorded_code for c in cards) >= len(cards) // 2:
+            # 半数以上卡面能核实时跳过难辨标签，其他卡仍需逐一核对编号。
             continue
         if card.code != card.recorded_code:
             return None

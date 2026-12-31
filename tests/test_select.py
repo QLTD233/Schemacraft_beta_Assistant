@@ -112,6 +112,9 @@ class _FrameStub(Selector):
     def grab(self) -> tuple[np.ndarray[Any, Any], SimpleNamespace]:  # type: ignore[override]
         return self.rgb, SimpleNamespace(width=self.rgb.shape[1])
 
+    def _numbers(self, rgb):
+        return self.read_slots()
+
     def read_slots(self) -> tuple[int | None, int | None]:  # type: ignore[override]
         return (None, None)
 
@@ -147,3 +150,11 @@ def test_find_card_without_scroll_raises() -> None:
     stub = _FrameStub(np.zeros((1440, 2560, 3), dtype=np.uint8))
     with pytest.raises(SelectError, match="找不到"):
         stub.find_card("LCB 罪人", ["LCB 罪人"])
+
+
+def test_ready_count_without_button_highlight(monkeypatch):
+    stub = _FrameStub(np.zeros((1440, 2560, 3), dtype=np.uint8))
+    monkeypatch.setattr(stub, "read_slots", lambda: (4, 0))
+    assert stub.start_ready() == (1168, 1308)
+    monkeypatch.setattr(stub, "read_slots", lambda: (3, 0))
+    assert stub.start_ready() is None

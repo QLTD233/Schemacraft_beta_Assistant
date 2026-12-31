@@ -18,7 +18,7 @@ def test_frontline_and_team_limits() -> None:
     from schemacraft_assistant.flow.formation import frontline_count, team_limit
 
     assert [frontline_count(p) for p in range(1, 6)] == [5, 6, 7, 8, 8]
-    assert [team_limit(p) for p in range(1, 6)] == [5, 7, 9, 11, 12]
+    assert [team_limit(p) for p in range(1, 6)] == [5, 7, 9, 12, 12]
 
 
 def test_order_priority_then_cost_then_sinner() -> None:
@@ -101,7 +101,7 @@ def test_formation_parks_after_each_click(tmp_path, monkeypatch, miss):
 
     monkeypatch.setenv("SCHEMACRAFT_RUN_DIR", str(tmp_path))
     full = counter_frame(4, 4)
-    window = Mock(info=SimpleNamespace(client_width=2560, client_height=1440))
+    window = Mock(info=SimpleNamespace(hwnd=42, client_size=(2560, 1440), client_width=2560, client_height=1440))
     frames = [full, full, counter_frame(0, 4)]
     if miss:
         one = counter_frame(1, 4)
@@ -114,9 +114,18 @@ def test_formation_parks_after_each_click(tmp_path, monkeypatch, miss):
         "sign_ocr_1": "重置选择", "sign_ocr_2": "开始战斗", "sign_ocr_3": "参战人数", "sign_ocr_4": "叁战人数3/3",
     }))
     actions = []
-    monkeypatch.setattr(mouse, "_raw_click", lambda w, x, y, **kw: actions.append(("click", x, y)))
+    api = Mock()
+    api.WindowFromPoint.return_value = 42
+    monkeypatch.setattr(mouse, "_user32", lambda: api)
+    monkeypatch.setattr(mouse, "_cursor", lambda: (0, 0))
+    monkeypatch.setattr(mouse, "focus", Mock())
+    monkeypatch.setattr(mouse, "_position", lambda *args: (0, 0))
     monkeypatch.setattr(mouse, "to_screen", lambda w, x, y: (x, y))
-    monkeypatch.setattr(mouse, "_post", lambda w, msg, flags, x, y: actions.append(("move", x, y)))
+    def record(w, msg, flags, x, y):
+        if msg in (0x200, 0x201):
+            actions.append(("move" if msg == 0x200 else "click", x, y))
+
+    monkeypatch.setattr(mouse, "_post", record)
     monkeypatch.setattr(mouse.time, "sleep", lambda _: None)
     args = cli.build_parser().parse_args(["flow-form", "--team", "2:0,3:6,5:0,11:0", "--force"])
     assert cli.cmd_flow_form(args) == 0

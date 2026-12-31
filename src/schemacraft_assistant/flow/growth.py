@@ -76,13 +76,13 @@ def on_page(bgr: Any, layout: Layout, reader: Any = None) -> bool:
 def has_warning(crop: Any) -> bool:
     """红底内有白色竖线及其正下方的点，避免把红色人物立绘当作警告。"""
     b, g, r = cv2.split(crop.astype(np.int16))
-    red = (r > 85) & (r - np.maximum(b, g) > 55)
+    red = (r > 70) & (r - np.maximum(b, g) > 36)
     white = (np.minimum(np.minimum(b, g), r) > 165).astype(np.uint8)
     stats = cv2.connectedComponentsWithStats(white)[2][1:]
     for x, y, w, h, _ in stats:
         if not (3 <= w <= 12 and 23 <= h <= 40 and abs(x + w / 2 - crop.shape[1] / 2) < 15):
             continue
-        if red[y:y+h, x-28:x+w+28].mean() < 0.55:
+        if red[y:y+h, x-28:x+w+28].mean() < 0.43:
             continue
         if any(3 <= dw <= 12 and 3 <= dh <= 12 and abs(dx-x) <= 4 and 1 <= dy-y-h <= 10
                for dx, dy, dw, dh, _ in stats):
@@ -118,7 +118,7 @@ def read_cards(bgr: Any, layout: Layout, *, reader: Any = None, names: bool = Tr
             cards.append(Card(code, center, "blocked"))
             continue
         arrow = img[y-15:y+15, x+31:x+63].astype(np.int16)
-        if ((arrow[:, :, 0] > 175) & (arrow[:, :, 0] - arrow[:, :, 2] > 65)).sum() < 35:
+        if ((arrow[:, :, 0] > 140) & (arrow[:, :, 0] - arrow[:, :, 2] > 42)).sum() < 35:
             cards.append(Card(code, center, "unavailable"))
             continue
         old, _ = rp.read_sync_level(img[y-21:y+21, x-19:x+30])

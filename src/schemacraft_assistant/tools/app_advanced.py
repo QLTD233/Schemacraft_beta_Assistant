@@ -21,11 +21,13 @@ from schemacraft_assistant.app.options import (
 from schemacraft_assistant.app.strategy import (
     FACTION_PACKS,
     PARTS,
+    STANDARD,
     STATUS_PACKS,
     WEIGHT_MAX,
     PackWeights,
     StrategyError,
     apply_part,
+    is_builtin,
     list_strategies,
     load_base_weights,
     load_profiles,
@@ -148,6 +150,9 @@ class WeightTable(ttk.Frame):
                     canvas.create_text(col["weight"], mid, text=str(WEIGHT_MAX), fill=colors.weight, font=bold)
                     canvas.create_text(col["drag"], mid, text="置顶", anchor="w", fill=colors.link, font=bold)
                     continue
+                if self.readonly:
+                    canvas.create_text(col["weight"], mid, text=str(row["weight"]), fill=colors.weight, font=bold)
+                    continue
                 canvas.create_rectangle(
                     col["minus"] - 12, mid - 10, col["minus"] + 12, mid + 10, outline=colors.border, fill=colors.header
                 )
@@ -162,17 +167,18 @@ class WeightTable(ttk.Frame):
             else:
                 checked = bool(row.get("priority"))
                 bx = col["priority"]
-                canvas.create_rectangle(
+                canvas.create_oval(
                     bx - 8,
                     mid - 8,
                     bx + 8,
                     mid + 8,
                     outline=colors.link,
-                    fill=colors.accent if checked else colors.field,
+                    fill=colors.field,
                 )
                 if checked:
-                    canvas.create_text(bx, mid, text="✓", fill="white", font=bold)
-            canvas.create_text(col["drag"], mid, text="☰", anchor="w", fill=colors.link, font=bold)
+                    canvas.create_oval(bx-4, mid-4, bx+4, mid+4, fill=colors.link, outline="")
+            if not self.readonly:
+                canvas.create_text(col["drag"], mid, text="☰", anchor="w", fill=colors.link, font=bold)
         if self._drag is not None and self._hover is not None:
             y = HEADER_H + self._hover * ROW_H
             canvas.create_line(0, y, width, y, fill="#ff5555", width=2)
@@ -188,7 +194,11 @@ class WeightTable(ttk.Frame):
     def _on_wheel(self, event: tk.Event[Any]) -> None:
         self._canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
 
+    readonly = False
+
     def _on_press(self, event: tk.Event[Any]) -> None:
+        if self.readonly:
+            return
         index = self._row_at(event)
         if index is None or self._rows[index].get("pinned"):
             return
@@ -282,6 +292,7 @@ class AdvancedPage(ttk.Frame):
         ttk.Button(bar, text="← 基础设置", command=on_back).pack(side="left")
         self._profile_vars: dict[str, tk.StringVar] = {}
         self._combos: dict[str, ttk.Combobox] = {}
+        self._save_buttons: dict[str, ttk.Button] = {}
         self._active: dict[str, str] = {}
         self._baseline: dict[str, str | None] = {}
         self._status = ttk.Label(bar, text="", style="Muted.TLabel")
@@ -304,7 +315,10 @@ class AdvancedPage(ttk.Frame):
             combo.bind("<<ComboboxSelected>>", partial(self._load_selected, kind))
             ttk.Button(row, text="导入", command=partial(self._import, kind)).pack(side="left")
             ttk.Button(row, text="新建", command=partial(self._new, kind)).pack(side="left", padx=6)
-            ttk.Button(row, text=f"保存{label}策略", command=partial(self._save, kind)).pack(side="right")
+            button = self._save_buttons[kind] = ttk.Button(row, command=partial(self._save, kind))
+            button.pack(side="right")
+            ttk.Label(page, text="【默认】策略只读，随版本更新。需修改请点击“新建”。更新只为自建策略补充新增条目。",
+                      style="Muted.TLabel", wraplength=880).pack(anchor="w", pady=(0, 6))
             ttk.Label(page, text=str(strategy_dir(root, kind)), style="Muted.TLabel").pack(side="bottom", anchor="w")
         self._strategy_var = self._profile_vars["identities"]
         self._combo = self._combos["identities"]
@@ -349,7 +363,7 @@ class AdvancedPage(ttk.Frame):
         ego_notes.pack(fill="x", padx=4, pady=(2, 0))
         ttk.Label(
             ego_notes,
-            text="注：1. 本脚本战斗不会自动释放 ego，需要请手动释放",
+            text="注：1. 脚本不会调整游戏内的 E.G.O 自动释放设置",
             style="Muted.TLabel",
         ).pack(anchor="w")
         ttk.Label(
@@ -376,7 +390,8 @@ class AdvancedPage(ttk.Frame):
         return [c.ego_id for c in default_ego_order(self._egos)]
 
     def _strategy_names(self, kind: str = "identities") -> list[str]:
-        names = ["default"]
+        directory = strategy_dir(self._root_dir, kind)
+        names = [STANDARD] if (directory / f"{STANDARD}.json").exists() else ["default"]
         for path in list_strategies(self._root_dir, kind):
             try:
                 read_part(path, kind, self._roster(), self._ego_ids())
@@ -397,7 +412,7 @@ class AdvancedPage(ttk.Frame):
             available = self._strategy_names(kind)
             self._combos[kind].configure(values=available)
             if selected not in available:
-                names[kind] = "default"
+                names[kind] = available[0]
         try:
             self._weights = load_profiles(self._root_dir, names, self._roster(), self._ego_ids())
         except StrategyError as exc:
@@ -409,8 +424,8 @@ class AdvancedPage(ttk.Frame):
             self._profile_vars[kind].set(value)
             self._baseline[kind] = self._snapshot(kind)
         self._refresh_packs()
-        self._rebuild()
         self._update_tabs()
+        self._rebuild()
         self._status.configure(text="已加载")
 
     def _switch(self, kind: str, weights: PackWeights, imported: bool = False) -> bool:
@@ -522,6 +537,8 @@ class AdvancedPage(ttk.Frame):
         self._status.configure(text="有未保存改动" if self.is_dirty() else "已加载")
 
     def _change_weight(self, identity_id: str, weight: int) -> None:
+        if is_builtin(self.current_strategy("identities")):
+            return
         if identity_id == self._pinned_id:
             return
         self._weights.set_weight(identity_id, weight)
@@ -529,6 +546,8 @@ class AdvancedPage(ttk.Frame):
         self._rebuild()
 
     def _move_identity(self, identity_id: str, target: int) -> None:
+        if is_builtin(self.current_strategy("identities")):
+            return
         if identity_id == self._pinned_id:
             return
         full_target = target
@@ -545,7 +564,7 @@ class AdvancedPage(ttk.Frame):
         rows = self._pack_rows = pack_order([])
         enabled = self._pack_enabled = tk.BooleanVar(self)
         reserve = self._reserve = tk.BooleanVar(self)
-        panel = ttk.Frame(page)
+        panel = self._pack_panel = ttk.Frame(page)
         panel.pack(fill="both", expand=True)
         ttk.Checkbutton(
             panel, text="同等级、同人格数时优先选靠前的卡包", variable=enabled, command=self._sync_packs
@@ -569,7 +588,7 @@ class AdvancedPage(ttk.Frame):
 
         def move(target: int) -> None:
             selected = box.curselection()
-            if not selected:
+            if not selected or is_builtin(self.current_strategy("packs")):
                 return
             i = selected[0]
             j = max(0, min(len(rows) - 1, target))
@@ -592,12 +611,16 @@ class AdvancedPage(ttk.Frame):
         show(0)
         for label, delta in (("置顶", -100), ("上移", -1), ("下移", 1), ("置底", 100)):
             ttk.Button(body, text=label, command=partial(shift, delta)).pack(padx=(8, 0), pady=3)
-        ttk.Checkbutton(panel, text="为未入队的首领卡包目标预存残片", variable=reserve, command=self._sync_packs).pack(
-            anchor="w", pady=(10, 0)
-        )
-        ttk.Label(panel, text="领取指定包前，低于 4 费的非目标人格分解。目标本人照常领取。").pack(anchor="w")
+        ttk.Checkbutton(
+            panel, text="为未入队的首领卡包目标预存残片（满 8 枚停止预存）",
+            variable=reserve, command=self._sync_packs,
+        ).pack(anchor="w", pady=(10, 0))
+        ttk.Label(panel, text="预存期间，低于 4 费的非目标人格分解。目标本人照常领取。").pack(anchor="w")
 
     def _sync_packs(self) -> None:
+        if is_builtin(self.current_strategy("packs")):
+            self._refresh_packs()
+            return
         self._weights.packs = self._pack_rows.copy() if self._pack_enabled.get() else []
         self._weights.reserve_shards = self._reserve.get()
         self._mark_dirty()
@@ -609,11 +632,15 @@ class AdvancedPage(ttk.Frame):
         self._show_pack(0)
 
     def _move_ego(self, ego_id: str, target: int) -> None:
+        if is_builtin(self.current_strategy("egos")):
+            return
         self._weights.move_ego(ego_id, target)
         self._mark_dirty()
         self._rebuild()
 
     def _toggle_ego_priority(self, ego_id: str, enabled: bool) -> None:
+        if is_builtin(self.current_strategy("egos")):
+            return
         ego = self._ego_by_id.get(ego_id)
         exclusive: tuple[str, ...] = ()
         if ego is not None:
@@ -639,6 +666,9 @@ class AdvancedPage(ttk.Frame):
         if not path:
             return
         source = Path(path)
+        if is_builtin(source.stem):
+            messagebox.showinfo("导入策略", "【默认】名称由程序保留，请先给导入文件改名。", parent=self)
+            return
         try:
             weights = read_part(source, kind, self._roster(), self._ego_ids())
         except StrategyError as exc:
@@ -679,13 +709,17 @@ class AdvancedPage(ttk.Frame):
                 entry.focus_set()
                 return
             target = strategy_dir(self._root_dir, kind) / f"{chosen}.json"
+            if is_builtin(chosen):
+                messagebox.showinfo("新建策略", "【默认】前缀由程序保留，请重新命名。", parent=dialog)
+                return
             if chosen in existing or target.exists():
                 messagebox.showinfo("新建策略", "同名策略已存在，请重新输入。", parent=dialog)
                 var.set("")
                 entry.focus_set()
                 return
             try:
-                weights = load_base_weights(self._root_dir, chosen, self._roster(), self._ego_ids())
+                from copy import deepcopy
+                weights = deepcopy(self._weights)
                 weights.name = chosen
                 save_part(weights, kind, target)
             except (OSError, StrategyError) as exc:
@@ -712,7 +746,16 @@ class AdvancedPage(ttk.Frame):
         )
 
     def _update_tabs(self) -> None:
+        self._identity_table.readonly = is_builtin(self.current_strategy())
+        self._ego_table.readonly = is_builtin(self.current_strategy("egos"))
+        locked = is_builtin(self.current_strategy("packs"))
+        for container in [self._pack_panel, *self._pack_panel.winfo_children()]:
+            for child in container.winfo_children():
+                if isinstance(child, (ttk.Button, ttk.Checkbutton)):
+                    child.configure(state="disabled" if locked else "normal")
         for index, (kind, label) in enumerate(LABELS.items()):
+            verb = "应用" if is_builtin(self.current_strategy(kind)) else "保存"
+            self._save_buttons[kind].configure(text=f"{verb}{label}策略")
             mark = " *" if self.is_dirty(kind) else ""
             self._tabs.tab(index, text=f"  {label}{mark}  ")
 
@@ -735,11 +778,15 @@ class AdvancedPage(ttk.Frame):
     def _save(self, kind: str | None = None) -> bool:
         if not self._active:
             return False
-        kind = kind or next(key for key, page in self._pages.items() if str(page) == self._tabs.select())
+        if kind is None:
+            kind = next((k for k, page in self._pages.items() if str(page) == self._tabs.select()), None)
+            if kind is None:
+                return False
         name = self.current_strategy(kind)
         path = strategy_dir(self._root_dir, kind) / f"{name}.json"
         try:
-            save_part(self._weights, kind, path)
+            if not is_builtin(name):
+                save_part(self._weights, kind, path)
         except (OSError, StrategyError) as exc:
             messagebox.showerror("保存失败", str(exc), parent=self)
             return False

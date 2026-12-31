@@ -16,8 +16,8 @@ from .formation import has_counter_title, read_counter
 from .labels import ui_matches
 
 SOURCE = "ryoshu_defense"
-DEFENSE = (1563, 1278, 216, 73)
-FORMATION = (1303, 1276, 224, 75)
+DEFENSE = (1449, 1278, 188, 73)
+FORMATION = (1245, 1276, 188, 75)
 DISABLE = (1811, 302, 635, 100)
 TITLE = (1910, 144, 590, 83)
 
@@ -33,8 +33,7 @@ def target(state: RunState) -> tuple[int, int] | None:
 
 
 def on_page(img: Any) -> bool:
-    return (clearance.blue_state(rp._crop(img, DEFENSE))[0]
-            and ui_matches("不使用", rp._ocr_any(rp._crop(img, DISABLE))))
+    return ui_matches("不使用", rp._ocr_any(rp._crop(img, DISABLE)))
 
 
 def selected(img: Any) -> bool:
@@ -43,7 +42,7 @@ def selected(img: Any) -> bool:
 
 def disabled(img: Any) -> bool:
     # 选项只有边框高亮，覆盖率低于底部标签。
-    return selected(img) and clearance.blue_state(rp._crop(img, DISABLE))[2] >= 0.08
+    return selected(img) and clearance.blue_state(rp._crop(img, DISABLE))[2] >= 0.06
 
 
 def ensure(window: Any, state: RunState | None, log: Callable[[str], None]) -> bool:
@@ -60,13 +59,12 @@ def ensure(window: Any, state: RunState | None, log: Callable[[str], None]) -> b
         return None
 
     def formation(img: Any) -> bool:
-        return (clearance.blue_state(rp._crop(img, FORMATION))[0]
-                and ui_matches("防御策略", rp._ocr_any(rp._crop(img, DEFENSE)))
+        return (ui_matches("防御策略", rp._ocr_any(rp._crop(img, DEFENSE)))
                 and (read_counter(img) is not None or has_counter_title(img)))
 
     frame = grab_game(window)
     if formation(frame):
-        click(window, 1671, 1314)
+        click(window, 1543, 1314)
         frame = wait(on_page)
     if frame is None or not on_page(frame):
         log("未核实防御策略页，停止编队")
@@ -85,7 +83,7 @@ def ensure(window: Any, state: RunState | None, log: Callable[[str], None]) -> b
     update.changes.append({"sinner": "04", "identity_id": "10415", "defense": "off"})
     if not update.commit(log):
         return False
-    click(window, 1415, 1313)
+    click(window, 1339, 1313)
     if wait(formation) is None:
         log("未能返回编队页，停止")
         return False

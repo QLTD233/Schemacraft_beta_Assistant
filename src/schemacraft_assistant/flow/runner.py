@@ -19,9 +19,7 @@ click is performed (``flow run`` then behaves like a one-shot detector).
 
 from __future__ import annotations
 
-import contextlib
 import json
-import random
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,7 +28,7 @@ from typing import Any
 import numpy as np
 
 from ..capture.frame import Frame
-from ..capture.input import InputError, click, move_to
+from ..capture.input import InputError, click
 from ..capture.recovery import active_time
 from ..waiting import PAGE_TIMEOUT
 from . import japanese
@@ -276,20 +274,7 @@ class FlowRunner:
         except InputError as exc:
             raise FlowError(f"点击失败: {exc}") from exc
         self._log(f"已点击 {name} → ({cx}, {cy})")
-        self.park_cursor(frame.width, frame.height)
         return cx, cy
-
-    def park_cursor(self, width: int, height: int) -> None:
-        """Move the pointer to a random spot in the bottom-right 10-15 px corner.
-
-        Keeping the pointer off the UI keeps hover glows out of later checks, and a
-        small random jitter avoids triggering the same hover target twice in a row.
-        """
-
-        x = max(1, width - random.randint(10, 15))
-        y = max(1, height - random.randint(10, 15))
-        with contextlib.suppress(Exception):
-            move_to(self.window, x, y)
 
 
 def _scale_box(box: tuple[int, int, int, int], scale: float) -> tuple[int, int, int, int]:

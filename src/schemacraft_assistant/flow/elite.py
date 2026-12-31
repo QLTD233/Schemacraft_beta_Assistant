@@ -25,7 +25,7 @@ import numpy as np
 from ..app import paths
 from ..app import strategy as strategy_mod
 from ..app.options import IdentityChoice, load_choices, load_egos
-from ..run.state import replacement_refund
+from ..run.state import replacement_refund, sync_costs
 from . import rewardpick as rp
 from .labels import ui_matches
 
@@ -78,17 +78,14 @@ DETAIL_CARD_MIN_RUN = 80
 CARD2_TEXT = (787, 494, 412, 139)
 CARD2_COST = (1126, 685, 52, 60)
 
-# 成长选项固定给已有罪人 3 枚残片；同步等级累计消耗 U(1..4)=0/2/5/8
+# 成长选项固定给已有罪人 3 枚残片；累计消耗按人格费用计算
 GROWTH_SHARDS = 3
-SYNC_UPGRADE_COST: dict[int, int] = {1: 0, 2: 2, 3: 5, 4: 8}
-
-
-def sync_asset_value(level: int | None) -> int:
+def sync_asset_value(level: int | None, cost: int | None = None) -> int:
     """同步等级折算成累计升级价值（残片数）；未知等级按 0 计。"""
 
     if level is None:
         return 0
-    return SYNC_UPGRADE_COST.get(max(1, min(4, int(level))), 0)
+    return sum(sync_costs(cost)[:max(0, int(level) - 1)])
 
 
 @dataclass
@@ -138,7 +135,7 @@ class EliteScreen:
     def describe(self) -> list[str]:
         lines = [
             f"页面: {'精锐奖励选择' if self.page_ok else '未知'} "
-            f"确认: {'蓝(已选中)' if self.confirm_blue else '灰'}",
+            f"确认背景（仅供参考）: {'蓝' if self.confirm_blue else '灰'}",
             f"替换人格(待选{len(self.replacements)}张，布局={self.candidate_layout}"
             f"{'，罪人=' + self.common_sinner if self.common_sinner else ''}):",
             f"  s1: {self.current.label()} cost{self.current.cost}",
@@ -446,6 +443,7 @@ class EliteContext:
     growth_shards: int = GROWTH_SHARDS
     displayed_costs: dict[str, int] = field(default_factory=dict)
     plane: int = 0
+    formation_order: tuple[str, ...] = ()
 
     def score(self, identity_id: str) -> int:
         if identity_id in self.scores:
@@ -524,6 +522,7 @@ def build_context(
     scores, wmap = identity_scores(weights)
     return EliteContext(
         scores=scores,
+        formation_order=getattr(weights, "formation_order", ()),
         costs={c.identity_id: c.cost for c in roster},
         team_ids=[str(x) for x in team_ids if str(x)],
         capacity=capacity,
@@ -677,8 +676,8 @@ def _decide_enlist(
         shard_delta = (
             refund
             - ctx.growth_shards
-            + sync_asset_value(new_level)
-            - sync_asset_value(old_level)
+            + sync_asset_value(new_level, ctx.displayed_costs.get(enlist_id, ctx.costs.get(enlist_id)))
+            - sync_asset_value(old_level, old_cost)
         )
         d.enlist_shard_delta = shard_delta
         benefit = strategy_mod.upgrade_value(ctx.plane, weight_gain, w_new)
@@ -706,11 +705,12 @@ def _decide_enlist(
     weight_gain = w_new - (w_ref or 0)
     new_level = enlist_new_level
     d.enlist_new_level = new_level
-    if weight_gain <= 0:
+    if weight_gain <= 0 and ctx.plane < 4:
         d.blocked_enlist = "编入人格较差"
         return
     d.enlist_upgrade = True
-    shard_delta = -ctx.growth_shards + sync_asset_value(new_level)
+    new_cost = ctx.displayed_costs.get(enlist_id, ctx.costs.get(enlist_id))
+    shard_delta = -ctx.growth_shards + sync_asset_value(new_level, new_cost)
     d.enlist_shard_delta = shard_delta
     benefit = strategy_mod.upgrade_value(ctx.plane, weight_gain, w_new)
     net_units = benefit + shard_delta
@@ -725,6 +725,21 @@ def _decide_enlist(
         d.enlist_gain = 1
 
 
+def late_identity_key(cid: str, team: list[str], scores: dict[str, int], weight: int,
+                      plane: int, position: dict[str, int]) -> tuple[int, int, int]:
+    """team 是选取后的队伍。先比较目标权重，同档再看能否进前排和用户顺序。"""
+    from .formation import frontline_count
+
+    def rank(item: str) -> int:
+        if item in position:
+            return -position[item]
+        return scores.get(item, -1_000_000)
+
+    target = rank(cid)
+    front = sum(rank(item) > target for item in team) < frontline_count(plane)
+    return weight, int(front), scores.get(cid, -1_000_000)
+
+
 def decide_elite(
     screen: EliteScreen,
     ctx: EliteContext,
@@ -735,7 +750,7 @@ def decide_elite(
     """按权重 + 残片经济决定 替换人格 / 编入（可能替换）/ 成长 / 拒绝。
 
     * 选项 1「替换人格」是同罪人换人格，不改变等级与残片，只比较权重；
-    * 选项 2「人格出战」可能触发替换弹窗：按旧同步等级返还 0、1、3、4 枚残片、新人格以弹窗等级加入；
+    * 选项 2「人格出战」可能触发替换弹窗：按旧人格费用和同步等级返还残片、新人格以弹窗等级加入；
       主页面阶段传 ``enlist_old_level``/``enlist_new_level`` 可在离线图片直接评估，
       实机流程会先打开弹窗读取等级后再用真实值重新决策。
     """
@@ -783,6 +798,30 @@ def decide_elite(
         enlist_old_level=enlist_old_level,
         enlist_new_level=enlist_new_level,
     )
+
+    if ctx.plane >= 4:
+        candidates = []
+        if d.replace_gain > 0 and current_choice:
+            candidates.append(("replace", d.replace_id, current_choice.identity_id))
+        if d.enlist_id and d.enlist_upgrade:
+            candidates.append(("enlist", d.enlist_id, d.enlist_remove_id))
+        if candidates:
+            positions = {cid: i for i, cid in enumerate(ctx.formation_order)}
+
+            def key(item: tuple[str, str, str]) -> tuple[int, int, int]:
+                _, cid, old = item
+                team = [x for x in ctx.team_ids if x != old] + [cid]
+                return late_identity_key(cid, team, ctx.scores, ctx.weight(cid) or 0, ctx.plane, positions)
+
+            winner = max(candidates, key=key)
+            d.option = winner[0]
+            if d.option == "enlist":
+                d.blocked_enlist = ""
+            weight, front, _ = key(winner)
+            d.reasons.append(f"后期优先目标权重 {weight}，预计{'前排' if front else '后排'}")
+        else:
+            d.reasons.append("没有可编入或可提升的人格，选择成长")
+        return d
 
     # 两项都可提升人格时先比较目标权重，避免低权重新入队的差值盖过高权重替换。
     if d.replace_gain > 0 and d.enlist_id and d.enlist_upgrade:

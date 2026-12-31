@@ -7,6 +7,7 @@ from typing import Any
 
 import cv2
 
+from ..app.diagnostics import settlement_frame
 from ..waiting import polls
 from . import clearance, entry
 from . import rewardpick as rp
@@ -86,9 +87,13 @@ def run(
         return False
     if state.page == "result":
         click(*state.point)
-        for _ in polls(0.5):
+        for i, _ in enumerate(polls(0.5)):
             frame = grab()
+            if i in (0, 1, 2, 3, 5, 8, 12):
+                settlement_frame(frame, f"after_result_{i:02d}")
             state = read(frame)
+            if state.page == "experience":
+                settlement_frame(frame, "experience")
             if state.page == "experience" and state.point:
                 break
             if state.page == "unknown" and at_home(frame):

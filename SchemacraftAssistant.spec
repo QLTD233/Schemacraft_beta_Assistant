@@ -37,7 +37,7 @@ a = Analysis(
         for group in ("identities", "egos")
     ] + [
         (str(ROOT / "data/strategy" / rel), "defaults/strategy/" + str(Path(rel).parent))
-        for rel in ("base/default.json", "base/黑堂挂机.json")
+        for rel in ("base/default.json", "base/【默认】黑堂挂机.json")
     ] + [
         (
             str(ROOT / "src" / "schemacraft_assistant" / "flow" / "assets"),

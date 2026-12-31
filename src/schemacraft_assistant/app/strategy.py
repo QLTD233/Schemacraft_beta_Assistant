@@ -45,6 +45,13 @@ def pack_order(names: list[str]) -> list[str]:
 SCHEMA = "schemacraft.pack-weights/1"
 WEIGHT_MIN = 0
 WEIGHT_MAX = 9
+STANDARD = "【默认】通用"
+BLACK_DON = "【默认】黑堂挂机"
+
+
+def is_builtin(name: str) -> bool:
+    return name.startswith("【默认】")
+
 
 
 def upgrade_value(plane: int, gain: int, new_weight: int) -> float:
@@ -77,6 +84,8 @@ class PackWeights:
     reserve_shards: bool = False
     # 本局尚未领取专属包的目标，仅运行时填入。
     pending_targets: frozenset[str] = frozenset()
+    # 实际出战顺序不受专属包暂缓策略影响，不写入配置。
+    formation_order: tuple[str, ...] = ()
 
     # ---------- 序列化 ----------
     def to_dict(self) -> dict[str, Any]:
@@ -177,8 +186,10 @@ class PackWeights:
         """生成生效顺序。置顶及同档暂缓不写回用户的原始排序。"""
         items = [IdentityWeight(i.identity_id, WEIGHT_MAX if i.identity_id == priority_id else i.weight)
                  for i in self.identities]
+        items.sort(key=lambda i: (-i.weight, i.identity_id != priority_id))
+        order = tuple(i.identity_id for i in items)
         items.sort(key=lambda i: (-i.weight, i.identity_id != priority_id, i.identity_id in deferred))
-        return replace(self, identities=items, pending_targets=deferred)
+        return replace(self, identities=items, pending_targets=deferred, formation_order=order)
 
     def distinct_targets(self, priority_id: str, sinners: dict[str, str]) -> list[IdentityWeight]:
         """从原始权重顺序取三名不同罪人的首选人格，排除开局优先罪人。"""
@@ -373,6 +384,8 @@ def apply_part(target: PackWeights, source: PackWeights, kind: str) -> None:
 
 
 def save_part(weights: PackWeights, kind: str, path: Path) -> None:
+    if is_builtin(path.stem):
+        raise StrategyError("默认策略只读，请新建策略后再修改。")
     weights.normalize()
     full = weights.to_dict()
     data = {"schema": SCHEMA, "kind": kind, "name": path.stem, **{k: full[k] for k in PARTS[kind]}}

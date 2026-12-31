@@ -8,6 +8,7 @@ from typing import Any
 import cv2
 import numpy as np
 
+from ..capture.recovery import active_time
 from ..run.state import RunState
 from ..waiting import polls, wait_frame
 from . import clearance, growth, pack
@@ -17,6 +18,7 @@ from .labels import ui_matches
 Box = tuple[int, int, int, int]
 TITLE = (82, 230, 181, 98)
 SELECT = (2100, 1167, 276, 74)
+CARD1 = (586, 326, 424, 541)
 CARD3 = (1920, 326, 424, 541)
 CARD2 = (1252, 326, 424, 541)
 WARNING = (1088, 479, 378, 68)
@@ -65,7 +67,7 @@ def page(frame: Any, *, fifth: bool = False) -> str:
             return "rest_shards"
     if ui_matches("有未领取的奖励", rp._compact(rp._ocr_any(crop(frame, WARNING)))):
         button = crop(frame, CONFIRM)
-        if ui_matches("确认", clearance.read_button(button, "确认")) and clearance.blue_state(button)[0]:
+        if ui_matches("确认", clearance.read_button(button, "确认")):
             return "rest_warning"
         return ""
     if growth.on_page(frame, growth.REST):
@@ -75,11 +77,13 @@ def page(frame: Any, *, fifth: bool = False) -> str:
     button = crop(frame, SELECT)
     if not ui_matches("选择", clearance.read_button(button, "选择")):
         return ""
-    if not clearance.blue_state(button)[0]:
-        return "rest_start"
     if overflow(frame) and clearance.blue_state(crop(frame, CARD3))[2] >= 0.12:
         return "rest_extra"
-    return "rest_selected" if clearance.blue_state(crop(frame, CARD2))[2] >= 0.12 else "rest_other"
+    if clearance.blue_state(crop(frame, CARD2))[2] >= 0.12:
+        return "rest_selected"
+    if any(clearance.blue_state(crop(frame, box))[2] >= 0.12 for box in (CARD1, CARD3)):
+        return "rest_other"
+    return "rest_start"
 
 
 def overflow(frame: Any) -> bool:
@@ -94,7 +98,7 @@ def take_extra(frame: Any, stage: str, grab: Callable[[], Any], click: Callable[
 
     if stage == "rest_start":
         click(*center(frame, CARD3))
-        frame = wait_frame(grab, lambda img: page(img) == "rest_extra")
+        frame = wait_frame(grab, lambda img: page(img) in ("rest_extra", "rest_start") and overflow(img))
         if frame is None:
             return False
     click(*center(frame, SELECT))
@@ -110,7 +114,7 @@ def take_extra(frame: Any, stage: str, grab: Callable[[], Any], click: Callable[
 
 
 def advance(frame: Any, stage: str, grab: Callable[[], Any], click: Callable[[int, int], None]) -> Any:
-    """每步只点一次，允许无弹窗直接进入成长。超时或选中其他卡则停止。"""
+    """原阶段持续未变时补点，允许无弹窗直接进入成长。"""
     actions = {
         "rest_start": (CARD2, ("rest_selected",)),
         "rest_selected": (SELECT, ("rest_warning", "rest_growth")),
@@ -118,12 +122,34 @@ def advance(frame: Any, stage: str, grab: Callable[[], Any], click: Callable[[in
     }
     while stage in actions:
         box, expected = actions[stage]
+        source = stage
         click(*center(frame, box))
+        retry_at = active_time() + 5
         for _ in polls(0.4):
             frame = grab()
             stage = page(frame)
             if stage in expected:
                 break
+            if stage == source == "rest_start" and not overflow(frame):
+                # 选卡后即使高亮被悬停遮住，也先尝试提交。
+                stage = "rest_selected"
+                break
+            if source == "rest_selected" and stage == "rest_start" and not overflow(frame):
+                if active_time() >= retry_at:
+                    click(*center(frame, CARD2))
+                    retry_at = active_time() + 5
+                    time.sleep(0.4)
+                    frame = grab()
+                    if page(frame) in ("rest_start", "rest_selected"):
+                        click(*center(frame, SELECT))
+                continue
+            if stage != source:
+                retry_at = active_time() + 5
+            elif active_time() >= retry_at:
+                if source == "rest_start":
+                    return None
+                click(*center(frame, box))
+                retry_at = active_time() + 5
         else:
             return None
     return frame if stage == "rest_growth" else None
@@ -135,9 +161,18 @@ def balance(frame: Any, box: Box) -> int | None:
     if not img.size:
         return None
     b, g, r = cv2.split(cv2.resize(img, box[2:]).astype(np.int16))
-    if g.max() < 120:
+    if g.max() < 96:
         return None
-    mask = (g - b > 55) & ((g - r > 55) if box == EGO else (r - b > 65))
+    # 先使用原色差，低饱和画面才放宽。两次都要求完整字形和模板置信度。
+    for delta in (55, 32):
+        mask = (g - b > delta) & ((g - r > delta) if box == EGO else (r - b > delta + 10))
+        result = _read_balance(mask, box)
+        if result is not None:
+            return result
+    return None
+
+
+def _read_balance(mask: Any, box: Box) -> int | None:
     n, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
     digits = []
     for i in sorted(range(1, n), key=lambda k: stats[k, 0]):
@@ -207,8 +242,7 @@ def prepare_fifth(
         time.sleep(0.5)
         frame = grab()
         button = crop(frame, EXCHANGE_OK)
-        if (page(frame, fifth=True) != "rest_exchange" or not ui_matches("确认", clearance.read_button(button, "确认"))
-                or not clearance.blue_state(button)[0]):
+        if page(frame, fifth=True) != "rest_exchange" or not ui_matches("确认", clearance.read_button(button, "确认")):
             return None
         click(*center(frame, EXCHANGE_OK))
         frame = wait_for("rest_start", remainder=ego % 3 if ego is not None else None)

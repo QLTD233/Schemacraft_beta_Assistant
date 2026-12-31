@@ -20,7 +20,7 @@ def test_capacity_table_and_plane_six() -> None:
     assert PLANE_CAPACITY[1] == (5, 5)
     assert PLANE_CAPACITY[2] == (6, 7)
     assert PLANE_CAPACITY[3] == (7, 9)
-    assert PLANE_CAPACITY[4] == (8, 11)
+    assert PLANE_CAPACITY[4] == (8, 12)
     assert PLANE_CAPACITY[5] == (8, 12)
     assert PLANE_CAPACITY[6] == PLANE_CAPACITY[5]
     state = RunState.create(3)
@@ -64,8 +64,8 @@ def test_active_squad_limit() -> None:
 def test_shards_stop_at_max_sync() -> None:
     state = _enrolled(sync=1)
     slot = state.sinner("01").identity
-    assert state.add_shards("01", 3) == 0
-    assert (slot.sync, slot.shards, slot.needed) == (2, 1, 3)
+    assert state.add_shards("01", 1) == 0
+    assert (slot.sync, slot.shards, slot.needed) == (2, 0, 1)
     assert not state.promote("01")
     assert state.add_shards("01", 7) == 0
     assert (slot.sync, slot.shards) == (4, 0)
@@ -151,7 +151,7 @@ def test_cost_is_recorded_and_validated() -> None:
         state.enrol("02", "测试", cost=-1)
 
 
-def test_replacing_identity_keeps_only_shards() -> None:
+def test_replacing_identity_keeps_shards_and_refund() -> None:
     state = RunState.create(1)
     state.enrol("01", "旧人格", cost=5)
     state.add_shards("01", 7)
@@ -159,7 +159,7 @@ def test_replacing_identity_keeps_only_shards() -> None:
     assert state.sinner("01").identity.shards == 2
     state.enrol("01", "新人格", cost=2, base_ego="乌瞰刀")
     slot = state.sinner("01").identity
-    assert (slot.identity, slot.cost, slot.sync) == ("新人格", 2, 2)
+    assert (slot.identity, slot.cost, slot.sync) == ("新人格", 2, 4)
     assert slot.shards == 0
     assert state.universal_shards == 0
     assert not state.sinner("01").ego(2).filled
@@ -239,7 +239,25 @@ def test_replacement_refund_by_sync():
         assert replacement_refund(cid, 0, 1) == 0
         assert replacement_refund(cid, 1, 1) == 0
         for level in (2, 3, 4):
-            assert replacement_refund(cid, 0, level) == (0, 1, 3, 4)[level-1]
+            assert replacement_refund(cid, 0, level) == (0, 1, 1, 1)[level-1]
     assert [replacement_refund("10214", 5, n) for n in (1, 2, 3, 4)] == [0, 1, 3, 4]
     assert IdentitySlot(identity="LCB罪人", cost=0, sync=1).replacement_shards == 0
     assert IdentitySlot(identity="LCB 罪人", cost=0).replacement_shards is None
+
+
+def test_1231_cost_bands():
+    from schemacraft_assistant.run.state import IdentitySlot
+
+    for cost, costs, refunds in (
+        (0, (1, 1, 1), (0, 1, 1, 1)),
+        (1, (1, 1, 2), (0, 1, 1, 2)),
+        (2, (1, 2, 2), (0, 1, 2, 2)),
+        (3, (2, 2, 2), (0, 1, 2, 3)),
+        *((c, (2, 3, 3), (0, 1, 3, 4)) for c in (4, 5, 6)),
+    ):
+        for level, refund in enumerate(refunds, 1):
+            slot = IdentitySlot(identity="test", cost=cost, sync=level)
+            assert slot.replacement_shards == refund
+            assert slot.needed == (costs[level-1] if level < 4 else 0)
+            slot.add_shards(sum(costs[level-1:]) + 1)
+            assert (slot.sync, slot.shards) == (4, 0)

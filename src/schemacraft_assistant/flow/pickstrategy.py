@@ -8,9 +8,10 @@ from ..app.strategy import PackWeights, upgrade_value
 from ..run.state import RunStateError
 from ..run.updates import Update
 from . import rewardpick as rp
-from .elite import sync_asset_value
+from .elite import identity_scores, late_identity_key, sync_asset_value
 
 Score = tuple[int, ...]
+RESERVE_LIMIT = 8
 
 
 @dataclass(frozen=True)
@@ -69,9 +70,14 @@ def _named(update: Update, code: str, options: list[Option], weights: PackWeight
 
 
 def choose(update: Update, screen: rp.RewardScreen, weights: PackWeights, count: int) -> Update:
+    if count == 0:
+        return update
     ranks = {item.identity_id: i for i, item in enumerate(weights.identities)}
     values = {item.identity_id: item.weight for item in weights.identities}
     pending = {cid[1:3]: cid for cid in weights.pending_targets}
+    late = update.state.plane >= 4
+    formation_scores, _ = identity_scores(weights)
+    positions = {cid: i for i, cid in enumerate(weights.formation_order)}
     options = []
     for pos, card in enumerate(screen.identities, 1):
         c = card.chosen
@@ -97,7 +103,10 @@ def choose(update: Update, screen: rp.RewardScreen, weights: PackWeights, count:
         old = base.state.sinner(code).identity
         old_id = old.identity_id or ""
         target = pending.get(code)
-        reserve = (weights.reserve_shards and not old.enlisted and (opt.card.cost or 0) < 4
+        saved = old.shards + (old.replacement_shards or 0)
+        reserve = (weights.reserve_shards and saved < RESERVE_LIMIT
+                   and (not old.enlisted or (old.cost is not None and old.cost < 4 and old_id != target))
+                   and (opt.card.cost or 0) < 4
                    and target is not None and target != cid)
         priority = base.state.priority_identity_id
         results: list[tuple[Score, Update]] = []
@@ -122,17 +131,27 @@ def choose(update: Update, screen: rp.RewardScreen, weights: PackWeights, count:
             effective = level
             if old.sync == 3 and promoted:
                 effective = old.needed - old.shards
-            beneficiary = old_id or (target if reserve and target in values else cid)
+            if reserve and old.enlisted:
+                reserve = after.shards + (after.replacement_shards or 0) > saved
+            beneficiary = target if reserve and target in values else (old_id or cid)
             reason = ("保留目标罪人名额" if reserve else "预存个人残片" if not old.enlisted
                       else "立即升至 III" if promoted and after.sync == 3
                       else "立即提升同步" if promoted else "积攒个人残片")
             # 同权重先看能否到 III，其次补人和即时升级，最后看实际入账量和原排序。
             # 未编入时只能预存。仅在本次比较中降一档，不改变实际人格权重或残片数。
-            score = (values[beneficiary] - int(not old.enlisted), int(promoted and after.sync == 3), 0,
+            score = (values[beneficiary] - int(reserve or not old.enlisted), int(promoted and after.sync == 3), 0,
                      int(promoted), effective, -ranks[beneficiary])
+            if not old.enlisted:
+                useful = max(0, min(level, RESERVE_LIMIT - old.shards))
+                if not useful:
+                    # 多选包可能只能分解，保留真实入账量，但绝不为超额预存挤掉其他选择。
+                    score = (-2, 0, 0, 0, 0, -ranks[cid])
+                    reason = "预存已满，仅补足领取名额"
+                else:
+                    score = (*score[:4], useful, score[-1])
             add(draft, "shards", reason, score)
 
-        if code in taken or reserve:
+        if code in taken or (reserve and not old.enlisted):
             return results
         if old.enlisted:
             if old.sync is None or ranks[old_id] <= ranks[cid] or old_id == priority:
@@ -146,16 +165,18 @@ def choose(update: Update, screen: rp.RewardScreen, weights: PackWeights, count:
         if old.enlisted:
             # 比较同一张卡分解和替换的结果，避免用小幅权重提升换掉已成型主力。
             kept = results[0][1].state.sinner(code).identity
-            loss = (sync_asset_value(kept.sync) + kept.shards
-                    - sync_asset_value(new.sync) - new.shards)
+            loss = (sync_asset_value(kept.sync, kept.cost) + kept.shards
+                    - sync_asset_value(new.sync, new.cost) - new.shards)
             benefit = upgrade_value(base.state.plane, values[cid] - values[old_id], values[cid])
             draft.changes[-1].update(weight_benefit=benefit, sync_loss=loss)
-            if cid != priority and loss > benefit:
+            if cid != priority and loss > benefit and not (late and values[cid] > values[old_id]):
                 return results
         fills = not old.enlisted and base.state.held_count < base.state.squad_max
         reason = ("获得开局优先人格" if cid == priority else "替换收益覆盖同步损失" if old.enlisted
                   else "补足出战人数" if fills else "编入候选人格")
         score = (values[cid], int(new.sync >= 3), int(fills), 1, new.sync, -ranks[cid])
+        if late:
+            reason = f"后期优先编入权重 {values[cid]} 的人格"
         add(draft, "replace" if old.enlisted else "enlist", reason, score)
         return results
 
@@ -165,7 +186,21 @@ def choose(update: Update, screen: rp.RewardScreen, weights: PackWeights, count:
     def search(base: Update, remaining: list[Option], taken: set[str], scores: tuple[Score, ...]) -> None:
         nonlocal best, best_score
         if len(scores) == count:
-            score = tuple(sorted(scores, reverse=True))
+            if late:
+                # 按完整方案计算前排，避免后选的卡把先选的卡挤出前排后仍重复计分。
+                team = [m.identity.identity_id or "" for m in base.state.enlisted]
+                merits: list[Score] = []
+                for change, merit in zip(base.changes[-count:], scores, strict=True):
+                    if change["action"] in ("enlist", "replace"):
+                        cid = change["card_id"]
+                        key = late_identity_key(cid, team, formation_scores, values[cid],
+                                                base.state.plane, positions)
+                        merits.append((1, *key, *merit[1:]))
+                    else:
+                        merits.append((0, *merit))
+                score = tuple(sorted(merits, reverse=True))
+            else:
+                score = tuple(sorted(scores, reverse=True))
             if best is None or score > best_score:
                 best, best_score = base, score
             return

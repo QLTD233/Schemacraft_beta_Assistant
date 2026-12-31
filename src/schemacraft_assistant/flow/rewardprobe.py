@@ -153,10 +153,21 @@ def probe(header: sinnerpack.Header, kind: str, slot: int, grab: Grab, click: Cl
 def resolve(frame: Any, header: sinnerpack.Header, screen: rp.RewardScreen, grab: Grab,
             click: Click, log: Log) -> Any:
     """在选卡及刷新重算前收窄候选，不产生局内存档或领取操作。"""
-    if (header.picked_identity or header.picked_ego or not screen.page_ok or screen.confirm_blue
+    if (header.picked_identity or header.picked_ego or not screen.page_ok
             or screen.layout != header.layout.name
             or screen.pack_level != header.level):
         raise RunStateError("卡包页面或等级无法核对，停止试选")
+    if screen.sinner_code:
+        # 专属包固定罪人。即使顶栏与本局记录不一致，也不试选猜测其他罪人。
+        for identity in screen.identities:
+            identity.candidates = [c for c in identity.candidates if c.sinner == screen.sinner_code]
+            if identity.ambiguous:
+                identity.candidates.clear()
+        for ego in screen.egos:
+            ego.candidates = [e for e in ego.candidates if e.sinner == screen.sinner_code]
+            if ego.ambiguous:
+                ego.candidates.clear()
+        return frame
     cards: list[rp.IdentityCard | rp.EgoCard] = [*screen.identities, *screen.egos]
     from ..run.updates import current
     state = current()

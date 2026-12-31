@@ -112,7 +112,7 @@ def decline_dialog(frame: Any) -> bool:
     if frame is None or not frame.size:
         return False
     button = crop(frame, DECLINE_CONFIRM)
-    return (bool(button.size) and clearance.blue_state(button)[0]
+    return (bool(button.size)
             and ui_matches("确认", clearance.read_button(button, "确认"))
             and ui_matches("未领取的奖励", rp._ocr_any(crop(frame, (1070, 472, 420, 85))))
             and ui_matches("直接跳过", rp._ocr_any(crop(frame, (867, 635, 825, 124)))))
@@ -148,8 +148,8 @@ def run(
     if decision.card == 3 and not state:
         log("没有本局记录，无法核对换入人格与等级，停止替换")
         return False
-    if not on_page(frame) or clearance.blue_state(crop(frame, BUTTON))[0]:
-        log("诱惑页面不符或已有选择，停止")
+    if not on_page(frame):
+        log("诱惑页面不符，停止")
         return False
     if state and decision.new:
         from ..run.updates import Update
@@ -164,10 +164,9 @@ def run(
             return False
         log(f"{new.sinner_zh}计划替换为{new.name}，该罪人全部 E.G.O 槽位已标记为 unknown")
     click(*center(frame, CARDS[decision.card]))
-    selected = wait_frame(grab, lambda img: img.shape == frame.shape and on_page(img)
-                          and clearance.blue_state(crop(img, BUTTON))[0])
+    selected = wait_frame(grab, lambda img: img.shape == frame.shape and on_page(img))
     if selected is None:
-        log("未确认诱惑选择按钮变蓝，停止")
+        log("未能复核诱惑页面，停止")
         return False
     if journal.pending().exists():
         journal.sent()

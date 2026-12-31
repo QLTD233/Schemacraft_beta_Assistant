@@ -81,7 +81,7 @@ def test_manual_retry_to_settlement(monkeypatch, tmp_path):
     click = Mock()
     monkeypatch.setattr(session, "click", click)
     assert session.monitor(None, session.Progress(5, "boss"), "single", {5}, print) == 0
-    click.assert_called_once_with(None, 2275, 1300, park=True, managed=True)
+    click.assert_called_once_with(None, 2275, 1300, managed=True)
 
 
 def test_reward_dispatch_once_per_page(monkeypatch, tmp_path):
@@ -143,7 +143,7 @@ def test_battle_chain(monkeypatch, tmp_path, kind, pages, expected):
                            until_map=True) == 0
     assert commands == [["flow-form", "--plane", "2", "--force"], *expected]
     assert advance.call_count == int(kind == "boss")
-    session.click.assert_called_once_with(None, 2275, 1300, park=True, managed=True)
+    session.click.assert_called_once_with(None, 2275, 1300, managed=True)
 
 
 def test_stalled_reward_stops_without_reclick(monkeypatch, tmp_path):

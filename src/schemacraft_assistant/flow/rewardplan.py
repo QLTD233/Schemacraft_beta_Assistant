@@ -44,7 +44,6 @@ def decide(header: sinnerpack.Header, screen: rp.RewardScreen, weights: PackWeig
     layout = header.layout
     if (
         not screen.page_ok
-        or screen.confirm_blue
         or screen.pack_level != header.level
         or header.picked_identity
         or header.picked_ego
@@ -86,7 +85,7 @@ def shard_active(frame: Any, point: tuple[int, int], scale: float) -> bool:
     area = rp._crop(frame, rp._scale_rect((x - 44, y - 12, 88, 24), scale))
     if not area.size:
         return False
-    return bool(((area[:, :, 0].astype("int16") - area[:, :, 2]) > 40).mean() >= 0.18)
+    return bool(((area[:, :, 0].astype("int16") - area[:, :, 2]) > 28).mean() >= 0.18)
 
 
 @journal.guarded
@@ -157,7 +156,7 @@ def execute(
             f"E.G.O {header.picked_ego}/{header.layout.required_ego}")
 
     def ready(frame: Any) -> bool:
-        return (rp.read_confirm_blue(frame, scale)[0] and not read_replace_dialog(frame)
+        return (not read_replace_dialog(frame)
                 and sinnerpack.read_header(frame, header) == header
                 and ui_matches("确定", rp._ocr_any(rp._crop(frame, rp._scale_rect(rp.SIGN_BOXES["confirm"], scale)))))
 

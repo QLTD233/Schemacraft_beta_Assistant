@@ -204,7 +204,7 @@ class Selector:
         band = rgb[y : y + h, x : x + w].astype("int16")
         if band.size == 0:
             return False
-        mask = (band[..., 2] - band[..., 0] > 40) & (band[..., 2] > 90)
+        mask = (band[..., 2] - band[..., 0] > 29) & (band[..., 2] > 78)
         return int(mask.sum()) >= BLUE_MIN
 
     def read_slots(self) -> tuple[int | None, int | None]:
@@ -290,13 +290,20 @@ class Selector:
                 return card
         raise SelectError(f"当前屏找不到「{name}」（未开启翻页）")
 
+    _full_budget: int | None = None
+
     def start_ready(self) -> tuple[int, int] | None:
-        """检测「构筑开始」是否已是蓝底 4/4。"""
+        """人数已满时直接用按钮中心，数字模糊时保留模板兜底。"""
 
         rgb, spec = self.grab()
         scale = rgb.shape[1] / max(1, spec.width)
+        slots, budget = self._numbers(rgb)
+        if slots == 4 or (slots is None and budget is not None and budget == self._full_budget):
+            return round(1168 * scale), round(1308 * scale)
+        if slots is not None:
+            return None
         if japanese.enabled():
-            if self._start_lit(rgb) and ui_matches("构筑开始", japanese.read(rgb[1278:1344, 989:1211, ::-1])):
+            if ui_matches("构筑开始", japanese.read(rgb[1278:1344, 989:1211, ::-1])):
                 return 1168, 1308
             return None
         template = cv2.imread(str(START_READY), cv2.IMREAD_GRAYSCALE)
@@ -316,11 +323,11 @@ class Selector:
         )
 
     def enter(self, *, timeout: float = PAGE_TIMEOUT) -> bool:
-        """点「构筑开始」进入构筑（按钮必须是蓝底 4/4）。"""
+        """点「构筑开始」进入构筑。"""
 
         point = self.start_ready()
         if point is None:
-            self._log("「构筑开始」还不是蓝底 4/4，先不点")
+            self._log("未确认选满 4 人，先不点")
             return False
         self._click(*point)
         self._log(f"点击「构筑开始」{point}")
@@ -329,7 +336,7 @@ class Selector:
         deadline = active_time() + timeout
         while active_time() < deadline:
             time.sleep(0.6)
-            if self.read_slots()[0] is None:
+            if self.read_slots() == (None, None):
                 self._log("已离开选人界面，进入构筑")
                 return True
             if remaining and active_time() >= retry_at and self.start_ready() == point:
@@ -414,7 +421,7 @@ class Selector:
         manual = np.count_nonzero(tab[..., 2] - tab[..., 0] > 30) > 4000
         x, y = (2275, 184) if manual else (1318, 340)
         band = rgb[y-30:y+30, x-53:x+53].astype(np.int16)
-        red = (band[..., 0] > 55) & (band[..., 0] - band[..., 1] > 25)
+        red = (band[..., 0] > 48) & (band[..., 0] - band[..., 1] > 18)
         return (x, y) if np.count_nonzero(red) >= 100 else None
 
     def clear_team(self, attempts: int = 3) -> None:
@@ -457,9 +464,10 @@ class Selector:
             for _ in range(9):
                 time.sleep(0.6)
                 slots, budget = self.read_state()
-                if slots is None and expect_slots == 4 and self.button_lit():
+                if slots is None and expect_slots == 4 and (
+                        (cost and budget == expect_budget) or self.button_lit()):
                     slots = 4
-                    self._log("  构筑开始为蓝底，判定 4/4")
+                    self._log("  经费变化或按钮蓝底符合，判定 4/4")
                 if (slots, budget) == (expect_slots, expect_budget):
                     break
                 if cost is not None and (slots, budget) == (expect_slots-1, expect_budget+cost):
@@ -475,4 +483,5 @@ class Selector:
             raise SelectError(f"点完「{card.name}」读不到剩余经费")
         if budget != expect_budget:
             raise SelectError(f"点完「{card.name}」剩余经费应为 {expect_budget}，读到 {budget}")
+        self._full_budget = budget if expect_slots == 4 else None
 

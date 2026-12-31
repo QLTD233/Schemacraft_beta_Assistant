@@ -29,7 +29,7 @@ def test_single_exit_step_ignores_unconnected_blue(monkeypatch):
     assert scan.edges == [(2, 0)]
 
 
-def test_wait_only_on_first_plane_and_recheck(monkeypatch, tmp_path):
+def test_zoom_immediately_on_every_plane_and_recheck(monkeypatch, tmp_path):
     monkeypatch.setenv("SCHEMACRAFT_RUN_DIR", str(tmp_path))
     clock = [0]
     calls = []
@@ -58,8 +58,8 @@ def test_wait_only_on_first_plane_and_recheck(monkeypatch, tmp_path):
     monkeypatch.setattr(session, "active_time", lambda: clock[0])
     monkeypatch.setattr(session.time, "sleep", lambda _: None)
     assert session.monitor(None, progress, "single", set(), print) == 1
-    assert calls == [(1, 8), (1, 9), (2, 12)]
-    assert zooms == [6, 10]
+    assert calls == [(1, 3), (1, 4), (2, 7)]
+    assert zooms == [1, 5]
 
 
 def test_return_wait_zoom_before_roll(monkeypatch, tmp_path):
@@ -101,12 +101,12 @@ def test_zoom_centers_cursor_and_scrolls_three_notches(monkeypatch):
 
     from schemacraft_assistant.capture import input as mouse
 
-    info = SimpleNamespace(client_width=2560, client_height=1440, client_size=(2560, 1440))
+    info = SimpleNamespace(hwnd=42, client_width=2560, client_height=1440, client_size=(2560, 1440))
     window = SimpleNamespace(info=info, refresh=lambda: info)
     api = Mock()
     api.GetAsyncKeyState.return_value = 0
     monkeypatch.setattr(mouse, "_target", lambda _: 42)
-    moves = [(1, 2), (1440, 720), (1282, 722), (1275, 721), (1280, 720)]
+    moves = [(1, 2), (1440, 720), (1282, 722), (1275, 721), (1280, 720), (1280, 720)]
     monkeypatch.setattr(mouse, "_cursor", Mock(side_effect=moves))
     api.GetForegroundWindow.return_value = 42
     api.WindowFromPoint.return_value = 42
@@ -115,7 +115,7 @@ def test_zoom_centers_cursor_and_scrolls_three_notches(monkeypatch):
     monkeypatch.setattr(mouse, "to_screen", lambda _, x, y: (round(x), round(y)))
     monkeypatch.setattr(mouse.time, "sleep", lambda _: None)
     session.MapLoop().zoom_out(window)
-    assert [c.args for c in api.SetCursorPos.call_args_list] == [(1280, 720), (1, 2)]
+    assert [c.args for c in api.SetCursorPos.call_args_list] == [(1280, 720), (2304, 144)]
     assert [c.args[3] for c in api.mouse_event.call_args_list] == [-120] * 3
     api.SetForegroundWindow.assert_not_called()
 
@@ -236,3 +236,26 @@ def test_fork_skips_eye_even_when_elite_line_fades():
 
 
 
+
+
+def test_special_glow_covers_line_ends_but_not_center():
+    for horizontal in (False, True):
+        img = np.zeros((1440, 2560, 3), np.uint8)
+        view = img.transpose(1, 0, 2) if horizontal else img
+        view[565:637, 499:502] = (195, 83, 71)
+        other = (701, 500) if horizontal else (500, 701)
+        node = mapscan2.MapNode(*other, 65, "special")
+        here = mapscan2.MapNode(500, 500, 55, "current")
+        scan = mapscan2.MapScan(nodes=[node])
+        assert mapscan2._edge_score(mapscan2._masks(img, relaxed=True)[0], here, node) < .75
+        mapscan2.prepare_route_scan(img, scan, (500, 500))
+        assert (1, 0) in scan.edges
+        view[590:610, 499:502] = 0
+        assert not mapscan2._special_line(img, here, node, 197)
+
+
+def test_special_line_does_not_bridge_distant_or_diagonal_nodes():
+    img = np.full((600, 600, 3), (195, 83, 71), np.uint8)
+    here = mapscan2.MapNode(100, 100, 55, "current")
+    for x, y, kind in [(494, 100, "special"), (297, 297, "special"), (297, 100, "blue")]:
+        assert not mapscan2._special_line(img, here, mapscan2.MapNode(x, y, 55, kind), 197)

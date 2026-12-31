@@ -463,6 +463,26 @@ def _ncc_at(bgr: cv2.typing.MatLike, tpl: cv2.typing.MatLike, x: int, y: int, ha
     return float(res.max())
 
 
+def _special_line(bgr: Any, a: MapNode, b: MapNode, step: float) -> bool:
+    """特殊事件红光遮挡线端时，只复核相邻格之间的蓝色实线中段。"""
+    if "special" not in (a.kind, b.kind):
+        return False
+    dx, dy = abs(a.x - b.x), abs(a.y - b.y)
+    if min(dx, dy) > step * .10 or not .85 * step <= max(dx, dy) <= 1.15 * step:
+        return False
+    x, y = (a.x + b.x) // 2, (a.y + b.y) // 2
+    length, width = round(.10 * step), round(.04 * step)
+    w, h = (length, width) if dx > dy else (width, length)
+    if min(x-w, y-h) < 0 or x+w >= bgr.shape[1] or y+h >= bgr.shape[0]:
+        return False
+    # 沿用地图严格蓝色掩膜，要求同一窄带内连续有线，排除零星蓝点。
+    strip = _masks(bgr[y-h:y+h+1, x-w:x+w+1])[0]
+    if dx > dy:
+        strip = strip.T
+    return any(float((strip[:, i:i+5].sum(axis=1) >= 2).mean()) >= .90
+               for i in range(strip.shape[1] - 4))
+
+
 def _grid_links(bgr: Any, scan: MapScan, index: int, step: float) -> None:
     """以灯徽为原点校准偏移的蓝格，并用校准后的格心复查漏掉的相邻连线。"""
     here = scan.nodes[index]
@@ -491,8 +511,10 @@ def _grid_links(bgr: Any, scan: MapScan, index: int, step: float) -> None:
             if (i, j) in previous:
                 if index in (i, j):
                     scan.edges.append((i, j))
-            elif _edge_score(blue, scan.nodes[i], scan.nodes[j]) >= 0.75:
-                scan.edges.append((i, j))
+            else:
+                score = _edge_score(blue, scan.nodes[i], scan.nodes[j])
+                if score >= .75 or (score >= .50 and _special_line(bgr, scan.nodes[i], scan.nodes[j], step)):
+                    scan.edges.append((i, j))
     if any(index in edge for edge in scan.edges):
         scan.step = step
 
@@ -592,7 +614,8 @@ def prepare_route_scan(
         dx, dy = abs(node.x - x), abs(node.y - y)
         if min(dx, dy) > step * 0.30 or not 0.7 * step <= max(dx, dy) <= 1.3 * step:
             continue
-        if _edge_score(blue, here, node) < 0.75:
+        score = _edge_score(blue, here, node)
+        if score < .75 and (score < .50 or not _special_line(bgr, here, node, step)):
             continue
         if node.kind == "boss":
             # 首领只与休整格相连。已在其相邻格时，休整已完成。

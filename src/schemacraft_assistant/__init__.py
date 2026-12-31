@@ -16,7 +16,7 @@ turn decisions into clicks.
 
 from __future__ import annotations
 
-__version__ = "0.1.8.0"
+__version__ = "0.1.9.0"
 
 from .config import DEFAULT_RULES, Rules
 from .engine import Engine, IllegalMoveError, MoveEvent, RollEvent
@@ -47,7 +47,7 @@ from .render import (
 from .simulator import FogMode, PlaneOutcome, RunOutcome, Simulator, simulate_plane
 
 GAME_VERSION = "1.122.0"
-GAME_BASELINE = "1224"
+GAME_BASELINE = "1231"
 
 __all__ = [
     "DEFAULT_RULES",

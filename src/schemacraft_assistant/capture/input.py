@@ -110,19 +110,39 @@ def move_to(window: Window, x: float, y: float) -> None:
 
 @protected
 def click(window: Window, x: float, y: float, *, button: str = "left", hold: float = 0.04,
-          park: bool = False, managed: bool = False) -> None:
+          managed: bool = False) -> None:
     _raw_click(window, x, y, button=button, hold=hold)
-    if park:
-        _post(window, 0x200, 0, round(window.info.client_width * .9), round(window.info.client_height * .1))
 
 
 def formation_click(window: Window, x: float, y: float, *, managed: bool = False) -> None:
-    click(window, x, y, park=True, managed=managed)
+    click(window, x, y, managed=managed)
+
+
+def _park(window: Window, old: tuple[int, int], pos: tuple[int, int]) -> None:
+    """仅在鼠标仍停在脚本操作点时归位，游戏外的位置保持原样。"""
+    if _cursor() != pos:
+        return
+    api = _user32()
+    try:
+        w, h = window.info.client_size
+        x, y = round(w * .9), round(h * .1)
+        left, top = to_screen(window, 0, 0)
+        inside = left <= old[0] < left + w and top <= old[1] < top + h
+        dest = to_screen(window, x, y)
+        if (not inside or api.WindowFromPoint(wintypes.POINT(*dest)) != window.info.hwnd
+                or api.WindowFromPoint(wintypes.POINT(*old)) != window.info.hwnd):
+            dest = old
+        if _cursor() == pos:
+            api.SetCursorPos(*dest)
+            _post(window, 0x200, 0, x, y)
+    except (InputError, OSError):
+        # 归位失败不应导致已完成的点击被重复执行。
+        if _cursor() == pos:
+            api.SetCursorPos(*old)
 
 
 def _gesture(window: Window, x: float, y: float, *, hold: float = .05,
              end: tuple[float, float] | None = None, steps: int = 14, delay: float = .012) -> None:
-    api = _user32()
     old = _cursor()
     focus(window)
     pos = _position(window, x, y)
@@ -142,8 +162,7 @@ def _gesture(window: Window, x: float, y: float, *, hold: float = .05,
             _post(window, 0x202, 0, round(x), round(y))
         time.sleep(.25 if end else .08)
     finally:
-        if _cursor() == pos:
-            api.SetCursorPos(*old)
+        _park(window, old, pos)
 
 
 def _raw_click(window: Window, x: float, y: float, *, button: str = "left", hold: float = 0.04) -> None:
@@ -209,8 +228,7 @@ def wheel(window: Window, notches: int, *, x: float | None = None, y: float | No
                 time.sleep(.10)
             time.sleep(.2)
         finally:
-            if _cursor() == pos:
-                api.SetCursorPos(*old)
+            _park(window, old, pos)
     finally:
         if previous and previous != hwnd and api.GetForegroundWindow() == hwnd and api.IsWindow(previous):
             api.SetForegroundWindow(previous)

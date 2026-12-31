@@ -61,15 +61,8 @@ def install_defaults() -> None:
     for kind in ("identities", "egos", "packs"):
         (root() / "data" / "strategy" / "weights" / kind).mkdir(parents=True, exist_ok=True)
     source = Path(__file__).resolve().parents[2] / "defaults" if frozen else root() / "data"
-    preset = source / "strategy/base/黑堂挂机.json"
-    target = root() / "data/strategy/weights/identities" / preset.name
-    if preset.is_file() and not target.exists():
-        try:
-            with target.open("xb") as stream:
-                stream.write(preset.read_bytes())
-        except FileExistsError:
-            pass
     if not frozen:
+        _sync_profiles(source)
         return
     # 只迁移与上次内置版本完全相同的默认文件。已有的个人方案始终保留。
     record = root() / "userdata/default-hashes.json"
@@ -84,7 +77,9 @@ def install_defaults() -> None:
         key = item.relative_to(source).as_posix()
         hashes[key] = hashlib.sha256(item.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         dest = root() / "data" / item.relative_to(source)
-        if dest.exists():
+        if key.startswith("strategy/base/"):
+            _write_if_changed(dest, item.read_bytes())
+        elif dest.exists():
             if previous.get(key) != hashes[key]:
                 _upgrade_default(item, dest, key, previous.get(key))
         else:
@@ -101,3 +96,80 @@ def install_defaults() -> None:
         temp = record.with_suffix(f".{os.getpid()}.tmp")
         temp.write_text(json.dumps(hashes, ensure_ascii=False), encoding="utf8")
         temp.replace(record)
+
+    _sync_profiles(source)
+
+
+def _write_if_changed(path: Path, payload: bytes) -> None:
+    if path.exists() and path.read_bytes() == payload:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_bytes(payload)
+    tmp.replace(path)
+
+
+def _sync_profiles(source: Path) -> None:
+    """随版本刷新内置方案。自建文件只追加缺少的条目，保留顺序、权重与额外字段。"""
+    from .strategy import BLACK_DON, PACK_NAMES, PARTS, STANDARD, is_builtin, strategy_dir
+
+    base = source / "strategy/base"
+    standard = base / "default.json"
+    preset = base / f"{BLACK_DON}.json"
+    directory = strategy_dir(root(), "identities")
+    if preset.is_file():
+        _write_if_changed(directory / preset.name, preset.read_bytes())
+        _migrate_black_don(directory, preset)
+    if not standard.is_file():
+        return
+    data = json.loads(standard.read_bytes())
+    for kind, keys in PARTS.items():
+        folder = strategy_dir(root(), kind)
+        part = {"schema": data["schema"], "kind": kind, "name": STANDARD,
+                **{k: data.get(k, False if k == "reserve_shards" else []) for k in keys}}
+        _write_if_changed(folder / f"{STANDARD}.json", json.dumps(part, ensure_ascii=False, indent=2).encode())
+        for path in folder.glob("*.json"):
+            if is_builtin(path.stem) or path.is_symlink():
+                continue
+            try:
+                raw = json.loads(path.read_bytes())
+                if not isinstance(raw, dict) or raw.get("kind", kind) != kind:
+                    continue
+                rows = raw.get(kind)
+                if not isinstance(rows, list):
+                    continue
+                if kind == "packs":
+                    # 空列表代表关闭卡包排序。
+                    additions = [name for name in PACK_NAMES if rows and name not in rows]
+                else:
+                    known = {row["id"] if isinstance(row, dict) else row for row in rows}
+                    additions = [row for row in data[kind] if row["id"] not in known]
+                if additions:
+                    rows.extend(additions)
+                    _write_if_changed(path, json.dumps(raw, ensure_ascii=False, indent=2).encode())
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+
+
+def _migrate_black_don(directory: Path, preset: Path) -> None:
+    # 仅合并与内置权重完全相同的历史副本。
+    expected = json.loads(preset.read_bytes())
+    config = root() / "userdata/app_config.json"
+    for name in ("黑堂挂机", "1221_黑堂挂机"):
+        old = directory / f"{name}.json"
+        if not old.is_file() or old.is_symlink():
+            continue
+        try:
+            raw = json.loads(old.read_bytes())
+            if not isinstance(raw, dict) or dict(raw, name=preset.stem) != expected:
+                continue
+            if config.exists():
+                cfg = json.loads(config.read_bytes())
+                if not isinstance(cfg, dict):
+                    continue
+                if cfg.get("strategy") == name:
+                    cfg["strategy"] = preset.stem
+                    _write_if_changed(config, json.dumps(cfg, ensure_ascii=False, indent=2).encode())
+            old.unlink()
+        except (OSError, ValueError):
+            continue

@@ -40,13 +40,13 @@ def test_pack_and_replacement(run, tmp_path):
     change.identity("10301", 1)
     assert change.commit()
     run = RunState.load()
-    assert run.sinner("03").identity.sync == 3
+    assert run.sinner("03").identity.sync == 4
     assert run.sinner("03").to_dict()["egos"][1]["ego_id"] == "20305"
     change = Update(run, "elite_replace")
     change.identity("10307", None, old="10301", exchange=True)
     assert change.commit()
     run = RunState.load()
-    assert run.sinner("03").identity.sync == 3 and run.sinner("03").identity.shards == 0
+    assert run.sinner("03").identity.sync == 4 and run.sinner("03").identity.shards == 0
     assert json.loads((tmp_path / "team_state.json").read_text(encoding="utf8"))["members"][0]["cost"] == 2
     change = Update(run, "pack")
     change.identity("10311", 2, old="10307")

@@ -9,7 +9,7 @@ from schemacraft_assistant.run import journal
 from schemacraft_assistant.run.state import RunState
 
 
-def test_elite_unlit_confirm_rolls_back(monkeypatch, tmp_path):
+def test_elite_unlit_attempts_confirm_then_rolls_back_on_stalled_page(monkeypatch, tmp_path):
     monkeypatch.setattr("time.sleep", lambda _: None)
     monkeypatch.setenv("SCHEMACRAFT_RUN_DIR", str(tmp_path))
     run = RunState.create()
@@ -28,6 +28,6 @@ def test_elite_unlit_confirm_rolls_back(monkeypatch, tmp_path):
     ):
         code = cli.cmd_flow_elite(args)
     assert code == 1
-    assert click.call_count == 1
+    assert click.call_count == 2
     assert not journal.pending().exists()
     assert run.to_dict() == RunState.load().to_dict()

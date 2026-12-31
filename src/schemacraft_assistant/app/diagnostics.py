@@ -7,6 +7,7 @@ from collections import deque
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from .. import __version__
 from ..capture.frame import Frame
@@ -19,6 +20,23 @@ _latest: Frame | None = None
 def record(message: str) -> None:
     if _lines is not None:
         _lines.append(f"[{datetime.now():%H:%M:%S}] {message}")
+        if folder := os.getenv("SCHEMACRAFT_TRACE_DIR"):
+            try:
+                with (Path(folder) / "run.log").open("a", encoding="utf-8") as out:
+                    print(_lines[-1], file=out)
+            except OSError:
+                pass
+
+
+def settlement_frame(frame: Any, name: str) -> None:
+    if folder := os.getenv("SCHEMACRAFT_TRACE_DIR"):
+        import cv2
+
+        try:
+            image = cv2.imencode(".png", frame)[1]
+            image.tofile(str(Path(folder) / f"{name}.png"))
+        except (OSError, cv2.error, TypeError):
+            pass
 
 
 def remember(frame: Frame) -> None:
@@ -43,6 +61,29 @@ def save(reason: str, log: str, frame: Frame | None) -> Path:
         encoding="utf-8",
     )
     return folder
+
+
+def clear_failures(folder: Path) -> int:
+    """只删除助手生成的记录文件，避开目录链接和其他文件。"""
+    import re
+
+    count = 0
+    if (not folder.is_dir() or folder.is_symlink()
+            or folder.resolve() != folder.parent.resolve() / folder.name):
+        return 0
+    for entry in folder.iterdir():
+        if not re.fullmatch(r"\d{8}_\d{6}_\d{6}_\d+", entry.name):
+            continue
+        if not entry.is_dir() or entry.is_symlink() or entry.resolve() != folder.resolve() / entry.name:
+            continue
+        for name in ("run.log", "screen.png"):
+            file = entry / name
+            if file.is_file() and not file.is_symlink():
+                file.unlink()
+                count += 1
+        if not any(entry.iterdir()):
+            entry.rmdir()
+    return count
 
 
 def run(command: str, action: Callable[[], int], emit: Callable[[str], None]) -> int:

@@ -69,6 +69,8 @@ def test_defense_sequence(tmp_path, monkeypatch):
     state.enrol("04", "蜘蛛巢之刃", identity_id="10415", cost=5)
     state.save()
     one, two, three = [shot(FORM + str(i) + ".png") for i in (1, 2, 3)]
+    # 存档截图来自新增 E.G.O 页签前，将防御策略标签对齐到 1231 的位置。
+    one[1278:1351, 1449:1637] = one[1278:1351, 1577:1765].copy()
     assert not defense.selected(two)
     assert defense.selected(three)
     assert not defense.disabled(three)
@@ -83,7 +85,7 @@ def test_defense_sequence(tmp_path, monkeypatch):
     monkeypatch.setattr(defense, "click", lambda w, x, y: clicks.append((x, y)))
     assert defense.ensure(None, state, print)
     assert defense.ensure(None, RunState.load(), print)
-    assert clicks == [(1671, 1314), (235, 514), (2128, 352), (1415, 1313)]
+    assert clicks == [(1543, 1314), (235, 514), (2128, 352), (1339, 1313)]
 
 
 def test_error_detector():

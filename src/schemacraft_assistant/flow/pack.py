@@ -224,11 +224,20 @@ def _blue_digit(bgr: np.ndarray[Any, Any], rect: tuple[int, int, int, int], scal
     if crop.size == 0:
         return None, 0.0
     b, g, r = (crop[:, :, i].astype(np.int32) for i in range(3))
-    mask = ((b - np.maximum(g, r) > 30) & (b > 90)).astype(np.uint8) * 255
-    glyph = _glyph_from_mask(mask)
-    if glyph is None:
-        return None, 0.0
-    return _match_digit(glyph)
+    depth = b - np.maximum(g, r)
+    best: tuple[int | None, float] = (None, 0.0)
+    for contrast, brightness in ((30, 90), (20, 72)):
+        mask = ((depth > contrast) & (b > brightness)).astype(np.uint8) * 255
+        if contrast == 20 and (mask > 0).mean() > 0.65:
+            continue
+        glyph = _glyph_from_mask(mask)
+        if glyph is not None:
+            digit, score = _match_digit(glyph)
+            if score > best[1]:
+                best = digit, score
+            if score >= DIGIT_THRESHOLD:
+                break
+    return best
 
 
 def reward_level(frame: Any) -> tuple[int | None, float]:
@@ -304,7 +313,7 @@ def read_counts(bgr: Any, x: int, *, back: bool, shift: int = 0) -> tuple[int | 
     if label is None or nums is None:
         return None, None
     blue, green, _ = cv2.split(label.astype(np.int16))
-    mask = ((blue > 85) & (blue - green > 22)).astype(np.uint8) * 255
+    mask = ((blue > 72) & (blue - green > 17)).astype(np.uint8) * 255
     row = "back" if back else "front"
     hits: list[tuple[int, int]] = []
     for index, kind in enumerate(("persona", "ego")):
@@ -453,7 +462,7 @@ def read_pack_screen(
         bright = _crop(bgr, (cx + 43, cy + 10, 64, 94), scale)
         if bright.size:
             blue, green, red = cv2.split(bright.astype(np.int16))
-            glyph = _glyph_from_mask((blue > 180) & (green > 90) & (blue - red > 25))
+            glyph = _glyph_from_mask((blue > 155) & (green > 75) & (blue - red > 20))
             if glyph is not None:
                 digit, confidence = _match_digit(glyph)
                 if digit in (1, 2, 3, 4, 5, 6) and confidence >= 0.80:
@@ -683,23 +692,23 @@ def run_pack_flow(
     click_xy(bx, by)
     log("已提交拆包，等待卡包内容页")
     from ..capture.recovery import active_time
-    from . import clearance
     from .session import connecting
 
     retry_at = active_time() + 5
+    reselect = False
 
     def opened(frame: Any) -> bool:
-        nonlocal retry_at
+        nonlocal retry_at, reselect
         if reward_ready(frame):
             return True
         if active_time() >= retry_at and not connecting(frame) and on_pack_page(frame):
-            button = _crop(frame, CONFIRM_BUTTON, frame.shape[1] / 2560)
-            if clearance.blue_state(button)[0]:
+            if reselect:
+                log("仍在选包页，重新点击目标卡包")
+                click_xy(x, y)
+            else:
                 log("仍在选包页，重试拆开卡包")
                 click_xy(bx, by)
-            else:
-                log("卡包未选中，重试选包")
-                click_xy(x, y)
+            reselect = not reselect
             retry_at = active_time() + 5
         return False
 

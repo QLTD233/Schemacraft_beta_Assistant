@@ -208,7 +208,7 @@ def test_advanced_page_labels_and_ego_notes(tk_master, tmp_path: Path) -> None: 
             continue
     joined = "\n".join(texts)
     assert "默认策略按人格cost、稀有度、登场日期排序" in joined
-    assert "本脚本战斗不会自动释放 ego，需要请手动释放" in joined
+    assert "脚本不会调整游戏内的 E.G.O 自动释放设置" in joined
     assert "本脚本不记录及强化 ego 等级" in joined
     assert "每个罪人每个等级 ego 限一个" in joined
     window.destroy()

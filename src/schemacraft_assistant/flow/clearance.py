@@ -53,7 +53,7 @@ def blue_state(crop: Any) -> tuple[bool, float, float]:
     b, g, r = (crop[:, :, i].astype(np.int32) for i in range(3))
     depth = b - np.maximum(g, r)
     mean = float(depth.mean())
-    frac = float((depth > 30).mean())
+    frac = float((depth > 23).mean())
     return (mean >= 30.0 or frac >= 0.2), mean, frac
 
 

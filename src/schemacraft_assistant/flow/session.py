@@ -43,7 +43,6 @@ from .mapmodel import locate_current
 
 READY = "已进入局内监测"
 PAUSED = 21
-MAP_ENTRY_SECONDS = 5.0
 
 
 def pause_request(pid: int) -> Path:
@@ -272,7 +271,6 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
     since = active_time()
     map_frames = 0
     prepared_plane = 0
-    settle_until = 0.0
     request = pause_request(os.getpid())
     last = ("", 0)
     post_battle = p.waiting_clearance or p.boss_reward
@@ -293,9 +291,6 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             request.unlink()
             log("已暂停，保留当前画面即可继续")
             return PAUSED
-        if settle_until and active_time() < settle_until:
-            time.sleep(0.25)
-            continue
         if post_battle and p.confirmed and isinstance(img, np.ndarray):
             # 右上角 CONNECTING 为橙色，战报联网时不重复点确认。
             if connecting(img) and ui_matches("战斗报告", rp._ocr_any(rp._crop(img, (71, 49, 296, 103)))):
@@ -319,12 +314,21 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
                 return 0
             log("开始处理最终结算")
             log(settlement.describe(result))
+            from ..app.diagnostics import settlement_frame
+            settlement_frame(img, result.page)
             ok = settlement.run(result, lambda: grab_game(window), lambda x, y: _click_scaled(window, x, y), log)
             return 0 if ok else 1
         move = map_loop.snapshot().get("move")
         kind = move["kind"] if move else ""
         entry_kind = {"battle": "ordinary", "blue": "ordinary", "elite": "ordinary"}.get(kind, kind)
-        seen = observe(img, after_battle=post_battle, entry_kind=entry_kind)
+        # 已在地图且尚未点落点，骰面和次数清晰时无需逐页扫描奖励、休整等 OCR。
+        quick_map = False
+        if (map_frames and not move and not post_battle and not until_map
+                and hasattr(img, "shape") and mapread.visible_panel(img)):
+            hud = mapread.read_map_state(img)
+            quick_map = (hud.dice in ("1", "2", "3") and hud.throws is not None
+                         and hud.dice_score >= .78 and hud.throws_score >= .75)
+        seen = ("map", 0) if quick_map else observe(img, after_battle=post_battle, entry_kind=entry_kind)
         if post_battle and p.confirmed and seen[0] == "victory" and not last[0]:
             last = seen
         if post_battle and (not seen[0] or seen == last):
@@ -355,7 +359,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
                 check = grab_game(window)
                 if not connecting(check) and observe(check, entry_kind=entry_kind)[0] == page:
                     log(f"{page} 仍在原页，重新点击推进按钮")
-                    _click_scaled(window, *repeat, park=True, managed=True)
+                    _click_scaled(window, *repeat, managed=True)
                 next_retry = active_time() + 5
                 continue
         if last[0] in entrances and page in ("", *entrances) and active_time() - since >= 60:
@@ -366,21 +370,15 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
         # 临时读不到骰面不代表离开地图。只在识别出其他页面后重新计时。
         if page and page != "map":
             prepared_plane = 0
-            settle_until = 0.0
         if page in ("formation", "ordinary", "boss", "unknown", "retry"):
             post_battle = False
         if page == "map" and not until_map and prepared_plane != p.plane:
             map_frames = 0
-            if p.plane == 1 and p.settled_plane != 1 and not settle_until:
-                log(f"第 {p.plane} 层首次进入地图，等待 {MAP_ENTRY_SECONDS:g} 秒后缩小")
-                settle_until = active_time() + MAP_ENTRY_SECONDS
-                continue
             if request.exists():
                 continue
             log("已复核地图，移至游戏画面中心下滚三格，等待缩放完成")
             map_loop.zoom_out(window)
             p.settled_plane = prepared_plane = p.plane
-            settle_until = 0.0
             # 丢弃缩放前画面，重新取得两帧地图后再投骰或选点。
             time.sleep(0.8)
             continue
@@ -489,7 +487,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
                     p.boss_reward = False
             if point:
                 if page in ("formation", "ordinary", "boss", "unknown", "retry", "victory"):
-                    _click_scaled(window, *point, park=True, managed=True)
+                    _click_scaled(window, *point, managed=True)
                 else:
                     _click_scaled(window, *point)
                 if page in ("boss", "ordinary", "unknown"):
@@ -525,7 +523,7 @@ def supervise(window: Any, start: Callable[[], int], mode: str, manual: set[int]
                 pending = journal.record()
                 source = pending["source"]
                 kept = journal.verify(
-                    lambda: grab_game(window), log, lambda x, y: _click_scaled(window, x, y, park=True)
+                    lambda: grab_game(window), log, lambda x, y: _click_scaled(window, x, y)
                 )
                 if journal.pending().exists() or (source == "entry" and not kept):
                     return 1
@@ -556,6 +554,10 @@ def supervise(window: Any, start: Callable[[], int], mode: str, manual: set[int]
                         log(f"无法保存续跑点，{exc}")
             if code or mode == "single":
                 return code
+            if mode == "weekly" and os.getenv("SCHEMACRAFT_HOLD_AFTER_ROUND") == "1":
+                log("本局结算结束，等待手动停止，不再开始下一局")
+                time.sleep(600)
+                return 0
             log("已返回首页，准备下一局")
     except (OSError, KeyError, TypeError, ValueError, cv2.error) as exc:
         log(f"无法继续运行，{exc}")

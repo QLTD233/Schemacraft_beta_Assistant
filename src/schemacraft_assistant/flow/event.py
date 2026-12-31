@@ -52,7 +52,7 @@ def read(frame: Any) -> Event:
     highlighted = []
     for line in rows:
         bar = img[line-30:line+30, 1510:2100].astype(np.int16)
-        if np.count_nonzero(bar[:, :, 0] - bar[:, :, 2] > 80) > 5000:
+        if np.count_nonzero(bar[:, :, 0] - bar[:, :, 2] > 55) > 5000:
             highlighted.append(line)
     # 选中后整行左移，拒绝说明和特殊事件结果也跟着移动。
     selected = highlighted == [y]

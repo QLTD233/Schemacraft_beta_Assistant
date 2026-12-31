@@ -255,6 +255,7 @@ def record_plane5_hint(
     offset: Plane5Offset,
     *,
     force: bool = False,
+    plane: int = 5,
     run_id: str | None = None,
 ) -> tuple[bool, dict[str, Any]]:
     """仅记录一次：已有记录且 force=False 时直接返回旧记录 (False, old)。"""
@@ -264,7 +265,7 @@ def record_plane5_hint(
         return False, existing
     data = offset.to_dict()
     data["run_id"] = run_id
-    data["plane"] = 5
+    data["plane"] = plane
     data["recorded_at"] = datetime.now().isoformat(timespec="seconds")
     path = Path(state_path)
     path.parent.mkdir(parents=True, exist_ok=True)

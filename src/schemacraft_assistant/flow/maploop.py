@@ -99,7 +99,6 @@ class MapLoop:
     _links: set[tuple[Cell, Cell]] = field(default_factory=set)
     _last_roll_click: float | None = None
     _last_zoom: float | None = None
-    _last_plane5_try: float | None = None
     _pending_move: dict[str, Any] | None = None
     _candidate: dict[str, Any] | None = None
     _roll_kinds: dict[Cell, str] = field(default_factory=dict)
@@ -122,7 +121,6 @@ class MapLoop:
         self._roll_kinds.clear()
         self._candidate = None
         self._pending_move = None
-        self._last_plane5_try = None
         self._last_roll_click = self._last_zoom = None
         self._before_roll = None
         self._attempts = self._zoom_count = 0
@@ -315,41 +313,45 @@ class MapLoop:
         )
 
     # ---- 第5图式首领方向（仅进入第5层后记录一次）----
-    def _plane5_target(
-        self, bgr: Any, plane: int, current: tuple[int, int], step: float, log: Callable[[str], None] | None
+    def _boss_target(
+        self, bgr: Any, plane: int, current: tuple[int, int], step: float,
+        scan: Any, log: Callable[[str], None] | None,
     ) -> dict[str, Any] | None:
-        if plane != 5:
-            return None
+        """仅在点数确定后使用本次扫描，首次看清首领时以当下位置为基准。"""
         from ..run.state import RunState, default_dir
 
-        path = default_dir() / "plane5_hint.json"
+        path = default_dir() / f"plane{plane}_hint.json"
         try:
-            run_id = RunState.load().run_id
-        except Exception:  # pragma: no cover - 只在无局记录时触发
-            run_id = None
-        existing = plane5.load_plane5_hint(path, run_id=run_id)
-        offset: dict[str, Any] | None = existing
-        if offset is None:
-            now = self.clock()
-            if self._last_plane5_try is None or now - self._last_plane5_try >= 3.0:
-                self._last_plane5_try = now
-                try:
-                    measure = self.measure_fn or plane5.measure_plane5
-                    result, reason = measure(bgr, step=step, current=current)
-                except Exception as exc:  # pragma: no cover - OCR/窗口异常
-                    result, reason = None, str(exc)
-                if result is None:
-                    self._log(log, f"第5层远处首领暂未定位，按当前连线继续寻路（{reason}）", every=8.0)
+            state = RunState.load()
+            if state.plane != plane:
+                return None
+            offset = plane5.load_plane5_hint(path, run_id=state.run_id)
+            if offset is None:
+                if self.measure_fn:
+                    result, _ = self.measure_fn(bgr, step=step, current=current)
                 else:
-                    try:
-                        _recorded, data = plane5.record_plane5_hint(path, result, run_id=run_id)
-                    except OSError as exc:
-                        self._log(log, f"首领方向保存失败，按当前连线继续寻路（{exc}）")
+                    if not hasattr(bgr, "shape"):
                         return None
+                    boss = plane5._verified_boss(bgr, scan)
+                    if boss is None:
+                        return None
+                    # 放大首领提示比普通格更宽，要求整个图标位于画面内。
+                    margin = 84 if boss is scan.hint else 64
+                    h, w = bgr.shape[:2]
+                    if not (margin <= boss.x < w-margin and margin <= boss.y < h-margin):
+                        return None
+                    result = plane5.offset_from_centroids(current, (boss.x, boss.y), step,
+                                                          boss_rel_kind=boss.kind)
+                if result is None or not (result.dcol or result.drow):
+                    return None
+                if max(abs(result.dx-result.dcol*step), abs(result.dy-result.drow*step)) > step * 0.22:
+                    return None
+                saved, offset = plane5.record_plane5_hint(path, result, plane=plane, run_id=state.run_id)
+                if saved:
                     self._hint_shift = (0, 0)
-                    offset = data
-                    self._log(log, f"第5层首领方向已记录：{result.describe()}", every=0.0)
-        if not offset:
+                    self._log(log, f"第{plane}层投骰后首领方向已记录：{result.describe()}", every=0.0)
+        except Exception as exc:
+            self._log(log, f"首领提示暂不可用，继续寻路（{exc}）")
             return None
         return {
             "current_x": int(current[0]),
@@ -399,9 +401,11 @@ class MapLoop:
             self.reset_plane(plane)
             self._zoom_since, self._last_zoom = zoom_start, last_zoom
         now = self.clock()
+        located = None
         if self._zoom_since is not None:
             # 只匹配最小比例的当前位置，避免在放大画面读取首领或提前投骰。
-            if not self.locate_fn(bgr):
+            located = self.locate_fn(bgr)
+            if not located:
                 return self._zoom_retry(window, now, log, "未确认地图缩小")
             self._zoom_error = ""
 
@@ -490,7 +494,7 @@ class MapLoop:
             self._log(log, f"等待投骰次数更新，投前 {self._before_roll}，当前 {total}")
             return 0
 
-        found = self.locate_fn(bgr)
+        found = located or self.locate_fn(bgr)
         if found is None:
             return self._zoom_retry(window, now, log, "未找到当前位置标记，缩小地图")
         _kind, cx, cy, _score = found
@@ -516,7 +520,7 @@ class MapLoop:
                 node.kind = known
             elif node.kind != "blue":
                 self._roll_kinds[cell] = node.kind
-        target = self._plane5_target(bgr, plane, (int(cx), int(cy)), step, log)
+        target = self._boss_target(bgr, plane, (int(cx), int(cy)), step, scan, log)
         decision = self.decide(
             bgr,
             plane=plane,

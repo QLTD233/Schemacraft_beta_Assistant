@@ -107,14 +107,13 @@ def test_live_sequence(tmp_path, monkeypatch, mode):
     monkeypatch.setattr(t, "wait_frame", lambda grab, check: next((im for im in (grab(),) if check(im)), None))
     monkeypatch.setattr("time.sleep", Mock())
     result = main(["flow-event" if mode == "swap" else "flow-temptation", "--apply"])
-    assert result == int(mode in ("gray", "no_map"))
+    assert result == int(mode == "no_map")
     expected = [(2038 if mode == "decline" else 1542, 712)]
-    if mode != "gray":
-        expected.append((2240, 1201))
-    if mode in ("swap", "no_map"):
+    expected.append((2240, 1201))
+    if mode in ("swap", "gray", "no_map"):
         expected.append((1452, 1096))
     assert [c.args[1:] for c in click.call_args_list] == expected
-    if mode not in ("decline", "gray"):
+    if mode != "decline":
         check_saved(RunState.load())
     else:
         assert default_path().read_bytes() == before

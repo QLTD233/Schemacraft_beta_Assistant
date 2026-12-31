@@ -77,20 +77,23 @@ def locate_current(
     threshold: float = CURRENT_THRESHOLD,
 ) -> tuple[str, int, int, float] | None:
     """在当前位置模板里取最高分，返回 (kind,x,y,score)。"""
-    best: tuple[str, int, int, float] | None = None
-    for template_path in templates:
-        hit = find_current(bgr, template_path=template_path, threshold=threshold)
-        if hit is None:
-            continue
-        if best is None or hit[2] > best[3]:
-            best = (template_path.stem, hit[0], hit[1], hit[2])
-    return best
+    # 优先检查原尺寸，低置信时回退到原有的多尺寸定位。
+    for scales, limit in (((1.0,), max(.73, threshold)), (DEFAULT_SCALES, threshold)):
+        best: tuple[str, int, int, float] | None = None
+        for path in templates:
+            hit = find_current(bgr, path, limit, scales=scales)
+            if hit and (best is None or hit[2] > best[3]):
+                best = (path.stem, *hit)
+        if best is not None:
+            return best
+    return None
 
 
 def find_current(
     bgr: np.ndarray[tuple[int, ...], np.dtype[np.uint8]],
     template_path: Path = CURRENT_TEMPLATE,
     threshold: float = CURRENT_THRESHOLD,
+    *, scales: tuple[float, ...] = DEFAULT_SCALES,
 ) -> tuple[int, int, float] | None:
     if not template_path.exists():
         return None
@@ -99,7 +102,7 @@ def find_current(
         return None
     gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
     best: tuple[int, int, float] | None = None
-    for scale in DEFAULT_SCALES:
+    for scale in scales:
         tw = max(16, int(tpl.shape[1] * scale))
         th = max(16, int(tpl.shape[0] * scale))
         if tw >= gray.shape[1] or th >= gray.shape[0]:

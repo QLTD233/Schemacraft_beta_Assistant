@@ -1683,6 +1683,7 @@ def cmd_flow_reward(args: argparse.Namespace) -> int:
         return 1
     requested = args.layout
     boss_header = None
+    selected = None
     random_boss = args.boss_reward or requested == "boss"
     if apply or args.probe or random_boss:
         context = getattr(args, "node_context", None)
@@ -1719,6 +1720,14 @@ def cmd_flow_reward(args: argparse.Namespace) -> int:
             return 1
         requested = boss_header.layout.name
         _emit(f"卡包 {boss_header.report()}")
+    pack_code = ""
+    if boss_header is not None:
+        pack_state = current()
+        if (not selected and pack_state and pack_state.events
+                and pack_state.events[-1].get("source") == "boss_pack"):
+            pack_code = pack_state.boss_pack_choices.get(pack_state.plane - 1, "")
+        if not pack_code:
+            pack_code = sinnerpack.named_sinner(bgr, getattr(selected, "keyword", ""))
     if requested == "auto":
         best: tuple[int, Any, Any] | None = None
         for name in rp.LAYOUTS:
@@ -1736,7 +1745,7 @@ def cmd_flow_reward(args: argparse.Namespace) -> int:
         screen, layout = best[1], best[2]
     else:
         layout = rp.LAYOUTS[requested]
-        screen = rp.read_reward_screen(bgr, layout=layout, read_selection=not apply)
+        screen = rp.read_reward_screen(bgr, layout=layout, read_selection=not apply, sinner_code=pack_code)
 
     recheck_ok = True
     original_frame = bgr
@@ -1757,7 +1766,7 @@ def cmd_flow_reward(args: argparse.Namespace) -> int:
             _emit("缺少本局记录，未试选")
             return 1
         bgr = rewardprobe.resolve(bgr, boss_header, screen, grab_bgr,
-                                  lambda x, y: click(window, x, y, park=True, managed=True), _emit)
+                                  lambda x, y: click(window, x, y, managed=True), _emit)
     for line in screen.describe():
         _emit(line)
     if (screen.identities or boss_header is not None) and recheck_ok:
@@ -1776,9 +1785,6 @@ def cmd_flow_reward(args: argparse.Namespace) -> int:
         boss_info = boss_header.report()
         if state:
             try:
-                screen.sinner_code = sinnerpack.named_sinner(bgr, getattr(selected, "keyword", ""))
-                if not selected and state.events and state.events[-1].get("source") == "boss_pack":
-                    screen.sinner_code = state.boss_pack_choices.get(state.plane-1, screen.sinner_code)
                 if screen.sinner_code:
                     _emit(f"罪人专属卡包 {screen.sinner_code}，最多领取一个人格，其余取残片")
                 plan = rewardplan.decide(boss_header, screen, ranking, state)
@@ -1790,8 +1796,8 @@ def cmd_flow_reward(args: argparse.Namespace) -> int:
                     )
                     bgr, screen, plan = reroll.run(
                         bgr, boss_header, screen, ranking, state, plan, grab_bgr,
-                        lambda x, y: click(window, x, y, park=True), _emit, boss=boss,
-                        probe_click=lambda x, y: click(window, x, y, park=True, managed=True),
+                        lambda x, y: click(window, x, y), _emit, boss=boss,
+                        probe_click=lambda x, y: click(window, x, y, managed=True),
                     )
                     order = plan.report()["identity_slots"]
                 boss_info.update(plan.report())
@@ -1853,7 +1859,7 @@ def cmd_flow_reward(args: argparse.Namespace) -> int:
             _emit("缺少本局记录或完整领取方案，停止选卡")
             return 1
         return int(not rewardplan.execute(plan, bgr.shape[1] / 2560, grab_bgr,
-                                         lambda x, y: click(window, x, y, park=True), _emit))
+                                         lambda x, y: click(window, x, y), _emit))
     if window is None or not args.probe or not screen.page_ok:
         return 0 if screen.page_ok else 1
 
@@ -1880,7 +1886,7 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
 
     from .capture.input import click
     from .capture.windows import Window, WindowNotFound, enable_dpi_awareness
-    from .flow import clearance, elite, elitegrowth
+    from .flow import elite, elitegrowth
     from .flow.replace import read_replace_dialog
     from .run.updates import Update, current
 
@@ -1939,6 +1945,12 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
             strategy_name=args.strategy or None, weights_path=args.weights, acquisition=False,
         ))
         target = elitegrowth.choose(cards, state, scores, growth_weights)
+        if target and target.mismatch:
+            from dataclasses import replace as skip_card
+            alternate = [skip_card(c, full=True) if c.mismatch and c.code == c.recorded_code else c for c in cards]
+            target = elitegrowth.choose(alternate, state, scores, growth_weights)
+            if target:
+                _emit("首选卡残片与记录不符，改选可核对的其他人格")
         for c in cards:
             desc = "E.G.O 泛用残片，跳过" if c.full else f"罪人 {c.code or '未知'}，残片 {c.count}"
             _emit(f"卡位 {c.slot}  {desc}  本局编号 {c.recorded_code or '未知'}")
@@ -1965,15 +1977,12 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
             if card.full and card.recorded_code:
                 update.state.sinner(card.recorded_code).identity.observe_generic()
         update.shards(target.code, elite.GROWTH_SHARDS)
-        if clearance.blue_state(elitegrowth.button(frame))[0]:
-            return 1
         if not update.commit(_emit, pending=True):
             return 1
         click(window, *target.center)
-        selected = wait_frame(grab_bgr, lambda img: img.shape == frame.shape and elitegrowth.on_page(img)
-                              and clearance.blue_state(elitegrowth.button(img))[0])
+        selected = wait_frame(grab_bgr, lambda img: img.shape == frame.shape and elitegrowth.on_page(img))
         if selected is None:
-            _emit("未确认成长选项已选中，停止")
+            _emit("未能复核精锐成长页，停止")
             return 1
         x, y, bw, bh = elitegrowth.BUTTON
         ratio = selected.shape[1] / 2560
@@ -2118,8 +2127,8 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
         for _ in polls():
             frame = grab_bgr()
             sc = elite.read_elite_screen(frame)
-            if sc.page_ok and sc.confirm_blue:
-                _emit(f"选项 {dec.option} 已选中")
+            if sc.page_ok:
+                _emit(f"已点击选项 {dec.option}，尝试确认")
                 return True, frame
         return False, grab_bgr()
 
@@ -2155,7 +2164,7 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
                 return 1
     ok, bgr = confirm_with_retry(active)
     if not ok:
-        _emit("确认未变蓝，停止")
+        _emit("未能复核精锐页，停止")
         return 1
     if active.option == "enlist" and not active.enlist_needs_dialog:
         journal.sent()
@@ -2195,7 +2204,7 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
             if not update.commit(_emit, pending=True):
                 return 1
             journal.sent()
-            if not journal.confirm_replacement(dlg, lambda x, y: click(window, x, y, park=True), _emit):
+            if not journal.confirm_replacement(dlg, lambda x, y: click(window, x, y), _emit):
                 _emit("精锐第二项替换目标未核实，停止")
                 return 1
             active = final
@@ -2223,7 +2232,7 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
                 return 1
             ok2, bgr = confirm_with_retry(fb)
             if not ok2:
-                _emit("改选后确认未变蓝，停止")
+                _emit("改选后未能复核精锐页，停止")
                 return 1
             bgr = click_confirm()
             active = fb
@@ -2265,7 +2274,7 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
         time.sleep(1.2)
         bgr = grab_bgr()
     if journal.pending().exists():
-        if not journal.verify(grab_bgr, _emit, lambda x, y: click(window, x, y, park=True)):
+        if not journal.verify(grab_bgr, _emit, lambda x, y: click(window, x, y)):
             return 1
         bgr = grab_bgr()
     if read_replace_dialog(bgr) is not None or elite.is_replace_detail(bgr):
@@ -2353,7 +2362,7 @@ def cmd_flow_event(args: argparse.Namespace) -> int:
 
 @journal.guarded
 def cmd_flow_clearance(args: argparse.Namespace) -> int:
-    """图式通关奖励页：按所处图式选 card_1/card_2 → 确认变蓝 → 点确认进入下一页。"""
+    """图式通关奖励页：按所处图式选 card_1/card_2 → 点确认进入下一页。"""
 
     import time
 
@@ -2505,16 +2514,12 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
         if layout == growth.SHARDS:
             update.changes[0]["spent"] = costs[target.sinner]
         button = clearance.CONFIRM_BOX if layout == growth.BOSS else layout.button
-        if clearance.blue_state(rest.crop(frame, button))[0]:
-            _emit("成长页已有选择，停止")
-            return 1
         if not update.commit(_emit, pending=True):
             return 1
         click(window, *target.center)
-        selected = wait_frame(grab_bgr, lambda img: growth.on_page(img, layout)
-                              and clearance.blue_state(rest.crop(img, button))[0])
+        selected = wait_frame(grab_bgr, lambda img: growth.on_page(img, layout))
         if selected is None:
-            _emit("成长页未确认选中，停止")
+            _emit("未能复核成长页，停止")
             return 1
         journal.sent(balance=balance)
         click(window, *rest.center(selected, button))
@@ -2561,9 +2566,6 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
         if state is None or args.plane in plan.selected:
             _emit("本局记录缺失或该层已选包，停止")
             return 1
-        if clearance.read_confirm_blue(frame, ratio)[0]:
-            _emit("已有预选卡包，停止")
-            return 1
         update = Update(state, "boss_pack")
         update.state.boss_pack_choices[args.plane] = code
         update.changes.append({"reward_plane": args.plane, "sinner": code})
@@ -2571,10 +2573,9 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
             return 1
         latest = update.state
         click(window, *point)
-        selected = wait_frame(grab_bgr, lambda img: sinnerpack.on_page(img)
-                              and clearance.read_confirm_blue(img, ratio)[0])
+        selected = wait_frame(grab_bgr, sinnerpack.on_page)
         if selected is None:
-            _emit("罪人卡包未确认选中，停止")
+            _emit("未能复核罪人卡包页，停止")
             return 1
         journal.sent()
         click(window, *confirm)
@@ -2586,7 +2587,8 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
             return 1
         journal.finish(True, _emit)
         _emit(f"首领卡包 {header.report()}")
-        content = rewardpick.read_reward_screen(after_pack, layout=header.layout, read_selection=False)
+        content = rewardpick.read_reward_screen(after_pack, layout=header.layout, read_selection=False,
+                                                 sinner_code=code)
         if not content.page_ok:
             _emit("未确认进入卡包内容页，已记录选包，请核对")
             return 1
@@ -2597,9 +2599,6 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
         if not ok or (checked is not after_pack and sinnerpack.read_header(checked) != header):
             _emit("首领卡包复核未通过，停止选择内容")
             return 1
-        if any(c.ambiguous for c in content.identities) or any(e.ambiguous for e in content.egos):
-            _emit("首领卡包存在重名候选，交给卡包内容流程先试选再决策")
-            return 0
         ranked = sinnerpack.make_plan(raw, cfg, latest).effective(raw)
         from .flow import rewardplan
 
@@ -2647,7 +2646,7 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
         if stage == "rest_extra" or (stage == "rest_start" and rest.overflow(bgr)):
             _emit("成长项不可选，改选第三项额外投掷")
             return 0 if rest.take_extra(bgr, stage, grab_bgr, lambda x, y: click(window, x, y)) else 1
-        frame = rest.advance(bgr, stage, grab_bgr, lambda x, y: click(window, x, y))
+        frame = rest.advance(bgr, stage, grab_bgr, lambda x, y: click(window, x, y, managed=True))
         if frame is None:
             _emit("休整页未按预期切换，停止")
             return 1
@@ -2710,16 +2709,13 @@ def cmd_flow_clearance(args: argparse.Namespace) -> int:
         rgb = np.frombuffer(fr.pixels or b"", np.uint8).reshape(fr.height, fr.width, 3)
         return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
 
-    if screen.confirm_blue:
-        _emit("已有预选奖励，无法核对选项，停止")
-        return 1
     click(window, *cc)
     for _ in polls():
         screen2 = clearance.read_clearance_screen(grab())
-        if screen2.page_ok and screen2.confirm_blue:
+        if screen2.page_ok:
             break
     else:
-        _emit("未确认奖励页选中状态，停止")
+        _emit("未能复核奖励页，停止")
         return 1
     x, y = dc
     click(window, round(x), round(y))
@@ -2818,7 +2814,7 @@ def cmd_flow_pack(args: argparse.Namespace) -> int:
         return out
 
     def click_xy(x: int, y: int) -> None:
-        click(window, round(x * scale), round(y * scale), park=True, managed=y < 900 or y > 1200)
+        click(window, round(x * scale), round(y * scale), managed=y < 900 or y > 1200)
 
     def still_on_page(bgr: Any) -> bool:
         hh, ww = bgr.shape[:2]
@@ -3801,7 +3797,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_clear = sub.add_parser(
         "flow-clearance",
-        help="图式通关奖励页：第1/4图式选card_2，第2/3图式选card_1 → 确认蓝态 → 点确认进入下一页",
+        help="图式通关奖励页：第1/4图式选card_2，第2/3图式选card_1 → 点确认进入下一页",
     )
     p_clear.add_argument("--plane", type=int, required=True, help="当前图式（1~4）")
     p_clear.add_argument(

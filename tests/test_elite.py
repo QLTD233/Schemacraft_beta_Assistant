@@ -316,3 +316,17 @@ def test_target_weight_before_gain(replace, enlist, option):
     ctx = elite.EliteContext(weights=weights, scores={k: v*100000 for k, v in weights.items()},
                              costs=dict.fromkeys(weights, 1), team_ids=["10615", "10201"])
     assert elite.decide_elite(_screen(cur, [alt], new), ctx).option == option
+
+
+@pytest.mark.parametrize("plane,option", [(3, "growth"), (4, "enlist"), (5, "enlist")])
+def test_late_elite_replacement_before_shards(plane, option):
+    cur = _card(0, _choice("10615", "鸿璐", "原人格", 5))
+    new = _card(2, _choice("10108", "李箱", "编入", 4))
+    weights = {"10615": 7, "10108": 8, "10102": 7}
+    ctx = elite.EliteContext(weights=weights, scores={k: v*100000 for k, v in weights.items()},
+                             sinners={"10102": "李箱", "10108": "李箱", "10615": "鸿璐"},
+                             costs=dict.fromkeys(weights, 4), team_ids=["10615", "10102"], plane=plane)
+    decision = elite.decide_elite(_screen(cur, [], new), ctx, enlist_old_level=4, enlist_new_level=1)
+    assert decision.option == option
+    if plane >= 4:
+        assert not decision.blocked_enlist

@@ -24,7 +24,7 @@ from .labels import ui_matches
 
 # 每一层可出战(前台)人数 / 可编入(总)人数
 FRONTLINE = {1: 5, 2: 6, 3: 7, 4: 8, 5: 8}
-TEAM_LIMIT = {1: 5, 2: 7, 3: 9, 4: 11, 5: 12}
+TEAM_LIMIT = {1: 5, 2: 7, 3: 9, 4: 12, 5: 12}
 
 SINNER_NAMES = {
     1: "李箱", 2: "浮士德", 3: "堂吉诃德", 4: "良秀", 5: "默尔索", 6: "鸿璐",
@@ -189,7 +189,8 @@ def read_counter(image: Any, text: str = "") -> tuple[int, int] | None:
     # 先隔离蓝色计数，兼容调用方传入 RGB 或 BGR。更高亮度阈值可拆开柔光粘连。
     peak = region.max(axis=2)
     color = np.abs(region[:, :, 0].astype(np.int16) - region[:, :, 2]) > 40
-    for pixels in ((peak > 130) & color, (peak > 180) & color, peak > 130):
+    soft = np.abs(region[:, :, 0].astype(np.int16) - region[:, :, 2]) > 24
+    for pixels in ((peak > 130) & color, (peak > 180) & color, peak > 130, (peak > 100) & soft):
         result = _counter_pair(pixels.astype(np.uint8) * 255)
         if result is not None:
             return result

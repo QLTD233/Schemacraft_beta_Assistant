@@ -30,6 +30,7 @@ def test_localized_actions_and_retry():
     assert ja.translate("受け取らない") == "拒绝"
     assert ja.translate("スキーマクリア報酬:囚人パック") == "图式通关奖励:罪人卡包"
     assert ja.translate("スキーマ構築パス") == "图式构筑通行证"
+    assert ja.translate("パスレベル上昇") == "通行证等级提升"
     assert not ja.nearest("", ja.data()["人格"], .64)[0]
 
 

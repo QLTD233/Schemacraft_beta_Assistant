@@ -25,7 +25,7 @@ def choose(header: sinnerpack.Header, screen: rp.RewardScreen, weights: PackWeig
            state: RunState, plan: rewardplan.Plan, used: set[int], *, boss: bool = False) -> Decision:
     level = header.level
     n = header.layout.required_identity
-    if (not n or header.picked_identity or header.picked_ego or not screen.page_ok or screen.confirm_blue
+    if (not n or header.picked_identity or header.picked_ego or not screen.page_ok
             or screen.pack_level != level or screen.layout != header.layout.name
             or not pack.can_refresh(state.plane, level, screen.refresh_left, screen.refresh_total, boss=boss)):
         return Decision((), None)

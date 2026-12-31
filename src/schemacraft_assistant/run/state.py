@@ -24,15 +24,26 @@ SYNC_LEVELS = (1, 2, 3, 4)
 EGO_LEVELS = (1, 2, 3, 4, 5)
 MAX_EGO_SLOTS = 4
 
-#: 同步 1→2 需要 2 残片，2→3、3→4 各需要 3；达到 IV 后不再累计。
-SHARD_COST: dict[int, int] = {1: 2, 2: 3, 3: 3}
+# 1231 LimtoScenarioDials: cost 0、1、2、3、4+。旧记录缺 cost 时沿用原高费档。
+_SYNC_COSTS = ((1, 1, 1), (1, 1, 2), (1, 2, 2), (2, 2, 2), (2, 3, 3))
+_REFUNDS = ((0, 1, 1, 1), (0, 1, 1, 2), (0, 1, 2, 2), (0, 1, 2, 3), (0, 1, 3, 4))
+SHARD_COST = dict(enumerate(_SYNC_COSTS[-1], 1))
+
+
+def cost_band(cost: int | None) -> int:
+    return min(4, max(0, cost)) if cost is not None else 4
+
+
+def sync_costs(cost: int | None) -> tuple[int, int, int]:
+    return _SYNC_COSTS[cost_band(cost)]
+
 
 #: 每个图式的（最多出战, 最多持有）；第六图式同第五图式。
 PLANE_CAPACITY: dict[int, tuple[int, int]] = {
     1: (5, 5),
     2: (6, 7),
     3: (7, 9),
-    4: (8, 11),
+    4: (8, 12),
     5: (8, 12),
     6: (8, 12),
 }
@@ -62,10 +73,10 @@ LCB_IDS = frozenset(f"1{code}01" for code, _ in SINNERS)
 def replacement_refund(
     identity_id: str | None, cost: int | None, sync: int, *, name: str | None = None
 ) -> int:
-    """普通替换按旧同步返还。保留原有调用签名，费用和人格类别不参与。"""
+    """普通替换按换下人格的费用和同步等级返还。"""
     if sync not in SYNC_LEVELS:
         raise RunStateError("替换前同步等级必须是 1..4")
-    return (0, 1, 3, 4)[sync - 1]
+    return _REFUNDS[cost_band(cost)][sync - 1]
 
 
 def check_cost(cost: int | None) -> None:
@@ -189,7 +200,7 @@ class IdentitySlot:
 
         if self.sync is None or self.sync >= self.sync_cap:
             return 0
-        return SHARD_COST[self.sync]
+        return sync_costs(self.cost)[self.sync - 1]
 
     def enrol(
         self,
@@ -412,7 +423,7 @@ class RunState:
         """编入人格；同一罪人已有别的 人格 时执行替换。
 
         首次领取保留提前获取的 E.G.O. 和残片，按入队等级结算。
-        已编入时沿用手动替换规则，同步从 1 重新开始，
+        手动替换结算原人格返还，同步从 1 重新开始，
         旧人格的 E.G.O. 槽位全部清空。
         """
 
@@ -429,7 +440,11 @@ class RunState:
             identity_id = resolve(code, identity) or None
             if identity_id:
                 identity = catalog()[identity_id]["name_zh"]
+        if cost is None and identity_id and identity_id in catalog():
+            cost = catalog()[identity_id]["cost"]
+        refund = slot.replacement_shards if replacing else 0
         slot.enrol(identity, identity_id=identity_id, sync=1 if replacing else sync, cost=cost)
+        slot.shards += refund or 0
         if replacing:
             for ego in target.egos:
                 ego.clear()

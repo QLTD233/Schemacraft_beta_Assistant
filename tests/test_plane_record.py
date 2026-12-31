@@ -99,5 +99,5 @@ def test_no_records_is_safe(tmp_path: Path) -> None:
 
 
 def test_team_limit_table() -> None:
-    assert [team_limit_for_plane(p) for p in (1, 2, 3, 4, 5)] == [5, 7, 9, 11, 12]
+    assert [team_limit_for_plane(p) for p in (1, 2, 3, 4, 5)] == [5, 7, 9, 12, 12]
     assert team_limit_for_plane(6) == 12

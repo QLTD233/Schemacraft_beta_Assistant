@@ -506,7 +506,7 @@ def read_sync_level(crop_bgr: np.ndarray[Any, Any]) -> tuple[int | None, list[in
     if crop_bgr.size == 0:
         return None, []
     b, g, r = (crop_bgr[:, :, i].astype(np.int32) for i in range(3))
-    mask = ((r > 90) & (g > 55) & (r - b > 40) & (r - g < 130)).astype(np.uint8) * 255
+    mask = ((r > 80) & (g > 48) & (r - b > 32) & (r - g < 145)).astype(np.uint8) * 255
     n, _lab, stats, _cent = cv2.connectedComponentsWithStats(mask, 8)  # type: ignore[call-overload]
     comps: list[tuple[int, int, int]] = []
     for k in range(1, n):
@@ -822,7 +822,7 @@ class RewardScreen:
     def describe(self) -> list[str]:
         lines = [
             f"页面: {'奖励选择' if self.page_ok else '未知'} 卡包等级: {self.pack_level} "
-            f"确定: {'蓝(已就绪)' if self.confirm_blue else '灰'}",
+            f"确定背景（仅供参考）: {'蓝' if self.confirm_blue else '灰'}",
             f"刷新次数 {self.refresh_left}/{self.refresh_total}",
             f"所选项目: {self.selected_text or '（空）'}",
         ]
@@ -840,6 +840,7 @@ def read_reward_screen(
     egos: list[EgoChoice] | None = None,
     skip_names: bool = False,
     read_selection: bool = True,
+    sinner_code: str = "",
     cached: RewardScreen | None = None,
     changed: frozenset[int] = frozenset(),
 ) -> RewardScreen:
@@ -849,7 +850,7 @@ def read_reward_screen(
         return RewardScreen()
     _h, w = bgr.shape[:2]
     scale = w / 2560.0
-    screen = RewardScreen(layout=layout.name if layout else "")
+    screen = RewardScreen(layout=layout.name if layout else "", sinner_code=sinner_code)
 
     t1 = _ocr_any(_crop(bgr, _scale_rect(SIGN_BOXES["refresh_probability"], scale)), expected="刷新概率", reader=reader)
     t2 = _ocr_any(_crop(bgr, _scale_rect(SIGN_BOXES["confirm"], scale)), expected="确定", reader=reader)
@@ -876,6 +877,9 @@ def read_reward_screen(
         screen.sinner_code = cached.sinner_code
     roster = roster if roster is not None else load_choices()
     egos = egos if egos is not None else load_egos()
+    if screen.sinner_code:
+        roster = [c for c in roster if c.sinner == screen.sinner_code]
+        egos = [e for e in egos if e.sinner == screen.sinner_code]
     identity_lexicon = [c.name for c in roster]
     ego_lexicon = [e.name for e in egos]
 
@@ -1149,8 +1153,8 @@ def recheck_conflicts(
             return frame, screen, False
     current = read_reward_screen(fresh, layout=layout, reader=reader, read_selection=read_selection,
                                  cached=screen, changed=frozenset(c.slot for c in conflicts))
-    if not current.page_ok or current.confirm_blue != screen.confirm_blue:
-        log("重拍后奖励界面或选中状态已变化，停止操作")
+    if not current.page_ok:
+        log("重拍后奖励界面已变化，停止操作")
         return fresh, current, False
     for original in conflicts:
         card = current.identities[original.slot - 1]

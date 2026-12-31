@@ -47,7 +47,7 @@ def test_generic_cap_is_per_identity(run):
     update = Update(saved, "swap")
     update.identity("10307", 2, old="10315")
     new = update.state.sinner("03").identity
-    assert (new.sync, new.shards, new.sync_cap) == (3, 0, 4)
+    assert (new.sync, new.shards, new.sync_cap) == (3, 1, 4)
 
 
 def test_generic_does_not_determine_level_or_consume_personal_shards(run):
@@ -144,3 +144,59 @@ def test_reserving_shards_drops_one_weight_without_editing_config(run):
     decision = pickstrategy.choose(Update(run, "pack"), screen, table, 1)
     assert decision.changes[-1]["card_id"] == "10301"
     assert decision.changes[-1]["action"] == "shards"
+
+
+@pytest.mark.parametrize("stored,chosen", [(7, "10302"), (8, "10117"), (10, "10117")])
+def test_reserve_ceiling_is_a_decision_threshold(run, stored, chosen):
+    run.add_shards("03", stored)
+    cards = [card("10302", 3), card("10117", 1)]
+    cards[1].slot = 2
+    weights = PackWeights(identities=[IdentityWeight("10315", 9), IdentityWeight("10117", 6),
+                                      IdentityWeight("10302", 1)], reserve_shards=True,
+                          pending_targets=frozenset({"10315"}))
+    plan = pickstrategy.choose(Update(run, "pack"), rewardpick.RewardScreen(identities=cards), weights, 1)
+    assert plan.changes[0]["card_id"] == chosen
+    assert plan.state.sinner("03").identity.shards == (10 if stored == 7 else stored)
+    assert run.sinner("03").identity.shards == stored
+
+
+def test_third_boss_changes_decision_immediately(run, tmp_path):
+    from schemacraft_assistant.flow.plane_record import advance_plane_after_boss
+
+    run.enrol("03", "主力", identity_id="10315", sync=2)
+    run.add_shards("03", 2)
+    run.save()
+    cards = [card("10302", 1), card("10117", 1)]
+    weights = {"10315": 9, "10117": 5, "10302": 1}
+    assert choose(run, cards, weights).changes[0]["action"] == "shards"
+    advance_plane_after_boss(3, team_path=tmp_path / "no_team.json")
+    after = RunState.load()
+    assert after.plane == 4
+    assert choose(after, cards, weights).changes[0]["action"] == "enlist"
+
+
+@pytest.mark.parametrize("plane", [4, 5])
+def test_late_absolute_weight_beats_gain(run, plane):
+    run.set_plane(plane)
+    run.enrol("03", "过渡", identity_id="10313", sync=3)
+    result = choose(run, [card("10117", 3), card("10315", 1)], {"10315": 8, "10117": 5, "10313": 4})
+    assert result.changes[0]["action"] == "replace"
+    assert result.changes[0]["card_id"] == "10315"
+
+
+def test_late_multiple_picks_keep_one_per_sinner(run):
+    run.set_plane(4)
+    run.enrol("03", "过渡", identity_id="10313", sync=4)
+    result = choose(run, [card("10315", 1), card("10302", 3), card("10117", 1)],
+                    {"10315": 9, "10302": 8, "10313": 7, "10117": 5}, 2)
+    assert {c["card_id"] for c in result.changes} == {"10315", "10117"}
+
+
+def test_frontline_breaks_weight_tie_before_card_level(run):
+    run.set_plane(4)
+    ids = [f"1{n:02d}01" for n in range(4, 12)]
+    for cid in ids:
+        run.enrol(cid[1:3], "队员", identity_id=cid, sync=2)
+    weights = {**dict.fromkeys(ids[:7], 9), "10117": 6, ids[-1]: 6, "10315": 6}
+    result = choose(run, [card("10315", 3), card("10117", 1)], weights)
+    assert result.changes[0]["card_id"] == "10117"

@@ -54,8 +54,8 @@ def read_outcome(bgr: Any) -> Outcome:
         return Outcome("unclear")
     # 报告下方 FAILED 为暗红色，SUCCESS 为暗蓝色。
     b, g, r = cv2.split(banner.astype(np.int16))
-    red = float((r - np.maximum(g, b) > 12).mean())
-    blue = float((b - np.maximum(g, r) > 12).mean())
+    red = float((r - np.maximum(g, b) > 9).mean())
+    blue = float((b - np.maximum(g, r) > 9).mean())
     if red > 0.10 and red > blue * 2:
         return Outcome("exhausted", 0)
     if blue > 0.10 and blue > red * 2:

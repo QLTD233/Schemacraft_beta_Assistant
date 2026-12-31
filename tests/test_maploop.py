@@ -404,3 +404,30 @@ def test_wheel_failure_rechecks_scale_before_rolling():
     now[0] = 11.
     assert loop.step(FakeWindow(), True, 5) == 0
     assert rec.clicks == [maploop.DICE_CLICK]
+
+
+def test_boss_after_roll_late_visibility(monkeypatch, tmp_path):
+    import numpy as np
+
+    from schemacraft_assistant.run.state import RunState
+
+    monkeypatch.setenv("SCHEMACRAFT_RUN_DIR", str(tmp_path))
+    RunState.create(2).save()
+    loop = make_loop(Recorder(), MapReading("?", 4, 0))
+    loop.reset_plane(2)
+    img = np.zeros((1440, 2560, 3), dtype=np.uint8)
+    boss = MapNode(2510, 720, 153, "hint")
+    scan = MapScan(nodes=[boss], edges=[], hint=boss)
+    calls = []
+    monkeypatch.setattr(maploop.plane5, "_verified_boss", lambda *_: calls.append(1) or boss)
+    loop.step(FakeWindow(), img, 2)
+    assert not calls
+    assert loop._boss_target(img, 2, (1280, 720), 197, scan, None) is None
+    assert not (tmp_path / "plane2_hint.json").exists()
+    loop._hint_shift = (2, -1)
+    boss.x = 1674
+    target = loop._boss_target(img, 2, (1280, 720), 197, scan, None)
+    assert (target["dcol"], target["drow"]) == (2, 0)
+    loop._hint_shift = (1, 0)
+    assert loop._boss_target(img, 2, (1280, 720), 197, scan, None)["dcol"] == 1
+    assert len(calls) == 2
