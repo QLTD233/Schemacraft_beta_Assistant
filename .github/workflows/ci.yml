@@ -42,7 +42,11 @@ jobs:
       - name: Tests
         shell: pwsh
         run: |
-          pytest -ra --tb=short | ForEach-Object {
+          # Keep repeated Tk startup on the Tcl/Tk libraries bundled with this Python.
+          $tclRoot = Join-Path $env:pythonLocation "tcl"
+          $env:TCL_LIBRARY = Join-Path $tclRoot "tcl8.6"
+          $env:TK_LIBRARY = Join-Path $tclRoot "tk8.6"
+          python -m pytest -ra --tb=short | ForEach-Object {
             if ($_ -match '^FAILED |^ERROR ') { Write-Host "::error::$_" }
             else { Write-Host $_ }
           }
