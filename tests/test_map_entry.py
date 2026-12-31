@@ -26,7 +26,8 @@ def test_single_exit_step_ignores_unconnected_blue(monkeypatch):
     monkeypatch.setattr(mapscan2, "_edge_score", lambda *_: 1)
     mapscan2.prepare_route_scan(img, scan, (1109, 498))
     assert scan.step == 239
-    assert scan.edges == [(2, 0)]
+    assert len(scan.nodes) == 2  # 无蓝色面积的背景候选已剔除
+    assert scan.edges == [(1, 0)]
 
 
 def test_zoom_immediately_on_every_plane_and_recheck(monkeypatch, tmp_path):
@@ -149,6 +150,8 @@ def test_map_resume_locates_marker_at_default_zoom(monkeypatch):
 
 def test_boss_under_current_is_start_and_blue_turn_is_recovered():
     img = np.zeros((1440, 2560, 3), np.uint8)
+    for x, y in ((1369, 938), (1176, 934), (1158, 1117)):
+        img[y-35:y+35, x-35:x+35, 0] = 255
     img[720:925, 1155:1162, 0] = 255
     img[916:923, 1158:1356, 0] = 255
     here = mapscan2.MapNode(1157, 717, 153, "boss")

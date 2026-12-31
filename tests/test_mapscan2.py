@@ -119,3 +119,21 @@ def test_boss_sp_unconnected_is_only_a_hint() -> None:
     assert scan.hint and (scan.hint.x, scan.hint.y) == (2303, 882)
     assert scan.boss and (scan.boss.x, scan.boss.y) == (965, 206)
     assert scan.special is None
+
+
+def test_area_gate_only_for_unclassified_blue_nodes():
+    import numpy as np
+
+    from schemacraft_assistant.flow.mapscan2 import MapNode, MapScan, _filter_blue_area
+
+    image = np.zeros((160, 800, 3), dtype=np.uint8)
+    image[40:120, 50:100] = (82, 50, 42)  # 4000 个暗蓝像素
+    image[40:120, 250:300] = (82, 50, 42)
+    image[40, 250] = 0
+    image[:, 400:560] = (100, 80, 70)  # 背景灯光
+    nodes = [MapNode(x, 80, 55) for x in (80, 280, 480)]
+    nodes.append(MapNode(680, 80, 55, "rest"))
+    scan = MapScan(nodes=nodes, edges=[(0, 1), (1, 2), (0, 3)])
+    _filter_blue_area(image, scan)
+    assert scan.nodes == [nodes[0], nodes[3]]
+    assert scan.edges == [(0, 1)]

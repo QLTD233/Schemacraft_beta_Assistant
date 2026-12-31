@@ -565,6 +565,29 @@ def _blue_detail_match(gray: Any, node: MapNode) -> bool:
     return True
 
 
+# 最小缩放时，正常蓝格在 120×120 范围内约有 8000 个蓝色像素。
+MIN_BLUE_AREA = 4000
+
+
+def _enough_blue(bgr: Any, node: MapNode) -> bool:
+    x, y = node.x, node.y
+    crop = bgr[max(0, y-60):y+60, max(0, x-60):x+60].astype(np.int16)
+    blue = crop[:, :, 0]
+    # 放宽亮度以保留暗色菱形格，排除背景的青色灯光。
+    mask = (blue > 50) & (blue - np.maximum(crop[:, :, 1], crop[:, :, 2]) > 25)
+    return bool(np.count_nonzero(mask) >= MIN_BLUE_AREA)
+
+
+def _filter_blue_area(bgr: Any, scan: MapScan) -> None:
+    # 只复核没有匹配到图标的候选，避免遮挡、动画令真实图标被误删。
+    keep = [i for i, n in enumerate(scan.nodes) if n.kind != "blue" or _enough_blue(bgr, n)]
+    if len(keep) == len(scan.nodes):
+        return
+    remap = {old: new for new, old in enumerate(keep)}
+    scan.nodes = [scan.nodes[i] for i in keep]
+    scan.edges = [(remap[a], remap[b]) for a, b in scan.edges if a in remap and b in remap]
+
+
 def prepare_route_scan(
     bgr: Any, scan: MapScan, current: tuple[int, int] | None
 ) -> None:
@@ -587,6 +610,7 @@ def prepare_route_scan(
                 tx, ty, confidence = _refine(bgr, load_gray(template), node.x, node.y, half=60)
                 if confidence >= 0.45 and np.hypot(tx - node.x, ty - node.y) <= 30:
                     node.x, node.y = tx, ty
+    _filter_blue_area(bgr, scan)
     if current is None:
         return
     x, y = current
