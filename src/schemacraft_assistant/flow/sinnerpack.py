@@ -116,6 +116,10 @@ class Header:
     picked_identity: int
     picked_ego: int
 
+    def same_selection(self, other: Header) -> bool:
+        return (self.layout == other.layout and self.picked_identity == other.picked_identity
+                and self.picked_ego == other.picked_ego)
+
     def report(self) -> dict[str, Any]:
         return {
             "pack_level": self.level, "layout": self.layout.name,

@@ -1710,11 +1710,13 @@ def cmd_flow_reward(args: argparse.Namespace) -> int:
         if actual is None:
             _emit("未能核对卡包等级或领取数量，停止")
             return 1
-        if boss_header is not None and actual != boss_header:
-            _emit(f"选包结果与画面不符，预期 {boss_header.report()}，实际 {actual.report()}")
-            return 1
-        if boss_header is None:
-            boss_header = actual
+        if boss_header is not None:
+            if not boss_header.same_selection(actual):
+                _emit(f"选包结果与画面不符，预期 {boss_header.report()}，实际 {actual.report()}")
+                return 1
+            if actual.level != boss_header.level:
+                _emit(f"选包页 Lv{boss_header.level}，以奖励页 Lv{actual.level} 为准")
+        boss_header = actual
         if requested not in ("boss", "auto", boss_header.layout.name):
             _emit("指定布局与实际名额不符")
             return 1

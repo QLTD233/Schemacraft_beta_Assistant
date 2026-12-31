@@ -237,6 +237,22 @@ def _blue_digit(bgr: np.ndarray[Any, Any], rect: tuple[int, int, int, int], scal
     return best
 
 
+def _lit_level(crop: np.ndarray[Any, Any]) -> tuple[int | None, float]:
+    """高等级包有蓝色光晕，按字芯亮度分离笔画，避免整块背景匹配成 3。"""
+    if not crop.size:
+        return None, 0.0
+    blue, green, red = cv2.split(crop.astype(np.int16))
+    tint = blue - red > 10
+    peak = np.percentile(green[tint].astype(np.float64), 95) if tint.any() else 0
+    if peak < 90:
+        return None, 0.0
+    glyph = _glyph_from_mask(tint & (green >= peak * 0.8))
+    if glyph is None or glyph.mean() > 0.86:
+        return None, 0.0
+    digit, score = _match_digit(glyph)
+    return (digit, score) if digit in (3, 4, 5, 6) and score >= 0.80 else (None, 0.0)
+
+
 def reward_level(frame: Any) -> tuple[int | None, float]:
     """拆包页菱形底纹也偏蓝，按亮度分离浅色数字，再与原蓝色掩膜择优。"""
     from . import rewardpick as rp
@@ -457,7 +473,10 @@ def read_pack_screen(
         level, ls = _blue_digit(bgr, (cx + 46, cy + 27, 51, 71), scale)
         # 选中卡包会上移，蓝色光效也会与数字相连。单独匹配亮色字形。
         bright = _crop(bgr, (cx + 43, cy + 10, 64, 94), scale)
-        if bright.size:
+        lit, score = _lit_level(bright)
+        if lit is not None:
+            level, ls = lit, score
+        elif bright.size:
             blue, green, red = cv2.split(bright.astype(np.int16))
             glyph = _glyph_from_mask((blue > 155) & (green > 75) & (blue - red > 20))
             if glyph is not None:
@@ -470,7 +489,10 @@ def read_pack_screen(
         screen.fronts.append(pack)
 
     for idx, (bx, by, _bw, _bh) in enumerate(BACK_RECTS, start=1):
-        level, ls = _blue_digit(bgr, (bx + 33, by + 21 + shift, 25, 39), scale)
+        rect = (bx + 33, by + 21 + shift, 25, 39)
+        level, ls = _lit_level(_crop(bgr, rect, scale))
+        if level is None:
+            level, ls = _blue_digit(bgr, rect, scale)
         keyword = clean_keyword(_read_ocr(reader, bgr, (bx + 70, by + 12 + shift, 120, 45), scale))
         per_d, ego_d = read_counts(bgr, bx, back=True, shift=shift)
         screen.backs.append(Pack(idx, True, _as_digit(level, ls), keyword, per_d, ego_d, per_d is not None))

@@ -163,3 +163,21 @@ def test_unpack_timeout_does_not_submit_twice(monkeypatch):
     assert not result["ok"]
     assert clicks == [pack_mod.pack_center(1), pack_mod.button_center()]
     assert "超时" in logs[-1]
+
+
+@pytest.mark.parametrize("digit", [3, 5])
+def test_pack_level_with_blue_glow(digit):
+    glyph = pack_mod._load_digit_templates()[digit][-1]
+    crop = np.full((64, 48, 3), (205, 110, 75), dtype=np.uint8)
+    crop[8:56, 8:40][glyph] = (255, 215, 190)
+    assert pack_mod._lit_level(crop)[0] == digit
+
+
+def test_unpack_only_allows_level_change():
+    from schemacraft_assistant.flow import rewardpick, sinnerpack
+
+    layout = rewardpick.LAYOUTS["2sinner"]
+    expected = sinnerpack.Header(3, layout, 0, 0)
+    assert expected.same_selection(sinnerpack.Header(5, layout, 0, 0))
+    assert not expected.same_selection(sinnerpack.Header(5, layout, 1, 0))
+    assert not expected.same_selection(sinnerpack.Header(5, rewardpick.LAYOUTS["1sinner1ego"], 0, 0))
