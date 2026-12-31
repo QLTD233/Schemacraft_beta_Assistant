@@ -4,7 +4,8 @@ from __future__ import annotations
 import os
 import traceback
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -86,6 +87,40 @@ def clear_failures(folder: Path) -> int:
     return count
 
 
+def _execution_state(flags: int) -> int:
+    import ctypes
+
+    request = ctypes.WinDLL("kernel32").SetThreadExecutionState
+    request.argtypes = [ctypes.c_uint32]
+    request.restype = ctypes.c_uint32
+    return int(request(flags))
+
+
+@contextmanager
+def keep_awake(emit: Callable[[str], None]) -> Iterator[None]:
+    """仅实机任务主线程持有电源请求。进程被强制停止时由 Windows 回收。"""
+    if os.name != "nt":
+        yield
+        return
+    continuous = 0x80000000
+    system_required, display_required = 1, 2
+    try:
+        previous = _execution_state(continuous | system_required | display_required)
+    except (AttributeError, OSError):
+        previous = 0
+    try:
+        emit("任务运行中，已启用防息屏和防自动睡眠" if previous else "未能启用防息屏，任务继续")
+        yield
+    finally:
+        if previous:
+            try:
+                restored = _execution_state(continuous | previous)
+            except (AttributeError, OSError):
+                restored = 0
+            if not restored:
+                emit("未能恢复原电源请求，任务进程退出后由系统释放")
+
+
 def run(command: str, action: Callable[[], int], emit: Callable[[str], None]) -> int:
     """嵌套节点复用本局记录，暂停、正常结束和每周达标不报错。"""
     global _lines, _latest
@@ -96,7 +131,8 @@ def run(command: str, action: Callable[[], int], emit: Callable[[str], None]) ->
     _latest = None
     try:
         try:
-            code = action()
+            with keep_awake(emit):
+                code = action()
         except Exception as exc:
             record(traceback.format_exc())
             emit(f"运行异常 {exc}")

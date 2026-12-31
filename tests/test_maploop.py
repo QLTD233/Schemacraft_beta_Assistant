@@ -431,3 +431,21 @@ def test_boss_after_roll_late_visibility(monkeypatch, tmp_path):
     loop._hint_shift = (1, 0)
     assert loop._boss_target(img, 2, (1280, 720), 197, scan, None)["dcol"] == 1
     assert len(calls) == 2
+
+
+def test_replan_off_grid_blue_after_resume():
+    rec = Recorder()
+
+    def scan(_):
+        return MapScan(nodes=[MapNode(1000, 700, 55, "current"), MapNode(849, 983, 55, "blue"),
+                              MapNode(1000, 897, 55, "battle")], edges=[(0, 2), (1, 2)], step=197)
+
+    loop = make_loop(rec, MapReading("3", 1, 1), scan=scan)
+    loop.reset_plane(2)
+    loop._pending_move = {"offset": (-1, 1), "kind": "blue", "at": 0, "dice": "3", "budget": 2}
+    for tick in (5, 10, 11, 12):
+        loop.clock = lambda now=tick: now
+        assert loop.step(FakeWindow(), None, 2) == 0
+    assert rec.clicks == [(1000, 897)]
+    assert loop._pending_move["at"] == 0
+    assert ((-1, 1), (0, 1)) not in loop._links

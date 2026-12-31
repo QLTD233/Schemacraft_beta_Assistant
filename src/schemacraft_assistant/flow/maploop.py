@@ -56,6 +56,23 @@ def cell_offset(node: Any, current: tuple[float, float], step: float) -> tuple[i
     )
 
 
+def on_grid(node: Any, current: tuple[int, int], step: float, offset: tuple[int, int]) -> bool:
+    dx, dy = offset
+    return bool(max(abs(node.x-current[0]-dx*step), abs(node.y-current[1]-dy*step)) <= step * 0.24)
+
+
+def filter_grid(scan: Any, current: tuple[int, int], step: float) -> None:
+    """背景蓝光可能连续数帧形成假格，先剔除再计算路线和记忆连线。"""
+    indices = [i for i, node in enumerate(scan.nodes)
+               if node.kind not in ("blue", "battle", "elite", "event", "temptation", "rest")
+               or on_grid(node, current, step, cell_offset(node, current, step))]
+    if len(indices) == len(scan.nodes):
+        return
+    mapping = {old: new for new, old in enumerate(indices)}
+    scan.nodes = [scan.nodes[i] for i in indices]
+    scan.edges = [(mapping[i], mapping[j]) for i, j in scan.edges if i in mapping and j in mapping]
+
+
 def shift_visited(
     visited: set[tuple[int, int]], target_offset: tuple[int, int]
 ) -> set[tuple[int, int]]:
@@ -100,6 +117,7 @@ class MapLoop:
     _last_roll_click: float | None = None
     _last_zoom: float | None = None
     _pending_move: dict[str, Any] | None = None
+    _replan: tuple[float, str, int] | None = None
     _candidate: dict[str, Any] | None = None
     _roll_kinds: dict[Cell, str] = field(default_factory=dict)
     _before_roll: int | None = None
@@ -118,6 +136,7 @@ class MapLoop:
         self._rest_done = False
         self._rest_cell = None
         self._links.clear()
+        self._replan = None
         self._roll_kinds.clear()
         self._candidate = None
         self._pending_move = None
@@ -143,6 +162,7 @@ class MapLoop:
         self._candidate = None
         if not page:
             return
+        self._replan = None
         self._roll_kinds.clear()
         self._attempts = self._zoom_count = 0
         self._zoom_since = None
@@ -228,6 +248,7 @@ class MapLoop:
             scan = self.scan_fn(bgr)
             self.prepare_fn(bgr, scan, current)
             add_passed_nodes(bgr, scan, current, self._visited, roll)
+        filter_grid(scan, current, step)
         nodes = list(scan.nodes)
         if not nodes:
             return None
@@ -446,11 +467,22 @@ class MapLoop:
                 for node in scan.nodes:
                     if node.kind != pending["kind"] and {node.kind, pending["kind"]} != {"battle", "blue"}:
                         continue
-                    if max(abs(node.x-current[0]-dx*step), abs(node.y-current[1]-dy*step)) > step*.24:
+                    if not on_grid(node, current, step, (dx, dy)):
                         continue
                     self._log(log, f"骰面未变，重新定位并重试落点 ({node.x},{node.y})")
+                    pending["misses"] = 0
                     self.click_fn(window, int(node.x), int(node.y))
                     break
+                else:
+                    pending["misses"] = pending.get("misses", 0) + 1
+                    if pending["misses"] >= 2:
+                        self._log(log, "骰面和余量未变，连续两次无法复核原落点，按当前骰面重新寻路")
+                        self._pending_move = self._candidate = None
+                        self._replan = (pending["at"], hud.dice, hud.throws + (hud.extra or 0))
+                        self._last_roll_click = now
+                        self._attempts = 0
+                    else:
+                        self._log(log, "原落点未通过网格或类型校验，5 秒后复核")
             return 0
         self._attempts += 1
         if self._last_roll_click is not None and now - self._last_roll_click > ROLL_TIMEOUT:
@@ -468,6 +500,14 @@ class MapLoop:
         extra = int(hud.extra or 0)
         total = throws + extra
         dice = hud.dice
+        if self._replan is not None:
+            started, previous_dice, budget = self._replan
+            if now - started > MOVE_TIMEOUT:
+                self._log(log, "重新寻路超时，保留地图现场")
+                return 1
+            if (dice, total) != (previous_dice, budget):
+                self._candidate = None
+                return 0
         if dice == "?":
             self._zoom_since = None
             self._candidate = None
@@ -565,8 +605,9 @@ class MapLoop:
             "dice": dice, "budget": total,
             "x": decision.x,
             "y": decision.y,
-            "at": self.clock(),
+            "at": self._replan[0] if self._replan else self.clock(),
         }
+        self._replan = None
         self._candidate = None
         return 0
 

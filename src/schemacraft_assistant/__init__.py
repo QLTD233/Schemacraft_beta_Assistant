@@ -16,7 +16,7 @@ turn decisions into clicks.
 
 from __future__ import annotations
 
-__version__ = "0.1.9.0"
+__version__ = "0.1.10.0"
 
 from .config import DEFAULT_RULES, Rules
 from .engine import Engine, IllegalMoveError, MoveEvent, RollEvent
