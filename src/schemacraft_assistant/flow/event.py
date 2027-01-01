@@ -61,6 +61,8 @@ def read(frame: Any, kind: str = "") -> Event:
             continue
         x = 1625 if selected == y else 1720
         label = text(img[y+37:y+80, x:x+(204 if japanese.enabled() else 100)])
+        if not ui_matches("拒绝", label) and not japanese.enabled():
+            label = text(img[y+32:y+85, x-5:x+105])
         if not ui_matches("拒绝", label):
             result = text(img[y+87:y+142, x-54:x+196])
             label = "头目无变化" if "无" in result and ui_matches("头目无变化", result) else ""

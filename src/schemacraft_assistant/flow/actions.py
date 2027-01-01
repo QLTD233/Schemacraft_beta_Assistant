@@ -65,19 +65,37 @@ def weekly_digits(frame: Any) -> tuple[int | None, int | None]:
     slash = digits._load_slash()
     if slash is None:
         return None, None
+    readings: list[list[tuple[float, str]]] = []
     for threshold in (90, 100, 80, 110):
         mask = (roi > threshold).astype(np.uint8) * 255
         parts = sorted(cv2.connectedComponentsWithStats(mask)[2][1:].tolist())
         symbols = []
+        centers = []
         for x, y, w, h, _ in parts:
             if not 27 <= h <= 36:
                 continue
+            centers.append(x + w / 2)
             glyph = cv2.resize(mask[y:y+h, x:x+w], (digits.GLYPH_W, digits.GLYPH_H))
             if digits._iou(glyph, slash) >= 0.75:
                 symbols.append("/")
             else:
                 symbols.append(str(formation._counter_digit(glyph)))
+        readings.append(list(zip(centers, symbols, strict=True)))
         match = re.fullmatch(r"(\d+)/(\d+)", "".join(symbols))
+        if match and 0 <= int(match[1]) <= int(match[2]) and int(match[2]) > 0:
+            return int(match[1]), int(match[2])
+    # 小尺寸下左右两侧字色不同。仅在字形位置一致且没有冲突读数时互补。
+    for ref in readings:
+        if not ref:
+            continue
+        aligned = [row for row in readings if len(row) == len(ref)
+                   and all(abs(a[0]-b[0]) <= 2 for a, b in zip(ref, row, strict=True))]
+        if len(aligned) < 2:
+            continue
+        votes = [{symbol for _, symbol in column if symbol != "None"} for column in zip(*aligned, strict=True)]
+        if not all(len(v) == 1 for v in votes):
+            continue
+        match = re.fullmatch(r"(\d+)/(\d+)", "".join(next(iter(v)) for v in votes))
         if match and 0 <= int(match[1]) <= int(match[2]) and int(match[2]) > 0:
             return int(match[1]), int(match[2])
     return None, None

@@ -56,3 +56,31 @@ def test_transient_frame_failure_is_silent():
     window._grab_raw.side_effect = [CaptureError("empty"), good]
     assert guard.read_frame(window) is good
     log.assert_not_called()
+
+
+@pytest.mark.parametrize("last_failure", [2, 5, 5.1, 12])
+def test_capture_notice_only_after_five_seconds(monkeypatch, last_failure):
+    clock = [0.]
+    log = Mock()
+    guard = recovery.Recovery(log)
+    good = Frame(1, 1, b"abc")
+    window = Mock()
+    failures = iter([0., 0., 2., last_failure, last_failure])
+
+    def grab():
+        instant = next(failures, None)
+        if instant is None:
+            return good
+        clock[0] = instant
+        raise CaptureError("blank")
+
+    window._grab_raw.side_effect = grab
+    monkeypatch.setattr(recovery.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(guard.stop, "wait", lambda _: False)
+    assert guard.read_frame(window) is good
+    if last_failure <= 5:
+        log.assert_not_called()
+    else:
+        assert log.call_count == 2
+        assert "重新抓取未成功" in log.call_args_list[0].args[0]
+        assert "已重新获取游戏画面" in log.call_args_list[1].args[0]

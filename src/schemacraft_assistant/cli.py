@@ -1936,6 +1936,10 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
             return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
         grab_bgr = grab_bgr_current
 
+    def elite_click(x: int, y: int) -> None:
+        assert window is not None
+        click(window, x, y, managed=True)
+
     def handle_elite_growth(frame: Any, *, from_choice: bool = False) -> int:
         from dataclasses import asdict
 
@@ -1981,7 +1985,7 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
         update.shards(target.code, elite.GROWTH_SHARDS)
         if not update.commit(_emit, pending=True):
             return 1
-        click(window, *target.center)
+        elite_click(*target.center)
         selected = wait_frame(grab_bgr, lambda img: img.shape == frame.shape and elitegrowth.on_page(img))
         if selected is None:
             _emit("未能复核精锐成长页，停止")
@@ -1989,8 +1993,10 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
         x, y, bw, bh = elitegrowth.BUTTON
         ratio = selected.shape[1] / 2560
         journal.sent()
-        click(window, round((x + bw // 2) * ratio), round((y + bh // 2) * ratio))
-        return 0 if journal.verify(grab_bgr, _emit) else 1
+        confirm = (round((x + bw // 2) * ratio), round((y + bh // 2) * ratio))
+        elite_click(*confirm)
+        retry = elite.retry_pair(grab_bgr, elitegrowth.on_page, elite_click, target.center, confirm, _emit)
+        return 0 if journal.verify(retry, _emit) else 1
 
     if elitegrowth.on_page(bgr):
         return handle_elite_growth(bgr)
@@ -2111,34 +2117,35 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
     scale = bgr.shape[1] / 2560.0
     boxes = elite.PAGE_BOXES
 
-    def click_option(dec: elite.EliteDecision) -> tuple[int, int] | None:
+    def confirm_with_retry(dec: elite.EliteDecision, *, mark_sent: bool = False) -> Any:
         if dec.option == "replace":
-            pt = elite.target_center(screen, dec)
-            if pt is not None:
-                click(window, *pt)
-            return pt
-        option_key = dec.option if dec.option in boxes else "growth"
-        x, y, w, h = elite.panel_rect(boxes[option_key]) if screen.compact_layout else boxes[option_key]
-        pt = (x + w // 2, y + int(h * 0.55))
-        click(window, round(pt[0] * scale), round(pt[1] * scale))
-        return pt
-
-    def confirm_with_retry(dec: elite.EliteDecision) -> tuple[bool, Any]:
-        if click_option(dec) is None:
-            return False, grab_bgr()
-        for _ in polls():
-            frame = grab_bgr()
-            sc = elite.read_elite_screen(frame)
-            if sc.page_ok:
-                _emit(f"已点击选项 {dec.option}，尝试确认")
-                return True, frame
-        return False, grab_bgr()
-
-    def click_confirm() -> Any:
+            card = elite.target_center(screen, dec)
+            if card is None:
+                return None
+        else:
+            key = dec.option if dec.option in boxes else "growth"
+            x, y, w, h = elite.panel_rect(boxes[key]) if screen.compact_layout else boxes[key]
+            card = (round((x + w // 2) * scale), round((y + int(h * .55)) * scale))
         cx, cy, cw, ch = boxes["confirm"]
-        click(window, round((cx + cw // 2) * scale), round((cy + ch // 2) * scale))
-        time.sleep(1.1)
-        return grab_bgr()
+        confirm = (round((cx + cw // 2) * scale), round((cy + ch // 2) * scale))
+
+        def same(frame: Any) -> bool:
+            title, compact = elite.page_title(frame)
+            return bool(title and compact == screen.compact_layout)
+
+        elite_click(*card)
+        if wait_frame(grab_bgr, same) is None:
+            return None
+        if mark_sent:
+            journal.sent()
+        elite_click(*confirm)
+        retry = elite.retry_pair(grab_bgr, same, elite_click, card, confirm, _emit)
+        frame = None
+        for _ in polls(.65):
+            frame = retry()
+            if not same(frame) or read_replace_dialog(frame):
+                return frame
+        return frame
 
     if not saved_team:
         _emit("缺少本局编队，未执行精锐奖励")
@@ -2164,13 +2171,10 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
             update.identity(active.enlist_id, active.enlist_new_level)
             if not update.commit(_emit, pending=True):
                 return 1
-    ok, bgr = confirm_with_retry(active)
-    if not ok:
+    bgr = confirm_with_retry(active, mark_sent=active.option == "enlist" and not active.enlist_needs_dialog)
+    if bgr is None:
         _emit("未能复核精锐页，停止")
         return 1
-    if active.option == "enlist" and not active.enlist_needs_dialog:
-        journal.sent()
-    bgr = click_confirm()
 
     if active.option == "enlist" and active.enlist_needs_dialog:
         old_slot = saved_team.sinner(active.enlist_id[1:3]).identity
@@ -2235,11 +2239,10 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
                 fb.option = "replace" if fb.replace_gain > 0 else "growth"
             if fb.option == "replace" and not write_exchange(fb):
                 return 1
-            ok2, bgr = confirm_with_retry(fb)
-            if not ok2:
+            bgr = confirm_with_retry(fb)
+            if bgr is None:
                 _emit("改选后未能复核精锐页，停止")
                 return 1
-            bgr = click_confirm()
             active = fb
 
     if active.option == "growth":
@@ -2250,6 +2253,7 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
             return 1
         return handle_elite_growth(bgr, from_choice=True)
 
+    verify_grab = grab_bgr
     if active.option == "replace":
         if not elite.is_replace_detail(bgr):
             bgr = wait_frame(grab_bgr, elite.is_replace_detail)
@@ -2269,17 +2273,20 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
             else:
                 _emit("[读取错误] 详情读卡失败，按主页面位置兜底点选目标卡（不暂停）")
         if pt is not None:
-            click(window, *pt)
+            elite_click(*pt)
             time.sleep(0.9)
             bgr = grab_bgr()
             if not elite.is_replace_detail(bgr):
                 _emit("[读取错误] 选卡后页面变化（不暂停，继续确认）")
         journal.sent()
-        click(window, *elite.detail_confirm_center(bgr.shape[1] / 2560.0))
+        confirm = elite.detail_confirm_center(bgr.shape[1] / 2560.0)
+        elite_click(*confirm)
+        if pt is not None:
+            verify_grab = elite.retry_pair(grab_bgr, elite.is_replace_detail, elite_click, pt, confirm, _emit)
         time.sleep(1.2)
         bgr = grab_bgr()
     if journal.pending().exists():
-        if not journal.verify(grab_bgr, _emit, lambda x, y: click(window, x, y)):
+        if not journal.verify(verify_grab, _emit, lambda x, y: click(window, x, y)):
             return 1
         bgr = grab_bgr()
     if read_replace_dialog(bgr) is not None or elite.is_replace_detail(bgr):

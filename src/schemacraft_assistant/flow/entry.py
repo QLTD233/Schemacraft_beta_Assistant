@@ -90,7 +90,10 @@ def read_entry_button(
         restart_text = first((RESTART_BOX, RESTART_WIDE), lambda value: ui_matches(RESTART, value))
     except OcrUnavailable as exc:
         return EntryReading(error=str(exc))
-    return EntryReading(text=text, restart=ui_matches(RESTART, restart_text))
+    restart = ui_matches(RESTART, restart_text)
+    if restart and text in {"继", "续"}:
+        text = "继续"
+    return EntryReading(text=text, restart=restart)
 
 
 def wait_entry_button(

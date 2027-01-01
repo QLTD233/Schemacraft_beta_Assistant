@@ -5,13 +5,27 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import wraps
 from typing import Any, ParamSpec, cast
 
 from .frame import CaptureError, Frame
 
 P = ParamSpec("P")
+
+
+def analysis_frame(frame: Frame) -> Frame:
+    """运行中的所有识别和重试使用同一坐标系，开发工具仍可读取原图。"""
+    if frame.size == (2560, 1440) or not frame.pixels:
+        return frame
+    if frame.width < 640 or frame.height < 360 or abs(frame.width / frame.height * 9 / 16 - 1) > .06:
+        raise CaptureError(f"游戏画面尺寸异常 {frame.width}×{frame.height}")
+    import cv2
+    import numpy as np
+
+    rgb = np.frombuffer(frame.pixels, np.uint8).reshape(frame.height, frame.width, 3)
+    scaled = cv2.resize(rgb, (2560, 1440), interpolation=cv2.INTER_LINEAR)
+    return replace(frame, width=2560, height=1440, pixels=scaled.tobytes())
 
 
 def _pixels(frame: Frame) -> Any:
@@ -99,23 +113,29 @@ class Recovery:
         self.paused = 0.0
         self.hwnd: int | None = None
 
+        self.native_frame: Frame | None = None
         self.capture_timeout = False
 
     def read_frame(self, window: Any) -> Frame:
         start = time.monotonic()
         attempts = 0
+        notified = False
         try:
             while True:
                 try:
                     frame: Frame = window._grab_raw()
                     if isinstance(frame, Frame) and (not frame.pixels or frame.width <= 0 or frame.height <= 0):
                         raise CaptureError("游戏客户区为空")
-                    if attempts >= 2:
+                    if isinstance(frame, Frame) and current_guard() is self:
+                        self.native_frame = frame
+                        frame = analysis_frame(frame)
+                    if notified:
                         self.log("已重新获取游戏画面，继续运行")
                     self.capture_timeout = False
                     return frame
                 except (CaptureError, OSError) as exc:
-                    remaining = 60 - (time.monotonic() - start)
+                    elapsed = time.monotonic() - start
+                    remaining = 60 - elapsed
                     if self.capture_timeout or remaining <= 0:
                         self.capture_timeout = True
                         raise CaptureError(f"等待 60 秒仍无法获取游戏画面，{exc}") from exc
@@ -128,8 +148,9 @@ class Recovery:
                         except (CaptureError, OSError):
                             pass
                         continue
-                    if attempts == 2:
-                        self.log(f"重新抓取未成功（{exc}），暂停操作并等待画面恢复，最多 60 秒")
+                    if not notified and elapsed > 5:
+                        notified = True
+                        self.log(f"重新抓取未成功（{exc}），已等待 {elapsed:.0f} 秒，最多等待 60 秒")
                     if self.stop.wait(min(1., remaining)):
                         raise CaptureError("抓取已停止") from exc
         finally:

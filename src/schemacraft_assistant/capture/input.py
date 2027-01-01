@@ -13,7 +13,7 @@ import time
 from ctypes import wintypes
 from typing import TYPE_CHECKING
 
-from .recovery import protected
+from .recovery import current_guard, protected
 from .windows import IS_WINDOWS
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -103,8 +103,19 @@ def _position(window: Window, x: float, y: float, *, attempts: int = 40) -> tupl
     raise _MouseBusy("鼠标持续被占用，未发送操作")
 
 
+def client_point(window: Window, x: float, y: float) -> tuple[float, float]:
+    """仅实机流程使用基准坐标。重试记录也保留基准坐标，发送时只换算一次。"""
+    if current_guard() is None:
+        return x, y
+    w, h = window.info.client_size
+    if not (0 <= x < 2560 and 0 <= y < 1440):
+        raise InputError("操作点超出基准画面")
+    return min(w - 1, x * w / 2560), min(h - 1, y * h / 1440)
+
+
 @protected
 def move_to(window: Window, x: float, y: float) -> None:
+    x, y = client_point(window, x, y)
     _post(window, 0x200, 0, round(x), round(y))
 
 
@@ -168,6 +179,7 @@ def _gesture(window: Window, x: float, y: float, *, hold: float = .05,
 def _raw_click(window: Window, x: float, y: float, *, button: str = "left", hold: float = 0.04) -> None:
     if button != "left":
         raise InputError(f"unsupported button {button!r}")
+    x, y = client_point(window, x, y)
     for attempt in range(3):
         try:
             _gesture(window, x, y, hold=hold)
@@ -206,6 +218,8 @@ def wheel(window: Window, notches: int, *, x: float | None = None, y: float | No
         else:
             raise InputError("滚轮暂未取得游戏焦点")
         info = window.refresh()
+        if current_guard() is not None:
+            x, y = client_point(window, 1280 if x is None else x, 720 if y is None else y)
         cx = info.client_width // 2 if x is None else round(x)
         cy = info.client_height // 2 if y is None else round(y)
         old = _cursor()
@@ -237,7 +251,7 @@ def wheel(window: Window, notches: int, *, x: float | None = None, y: float | No
 @protected
 def drag(window: Window, x0: float, y0: float, x1: float, y1: float, *,
          steps: int = 14, delay: float = .012) -> None:
-    _gesture(window, x0, y0, end=(x1, y1), steps=steps, delay=delay)
+    _gesture(window, *client_point(window, x0, y0), end=client_point(window, x1, y1), steps=steps, delay=delay)
 
 
 def pan_delta(map_dx: float, map_dy: float, *, ratio: float = PAN_RATIO) -> tuple[float, float]:
@@ -266,6 +280,8 @@ def pan_view(
     info = window.info
     cx = info.client_width / 2
     cy = info.client_height / 2
+    if current_guard() is not None:
+        cx, cy = 1280, 720
     remaining_x, remaining_y = map_dx, map_dy
     drags = 0
     while abs(remaining_x) > 1 or abs(remaining_y) > 1:

@@ -72,6 +72,10 @@ def grab_game(window: Any) -> Any:
 
 def _click_scaled(window: Any, x: float, y: float, **kwargs: Any) -> Any:
     """把 2560×1440 基准坐标换算成真实客户区坐标后点击。"""
+    from ..capture.recovery import current_guard
+
+    if current_guard() is not None:
+        return click(window, x, y, **kwargs)
     info = getattr(window, "info", None)
     real_w = int(getattr(info, "client_width", 2560) or 2560)
     real_h = int(getattr(info, "client_height", 1440) or 1440)
@@ -176,6 +180,9 @@ def connecting(img: Any) -> bool:
 
 
 def observe(img: Any, *, after_battle: bool = False, entry_kind: str = "") -> tuple[str, int]:
+    # 离线复核、旧续跑及直接调用也可能传入原尺寸截图。
+    if isinstance(img, np.ndarray) and img.shape[:2] in {(900, 1600), (1080, 1920), (720, 1280)}:
+        img = cv2.resize(img, (2560, 1440))
     if after_battle and pack.on_pack_page(img):
         return "pack", 0
 
@@ -207,7 +214,7 @@ def observe(img: Any, *, after_battle: bool = False, entry_kind: str = "") -> tu
         return "clearance", 0
     if not after_battle and pack.on_pack_page(img):
         return "pack", 0
-    if (ui_matches("刷新", text(rp.SIGN_BOXES["refresh_probability"]))
+    if (ui_matches("刷新", rp.refresh_label(img))
             and ui_matches("确定", text(rp.SIGN_BOXES["confirm"]))):
         return "reward", 0
     if elite.page_title(img)[0] and ui_matches("确认", text(elite.PAGE_BOXES["confirm"])):

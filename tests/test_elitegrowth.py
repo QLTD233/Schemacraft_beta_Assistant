@@ -74,7 +74,8 @@ def test_elite_growth_clicks(tmp_path, monkeypatch, map_frame):
     monkeypatch.setattr("schemacraft_assistant.capture.windows.enable_dpi_awareness", Mock())
     monkeypatch.setattr("schemacraft_assistant.capture.input.click", click)
     monkeypatch.setattr("time.sleep", Mock())
-    def check_before_click(*_):
+    def check_before_click(*_, managed=False):
+        assert managed
         assert state.RunState.load().sinner("10").identity.sync == 3
 
     click.side_effect = check_before_click

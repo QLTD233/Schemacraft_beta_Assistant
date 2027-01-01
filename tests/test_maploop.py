@@ -449,3 +449,31 @@ def test_replan_off_grid_blue_after_resume():
     assert rec.clicks == [(1000, 897)]
     assert loop._pending_move["at"] == 0
     assert ((-1, 1), (0, 1)) not in loop._links
+
+
+def test_missing_boss_edge_probe_rechecks_map(monkeypatch):
+    rec = Recorder()
+    now = [0.]
+    def scan(_):
+        return MapScan(nodes=[MapNode(1000, 700, 55, "current"), MapNode(1000, 493, 55, "boss")],
+                       edges=[], step=197.)
+    loop = make_loop(rec, MapReading("1", 0, 0), scan=scan, clock=lambda: now[0])
+    monkeypatch.setattr(loop, "_boss_target", lambda *_: None)
+    loop.reset_plane(2)
+    for _ in range(2):
+        assert loop.step(None, None, 2) == 0
+    assert not rec.clicks
+    loop.note_page("rest")
+    for _ in range(2):
+        assert loop.step(None, None, 2) == 0
+    assert rec.clicks == [(1000, 503)]
+    assert loop.snapshot()["move"]["probe"]
+    now[0] = 5.1
+    assert loop.step(None, None, 2) == 0
+    assert not loop.snapshot()["move"]
+    assert loop._visited == {(0, 0)}
+    for _ in range(2):
+        assert loop.step(None, None, 2) == 0
+    assert rec.clicks == [(1000, 503)] * 2
+    loop.note_page("boss")
+    assert loop._visited == {(0, 0), (0, 1)}

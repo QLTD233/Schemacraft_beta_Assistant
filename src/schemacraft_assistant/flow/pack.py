@@ -608,7 +608,7 @@ def reward_ready(frame: Any) -> bool:
     scale = frame.shape[1] / 2560
     level, score = reward_level(frame)
     return (bool(level) and score >= 0.70
-            and ui_matches("刷新", rp._ocr_any(_crop(frame, rp.SIGN_BOXES["refresh_probability"], scale)))
+            and ui_matches("刷新", rp.refresh_label(frame, scale))
             and ui_matches("确定", rp._ocr_any(_crop(frame, rp.SIGN_BOXES["confirm"], scale))))
 
 

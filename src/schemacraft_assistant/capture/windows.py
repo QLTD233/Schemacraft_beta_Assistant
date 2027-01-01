@@ -528,10 +528,11 @@ class Window:
 
     def grab(self) -> Frame:
         from ..app.diagnostics import remember
-        from .recovery import capture
+        from .recovery import capture, current_guard
 
         frame = capture(self)
-        remember(frame)
+        guard = current_guard()
+        remember(guard.native_frame if guard and guard.native_frame else frame)
         return frame
 
     def _grab_raw(self) -> Frame:

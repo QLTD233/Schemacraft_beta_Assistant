@@ -14,7 +14,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -353,6 +353,38 @@ def _confirm_blue(bgr: np.ndarray[Any, Any], scale: float) -> tuple[bool, float,
     mean = float(depth.mean())
     frac = float((depth > 30).mean())
     return (mean >= 30.0 or frac >= 0.2), mean, frac
+
+
+def retry_pair(
+    grab: Callable[[], Any], same_page: Callable[[Any], bool],
+    click: Callable[[int, int], None], card: tuple[int, int], confirm: tuple[int, int],
+    log: Callable[[str], None],
+) -> Callable[[], Any]:
+    """首次确认后复用原等待时限。只补点，不重算奖励或重复预写。"""
+    import time
+
+    from ..capture.recovery import active_time
+    from .replace import read_replace_dialog
+
+    due = active_time() + 10
+
+    def read() -> Any:
+        nonlocal due
+        frame = grab()
+        if active_time() < due or not same_page(frame) or read_replace_dialog(frame):
+            return frame
+        log("精锐奖励仍在原页，重新点选原卡面并确认")
+        next_attempt = active_time() + 5
+        click(*card)
+        time.sleep(.55)
+        frame = grab()
+        if same_page(frame) and not read_replace_dialog(frame):
+            click(*confirm)
+            time.sleep(.8)
+            frame = grab()
+        due = next_attempt
+        return frame
+    return read
 
 
 def page_title(bgr: Any, reader: Any = None) -> tuple[str, bool]:

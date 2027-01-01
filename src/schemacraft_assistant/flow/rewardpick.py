@@ -676,6 +676,16 @@ def _ocr_any(
     return _call_reader(reader, raw, expected=expected)
 
 
+def refresh_label(bgr: Any, scale: float = 1., reader: Any = None) -> str:
+    box = SIGN_BOXES["refresh_probability"]
+    label = _ocr_any(_crop(bgr, _scale_rect(box, scale)), expected="刷新概率", reader=reader)
+    if not ui_matches("刷新", label) and "概率" in label:
+        x, y, w, h = box
+        expanded = (x-5, y-6, w+10, h+12)
+        return _ocr_any(_crop(bgr, _scale_rect(expanded, scale)), expected="刷新概率", reader=reader)
+    return label
+
+
 def _ocr_mask_expected(
     mask: np.ndarray[Any, Any],
     *,
@@ -920,7 +930,7 @@ def read_reward_screen(
     scale = w / 2560.0
     screen = RewardScreen(layout=layout.name if layout else "", sinner_code=sinner_code)
 
-    t1 = _ocr_any(_crop(bgr, _scale_rect(SIGN_BOXES["refresh_probability"], scale)), expected="刷新概率", reader=reader)
+    t1 = refresh_label(bgr, scale, reader)
     t2 = _ocr_any(_crop(bgr, _scale_rect(SIGN_BOXES["confirm"], scale)), expected="确定", reader=reader)
     screen.refresh_text = _compact(t1)
     screen.refresh_left, screen.refresh_total = pack.read_counter(bgr, pack.REWARD_COUNTER, reader or read_region)

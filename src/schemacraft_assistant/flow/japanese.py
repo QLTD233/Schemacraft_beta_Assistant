@@ -73,8 +73,14 @@ def templates() -> dict[tuple[int, int], list[tuple[Any, str]]]:
 def fixed(img: Any) -> str:
     for tpl, label in templates().get(img.shape[:2], []):
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        if cv2.matchTemplate(gray, tpl, cv2.TM_CCOEFF_NORMED)[0, 0] >= 0.93:
+        score = cv2.matchTemplate(gray, tpl, cv2.TM_CCOEFF_NORMED)[0, 0]
+        if score >= .93:
             return str(label)
+        # 小窗口恢复到基准尺寸后笔画边缘变软，仅对接近命中的文字复核。
+        if score >= .80 and label in {"拒绝", "随机编队"}:
+            soft = cv2.GaussianBlur(tpl, (5, 5), 1.)
+            if cv2.matchTemplate(gray, soft, cv2.TM_CCOEFF_NORMED)[0, 0] >= .93:
+                return str(label)
     return ""
 
 

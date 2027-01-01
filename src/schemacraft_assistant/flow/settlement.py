@@ -46,7 +46,8 @@ def read(frame: Any) -> Reading:
         return x + w // 2, y + h // 2
 
     # 经验弹窗后方仍能看到上一页的标题与按钮。
-    if ui_matches("通行证等级提升", rp._compact(rp._ocr_any(crop(XP_TITLE)))):
+    title = rp._compact(rp._ocr_any(crop(XP_TITLE)))
+    if ui_matches("通行证等级提升", title) or (title.startswith("通") and title.endswith("等级提升")):
         return Reading("experience", point=confirm(XP_OK))
     if not ui_matches("最终战斗结果", rp._compact(rp._ocr_any(crop(TITLE)))):
         return Reading()

@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from ..capture.input import InputError, click, wheel
@@ -320,6 +320,27 @@ class MapLoop:
                         and i != graph.boss and depth.get(i, depth[current_node]) < depth[current_node]]
                 if back:
                     node_index = min(back, key=lambda i: (depth[i], live[i], i))
+        probe = False
+        if node_index is None:
+            # 只在本帧临时图中补一条边，不向本局记忆写入推测的连线。
+            missing = []
+            for i, cell in enumerate(cells):
+                if i in live or abs(cell[0]) + abs(cell[1]) != 1 or nodes[i].kind == "hint":
+                    continue
+                if not on_grid(nodes[i], current, step, cell):
+                    continue
+                edge = (min((0, 0), cell), max((0, 0), cell))
+                if i == graph.boss:
+                    if self._rest_done and self._rest_cell == (0, 0):
+                        missing.append(i)
+                elif edge in self._links or cell == self._rest_cell:
+                    missing.append(i)
+            if len(missing) == 1:
+                i = missing[0]
+                graph.link(current_node, i)
+                trial = replace(state, visited=visited | {j for j, c in enumerate(cells) if c in self._visited})
+                node_index = route.STRATEGIES[strategy](trial, int(roll))
+                probe = node_index is not None
         if node_index is None:
             return None
         node = nodes[node_index]
@@ -331,6 +352,7 @@ class MapLoop:
             offset=cell_offset(node, (cx, cy), step),
             roll=int(roll),
             strategy=strategy,
+            reason="probe" if probe else "",
         )
 
     # ---- 第5图式首领方向（仅进入第5层后记录一次）----
@@ -452,6 +474,12 @@ class MapLoop:
                     return 0
                 if "dice" in pending and (hud.dice != pending["dice"] or
                         hud.throws + (hud.extra or 0) != pending["budget"]):
+                    return 0
+                if pending.get("probe"):
+                    self._log(log, "试点后未出现进入页，重新读取地图并按原骰面寻路")
+                    self._pending_move = self._candidate = None
+                    self._replan = (pending["at"], hud.dice, hud.throws + (hud.extra or 0))
+                    self._attempts = 0
                     return 0
                 here = self.locate_fn(bgr)
                 if not here:
@@ -579,7 +607,14 @@ class MapLoop:
             return 0
         # 蓝色发光强度变化时同一战斗格可能在 blue / battle 间切换，与路由分类保持一致。
         kind = "battle" if decision.kind == "blue" else decision.kind
-        key = (decision.offset, kind, roll, throws, extra)
+        probe = decision.reason == "probe"
+        if probe:
+            decision.x = round(cx + decision.offset[0] * step)
+            decision.y = round(cy + decision.offset[1] * step)
+            if not (32 <= decision.x < 2528 and 32 <= decision.y < 1408):
+                self._candidate = None
+                return 0
+        key = (decision.offset, kind, roll, throws, extra, probe)
         if (
             self._candidate is None
             or self._candidate["key"] != key
@@ -594,6 +629,8 @@ class MapLoop:
         if log:
             nodes = [(i, n.kind, cell_offset(n, (cx, cy), step)) for i, n in enumerate(scan.nodes)]
             log(f"地图节点（编号、类型、偏移）{nodes}，连线 {scan.edges}，休整 {self._rest_cell}")
+        if probe:
+            self._log(log, "缺少一条连线，按本局记录试点，等待进入表象")
         self.click_fn(window, decision.x, decision.y)
         log and log(
             f"骰子 {roll}（剩余投掷 {throws} + 额外 {extra}，策略 {decision.strategy}）→ "
@@ -601,7 +638,7 @@ class MapLoop:
         )
         self._pending_move = {
             "offset": decision.offset,
-            "kind": decision.kind,
+            "kind": decision.kind, "probe": probe,
             "dice": dice, "budget": total,
             "x": decision.x,
             "y": decision.y,
