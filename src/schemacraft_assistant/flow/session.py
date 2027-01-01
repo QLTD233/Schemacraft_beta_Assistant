@@ -181,7 +181,7 @@ def connecting(img: Any) -> bool:
 
 def observe(img: Any, *, after_battle: bool = False, entry_kind: str = "") -> tuple[str, int]:
     # 离线复核、旧续跑及直接调用也可能传入原尺寸截图。
-    if isinstance(img, np.ndarray) and img.shape[:2] in {(900, 1600), (1080, 1920), (720, 1280)}:
+    if isinstance(img, np.ndarray) and tuple(map(int, img.shape[:2])) in {(900, 1600), (1080, 1920), (720, 1280)}:
         img = cv2.resize(img, (2560, 1440))
     if after_battle and pack.on_pack_page(img):
         return "pack", 0

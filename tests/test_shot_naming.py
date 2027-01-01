@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import tkinter
 
 import pytest
 
 from schemacraft_assistant.capture.png import write_rgb_png
-from schemacraft_assistant.tools.shot_gui import ShotApp, _parse
+from schemacraft_assistant.tools.shot_gui import _parse
 from schemacraft_assistant.tools.shot_gui import main as shot_main
 from schemacraft_assistant.tools.shot_naming import (
     NamingError,
@@ -93,23 +95,31 @@ def test_prepare_path_uses_folder_rule(tmp_path) -> None:
 
 
 def test_gui_saves_and_continues(tmp_path) -> None:
-    try:
-        root = tkinter.Tk()
-        root.destroy()
-    except Exception:
-        pytest.skip("no display for tkinter")
     seed = tmp_path / "seed.png"
     _png(seed)
     folder = tmp_path / "shots"
-    args = _parse(["--image", str(seed), "--folder", str(folder), "--no-auto"])
-    app = ShotApp(args)
-    try:
-        app.update()
-        app._refresh()
-        app._shoot()
-        app._shoot()
-    finally:
-        app.destroy()
+    # 独立解释器运行真实截图窗口，避免与其他界面测试共用 Tcl 初始化状态。
+    if sys.platform != "win32":
+        try:
+            root = tkinter.Tk()
+            root.destroy()
+        except tkinter.TclError:
+            pytest.skip("no display for tkinter")
+    script = """
+import sys
+from schemacraft_assistant.tools.shot_gui import ShotApp, _parse
+
+app = ShotApp(_parse(sys.argv[1:]))
+try:
+    app.update()
+    app._refresh()
+    app._shoot()
+    app._shoot()
+finally:
+    app.destroy()
+"""
+    subprocess.run([sys.executable, "-c", script, "--image", str(seed), "--folder", str(folder), "--no-auto"],
+                   check=True, timeout=60)
     names = sorted(item.name for item in folder.iterdir())
     assert names == ["naming_rules.json", "shot_001.png", "shot_002.png"]
     payload = json.loads((folder / "naming_rules.json").read_text(encoding="utf-8"))
