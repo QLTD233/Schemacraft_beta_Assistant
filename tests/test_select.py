@@ -158,3 +158,24 @@ def test_ready_count_without_button_highlight(monkeypatch):
     assert stub.start_ready() == (1168, 1308)
     monkeypatch.setattr(stub, "read_slots", lambda: (3, 0))
     assert stub.start_ready() is None
+
+
+@pytest.mark.parametrize("width,height", [(2560, 1440), (1920, 1080), (1600, 900), (1280, 720)])
+def test_initial_selection_coordinates(monkeypatch, width, height):
+    from schemacraft_assistant.flow import select
+
+    frame = SimpleNamespace(width=width, height=height, pixels=bytes(width * height * 3))
+    window = SimpleNamespace(grab=lambda: frame)
+    selector = Selector(SimpleNamespace(spec=lambda key: None), window)
+    clicks = []
+    monkeypatch.setattr(select, "click", lambda win, x, y, **kw: clicks.append((x, y)))
+    assert selector.grab()[0].shape == (1440, 2560, 3)
+    assert selector.read_slots() == (None, None)
+    selector._click(1854, 1319)
+    assert clicks == [(round(1854 * width / 2560), round(1319 * height / 1440))]
+
+
+def test_pair_search_outside_image():
+    from schemacraft_assistant.flow.digits import find_pairs
+
+    assert find_pairs(np.zeros((1080, 1920, 3), np.uint8)) == []

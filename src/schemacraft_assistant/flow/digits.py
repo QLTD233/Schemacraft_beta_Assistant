@@ -238,6 +238,8 @@ def find_pairs(
     if not engine.templates:
         return []
     y0, y1 = max(0, band[0]), min(rgb.shape[0], band[1])
+    if y0 >= y1 or not rgb.shape[1]:
+        return []
     band_img = rgb[y0:y1]
     bright = band_img.max(axis=2).astype(np.uint8)
     _ok, binary = cv2.threshold(bright, 140, 255, cv2.THRESH_BINARY)

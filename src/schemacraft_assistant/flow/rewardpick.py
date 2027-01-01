@@ -314,6 +314,13 @@ def _ocr_name(
     best = _choose_name_candidate(texts, lexicon)
     if lexicon and _lexicon_best(best, lexicon) >= 0.90:
         return best
+    if lexicon:
+        # 矮卡姓名下沿紧贴裁剪边界。白字补黑边，避免扩大原框引入同步行。
+        padded = cv2.copyMakeBorder(_white_rgb(crop_bgr), 15, 15, 20, 20, cv2.BORDER_CONSTANT)
+        texts.append(_call_reader(reader, padded))
+        best = _choose_name_candidate(texts, lexicon)
+        if _lexicon_best(best, lexicon) >= 0.90:
+            return best
     # 兜底：原图 / 2 倍放大再 OCR（用于白字细、压暗或选中态的卡）
     texts.append(_call_reader(reader, cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2RGB)))
     try:
@@ -603,6 +610,14 @@ def read_shard_info(crop_bgr: np.ndarray[Any, Any], *, reader: Any = None) -> tu
     text = _compact(_ocr_any(crop_bgr, reader=reader)).replace("＋", "+")
     generic = True if ui_matches("泛用残片", text) else False if text.startswith("残片") else None
     match = re.search(r"(?:残片|残|片)\+?(\d+)", text) or re.search(r"\+(\d+)", text)
+    if match and len(match[1]) > 1 and reader is None:
+        # 右侧圆角可能被读作额外一位；仅当内框独立读出单个数字才采用。
+        width = crop_bgr.shape[1]
+        inner = crop_bgr[:, round(width * .16):round(width * .83)]
+        retry = _compact(_ocr_any(inner)).replace("＋", "+")
+        single = re.fullmatch(r"(?:泛用)?残片[+]?([1-4])", retry)
+        if single:
+            return int(single[1]), generic
     return (int(match[1]) if match else None), generic
 
 
@@ -632,6 +647,16 @@ def read_rarity(crop_bgr: np.ndarray[Any, Any], *, reader: Any = None) -> str:
 
     if crop_bgr.size == 0:
         return ""
+    # 两个字母经常被 OCR 忽略；同名 E.G.O 可能有不同稀有度，先核对字形。
+    tpl = _card_template("rarity_he") if reader is None else None
+    if tpl is not None:
+        height, width = crop_bgr.shape[:2]
+        crop = (cv2.resize(crop_bgr, (round(width * 42 / height), 42))
+                if height < tpl.shape[0] else crop_bgr)
+        if crop.shape[1] >= tpl.shape[1]:
+            scores = cv2.matchTemplate(cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY), tpl, cv2.TM_CCOEFF_NORMED)
+            if scores.max() >= 0.88:
+                return "he"
     gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
     texts: list[str] = []
     # 原始与灰度/阈值
@@ -936,6 +961,11 @@ def read_reward_screen(
             ecard.candidates = [c for c, _s in ematches]
             if ematches:
                 ecard.candidate_score = ematches[0][1]
+                # HE 短标签有时没有 OCR 输出。只在精确命名且候选一致时补全。
+                if not ecard.rarity and ecard.candidate_score == 1.0:
+                    rarities = {e.rarity.lower() for e in ecard.candidates}
+                    if len(rarities) == 1:
+                        ecard.rarity = rarities.pop()
         screen.egos.append(ecard)
     return screen
 

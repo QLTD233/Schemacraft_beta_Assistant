@@ -140,14 +140,19 @@ class Selector:
         self._log = log or (lambda _message: None)
         self.digits = DigitTemplates()
         self.key = f"{scenario}/{step}"
+        self._client_size = (2560, 1440)
 
     # ---- 画面 -------------------------------------------------------
     def grab(self) -> tuple[np.ndarray[Any, Any], ScreenSpec]:
         frame = self.window.grab()
-        if frame.pixels is None:
+        if not frame.pixels or frame.width <= 0 or frame.height <= 0:
             raise SelectError("截图没有像素")
         # Frame.pixels 已经是 RGB（windows.capture 出口就是 RGB），不要再反一次。
-        rgb = np.frombuffer(frame.pixels, np.uint8).reshape(frame.height, frame.width, 3)
+        rgb: np.ndarray[Any, Any] = np.frombuffer(frame.pixels, np.uint8).reshape(frame.height, frame.width, 3)
+        # 初始编队的数字、罪人标、卡面及垃圾桶统一使用模板坐标，仅在输入边界换算。
+        self._client_size = (frame.width, frame.height)
+        if self._client_size != (2560, 1440):
+            rgb = cv2.resize(rgb, (2560, 1440), interpolation=cv2.INTER_LINEAR)
         spec = self.book.spec(self.key)
         return rgb, spec
 
@@ -165,7 +170,8 @@ class Selector:
 
     def _click(self, x: int, y: int) -> None:
         try:
-            click(self.window, x, y, managed=True)
+            width, height = self._client_size
+            click(self.window, round(x * width / 2560), round(y * height / 1440), managed=True)
         except InputError as exc:  # pragma: no cover - 需要真窗口
             raise SelectError(f"点击失败 ({x},{y}): {exc}") from exc
 

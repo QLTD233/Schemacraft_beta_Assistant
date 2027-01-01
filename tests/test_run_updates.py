@@ -303,3 +303,60 @@ def test_identity_change_keeps_last_confirmed_front(run, tmp_path):
     path.write_text(json.dumps(data), encoding="utf8")
     assert recorded_team(RunState.load()).order == [3]
     assert not recorded_team(RunState.create(plane=5, run_id="new")).formed
+
+
+@pytest.mark.parametrize("left,right,refund,sync,shards", [
+    (3, 3, 2, 4, 0), (3, 2, 2, 3, 0), (None, 3, 1, 3, 2), (1, 2, 0, 2, 1),
+])
+def test_elite_second_replacement(run, left, right, refund, sync, shards):
+    run.enrol("04", "W公司 3级 清扫人员", identity_id="10405", cost=2, sync=2)
+    run.add_shards("04", 1)
+    update = Update(run, "elite_enlist")
+    update.elite_replacement("10412", "10405", left, right)
+    slot = update.state.sinner("04").identity
+    assert (slot.identity_id, slot.sync, slot.shards) == ("10412", sync, shards)
+    assert update.changes[-1]["refund"] == refund
+    assert update.changes[-1]["initial_sync"] == right
+    assert run.sinner("04").identity.sync == 2
+    assert run.sinner("04").identity.shards == 1
+
+
+def test_elite_second_wrong_old_identity(run):
+    run.enrol("04", "W公司 3级 清扫人员", identity_id="10405", cost=2, sync=2)
+    update = Update(run, "elite_enlist")
+    with pytest.raises(RunStateError):
+        update.elite_replacement("10412", "10403", 3, 3)
+    assert not update.changes
+
+
+@pytest.mark.parametrize("code,old,new,bank,sync,left", [
+    ("04", "10403", "10405", 1, 3, 0),
+    ("11", "11104", "11110", 0, 2, 1),
+])
+def test_elite_exchange_keeps_level_and_refunds(run, code, old, new, bank, sync, left):
+    run.enrol(code, catalog()[old]["name_zh"], identity_id=old, cost=2, sync=2)
+    run.add_shards(code, bank)
+    change = Update(run, "elite_replace")
+    change.identity(new, None, old=old, exchange=True)
+    assert change.changes[-1]["refund"] == 1
+    slot = change.state.sinner(code).identity
+    assert (slot.sync, slot.shards) == (sync, left)
+    if code == "04":
+        second = Update(change.state, "elite_enlist")
+        second.elite_replacement("10412", new, 3, 3)
+        result = second.state.sinner(code).identity
+        assert (result.sync, result.shards) == (3, 2)
+
+
+@pytest.mark.parametrize("old,new,refund,sync,left", [
+    ("10403", "10412", 2, 3, 2),
+    ("10412", "10403", 3, 4, 0),
+])
+def test_elite_exchange_refunds_old_cost_then_levels_at_new_cost(run, old, new, refund, sync, left):
+    item = catalog()[old]
+    run.enrol("04", item["name_zh"], identity_id=old, cost=item["cost"], sync=3)
+    update = Update(run, "elite_replace")
+    update.identity(new, None, old=old, exchange=True)
+    assert update.changes[-1]["refund"] == refund
+    slot = update.state.sinner("04").identity
+    assert (slot.sync, slot.shards) == (sync, left)

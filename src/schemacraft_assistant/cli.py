@@ -2173,36 +2173,39 @@ def cmd_flow_elite(args: argparse.Namespace) -> int:
     bgr = click_confirm()
 
     if active.option == "enlist" and active.enlist_needs_dialog:
+        old_slot = saved_team.sinner(active.enlist_id[1:3]).identity
+        if not active.enlist_remove_id or old_slot.identity_id != active.enlist_remove_id:
+            _emit("精锐第二项替换前人格与本局记录不符，停止")
+            return 1
         dlg = read_replace_dialog(bgr)
-        if dlg is None or not dlg.old_level or not dlg.new_level or dlg.kind == "unknown":
+        if not dlg or dlg.kind != "identity" or not dlg.new_level or not (dlg.old_level or old_slot.sync):
             for _ in polls():
                 bgr = grab_bgr()
                 dlg = read_replace_dialog(bgr)
-                if dlg and dlg.old_level and dlg.new_level and dlg.kind != "unknown":
+                if dlg and dlg.kind == "identity" and dlg.new_level and (dlg.old_level or old_slot.sync):
                     break
-        if dlg is None:
-            _emit("尚未确认替换决策，未写入")
-            return 1
-        _emit(dlg.describe())
-        if dlg.kind != "identity" or not dlg.old_level or not dlg.new_level:
+        if not dlg or dlg.kind != "identity" or not dlg.new_level or not (dlg.old_level or old_slot.sync):
             _emit("精锐第二项替换类型或同步等级未确认，停止")
             return 1
+        _emit(dlg.describe())
+        old_level = dlg.old_level or old_slot.sync
+        if dlg.old_level is None:
+            _emit(f"左卡等级未读清，按原人格记录 Lv{old_level} 计算返还")
+        elif old_slot.sync != old_level:
+            _emit(f"原人格记录 Lv{old_slot.sync}，按弹窗左卡 Lv{old_level} 计算返还")
         final = elite.decide_elite(
-            screen, ctx, enlist_old_level=dlg.old_level, enlist_new_level=dlg.new_level
+            screen, ctx, enlist_old_level=old_level, enlist_new_level=dlg.new_level
         )
         for line in final.describe():
             _emit(line)
-        if (
-            final.option == "enlist"
-            and not final.blocked_enlist
-            and dlg.old_level is not None
-            and dlg.new_level is not None
-        ):
-            old_slot = saved_team.sinner(final.enlist_id[1:3]).identity
-            if old_slot.sync != dlg.old_level or old_slot.identity_id != final.enlist_remove_id:
-                _emit("弹窗与原人格记录不符，停止")
+        if final.option == "enlist" and not final.blocked_enlist:
+            if final.enlist_id != active.enlist_id or final.enlist_remove_id != active.enlist_remove_id:
+                _emit("精锐第二项替换对象发生变化，停止")
                 return 1
-            update.identity(final.enlist_id, final.enlist_new_level, old=final.enlist_remove_id)
+            update.elite_replacement(final.enlist_id, final.enlist_remove_id, old_level, dlg.new_level)
+            change = update.changes[-1]
+            _emit(f"精锐第二项替换，原有 {old_slot.shards} + 返还 {change['refund']} 残片，"
+                  f"新卡 Lv{dlg.new_level} → Lv{change['sync']}，剩余 {change['shards']}")
             if not update.commit(_emit, pending=True):
                 return 1
             journal.sent()

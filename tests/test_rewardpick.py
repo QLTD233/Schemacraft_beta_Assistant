@@ -197,3 +197,20 @@ def test_cost_digits_on_real_screens() -> None:
     digit, score = rp.read_cost_digit(rp._crop(bgr2, cost_rect))
     assert digit == 3
     assert score > 0.8
+
+
+def test_name_padding_recovers_text_touching_bottom():
+    def reader(rgb, **kwargs):
+        return "裴廓德号船长" if rgb.shape[:2] == (110, 305) else "0广"
+
+    crop = np.zeros((80, 265, 3), np.uint8)
+    crop[-28:, 20:245] = 220
+    assert rp._ocr_name(crop, reader=reader, lexicon=["裴廓德号 船长"]) == "裴廓德号船长"
+
+
+def test_he_label_on_dimmed_card():
+    tpl = rp._card_template("rarity_he")
+    assert tpl is not None
+    crop = np.zeros((42, 124, 3), np.uint8)
+    crop[2:39, 35:80] = tpl[:, :, None] // 2
+    assert rp.read_rarity(crop) == "he"

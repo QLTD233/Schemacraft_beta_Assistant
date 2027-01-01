@@ -99,12 +99,13 @@ class Update:
             if not slot.enlisted or slot.identity_id != old or cid == old:
                 raise RunStateError("替换前人格与本局记录不符")
             if exchange:
+                # 精锐第一项继承原同步等级，但仍按换下人格的费用和等级返还。
                 level = slot.sync
-            else:
-                if level is None or slot.replacement_shards is None:
-                    raise RunStateError("未核对替换等级")
-                refund = slot.replacement_shards
-                slot.shards += refund
+            returned = slot.replacement_shards
+            if level is None or returned is None:
+                raise RunStateError("未核对替换等级")
+            refund = returned
+            slot.shards += refund
             slot.enrol(item["name_zh"], identity_id=cid, cost=item["cost"], sync=level)
             if level == 4:
                 slot.shards = 0
@@ -126,6 +127,22 @@ class Update:
         self.refresh = True
         self.changes.append({"sinner": code, "id": cid, "old": old, "refund": refund,
                              "sync": slot.sync, "shards": slot.shards})
+
+    def elite_replacement(self, cid: str, old: str, old_level: int | None, new_level: int) -> None:
+        """第二项同罪人替换。仅在预写副本校正左卡，用右卡等级结算普通替换。"""
+        if not old or not cid or old[1:3] != cid[1:3]:
+            raise RunStateError("精锐替换对象不符")
+        slot = self.state.sinner(cid[1:3]).identity
+        if slot.identity_id != old or cid == old:
+            raise RunStateError("精锐替换前人格与本局记录不符")
+        recorded = slot.sync
+        observed = old_level if old_level is not None else recorded
+        if observed not in (1, 2, 3, 4) or new_level not in (1, 2, 3, 4):
+            raise RunStateError("精锐替换同步等级未确认")
+        slot.sync = observed
+        self.identity(cid, new_level, old=old)
+        self.changes[-1].update(action="replace", recorded_sync=recorded, old_sync=observed,
+                                initial_sync=new_level)
 
     def ego(self, eid: str) -> None:
         item = catalog().get(eid)

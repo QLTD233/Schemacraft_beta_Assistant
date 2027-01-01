@@ -142,7 +142,7 @@ class EliteScreen:
         ]
         lines.extend(f"  g{c.slot}: {c.label()} cost{c.cost}" for c in self.replacements)
         lines.append(
-            f"编入: {self.enlist.label()} cost{self.enlist.cost}"
+            f"第二项候选: {self.enlist.label()} cost{self.enlist.cost}"
             + (" [已达编队上限]" if self.enlist_limit else "")
         )
         return lines
@@ -562,11 +562,12 @@ class EliteDecision:
             extra = ""
             if self.enlist_remove_id:
                 extra = (
-                    f"；替换 {self.enlist_remove_id}"
+                    f"；换下 {self.enlist_remove_id}"
                     f"（等级 {self.enlist_old_level}→{self.enlist_new_level}，"
                     f"残片相对成长 {self.enlist_shard_delta:+d}）"
                 )
-            lines.append(f"  编入 {self.enlist_id} (提升 {self.enlist_gain}){extra}")
+            action = "替换为" if self.enlist_remove_id else "新增编入"
+            lines.append(f"  第二项{action} {self.enlist_id} (提升 {self.enlist_gain}){extra}")
         replace_note = f"（不可选：{self.blocked_replace}）" if self.blocked_replace else ""
         enlist_note = f"（不可选：{self.blocked_enlist}）" if self.blocked_enlist else ""
         ls = [
@@ -666,7 +667,7 @@ def _decide_enlist(
         if old_level is None or new_level is None:
             # 主页面看不到替换弹窗里的等级：先按可尝试提升处理，打开弹窗后再最终决定
             d.enlist_gain = ctx.score(enlist_id) - ctx.score(victim) + 100_000
-            d.reasons.append("编入需打开替换弹窗读取新旧等级")
+            d.reasons.append("第二项为同罪人替换，需打开弹窗读取新旧等级")
             return
         old_cost = ctx.displayed_costs.get(victim, ctx.costs.get(victim))
         refund = replacement_refund(victim, old_cost, old_level)
@@ -749,7 +750,7 @@ def decide_elite(
 ) -> EliteDecision:
     """按权重 + 残片经济决定 替换人格 / 编入（可能替换）/ 成长 / 拒绝。
 
-    * 选项 1「替换人格」是同罪人换人格，不改变等级与残片，只比较权重；
+    * 选项 1「替换人格」是同罪人换人格，继承同步并结算返还，选择时只比较权重；
     * 选项 2「人格出战」可能触发替换弹窗：按旧人格费用和同步等级返还残片、新人格以弹窗等级加入；
       主页面阶段传 ``enlist_old_level``/``enlist_new_level`` 可在离线图片直接评估，
       实机流程会先打开弹窗读取等级后再用真实值重新决策。
@@ -762,7 +763,7 @@ def decide_elite(
     cur_score = ctx.score(current_choice.identity_id) if current_choice else None
     cur_name_l = rp.clean_name(current_choice.name).lower() if current_choice else ""
 
-    # 1) 替换人格（不改变等级/残片）
+    # 1) 替换人格（继承同步，写入时结算返还）
     best_card: EliteCard | None = None
     best_choice: IdentityChoice | None = None
     best_score = -10**18
