@@ -182,11 +182,11 @@ def install(helper: Path, old_hash: str) -> None:
                 if retry == 59:
                     raise
                 time.sleep(0.5)
-        try:
-            launch(target, "--cleanup-update", checksum)
-        except OSError:
-            os.replace(backup, target)
-            raise
+    try:
+        launch(target, "--cleanup-update", checksum)
+    except OSError:
+        os.replace(backup, target)
+        raise
 
 
 def cleanup(exe: Path, checksum: str) -> None:

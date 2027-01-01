@@ -41,7 +41,7 @@ def _team() -> list[TeamSlot]:
 
 def test_roundtrip(tmp_path: Path) -> None:
     path = tmp_path / "app_config.json"
-    config = AppConfig(initial_team=_team(), priority=_team()[0], manual_boss_4=True)
+    config = AppConfig(initial_team=_team(), priority=_team()[0], manual_boss_5=True)
     save_config(config, path)
     loaded = load_config(path)
     assert loaded == config
@@ -169,12 +169,13 @@ def test_default_orders() -> None:
 
 @pytest.mark.parametrize("mode", ["single", "weekly", "continuous"])
 def test_modes_replace_old_overrides(mode: str) -> None:
-    cfg = AppConfig(initial_team=_team(), priority=_team()[0], run_mode=mode, manual_boss_4=True)
-    data = dict(cfg.to_dict(), boss_pack_sinner_3="03", boss_pack_sinner_4="05")
+    cfg = AppConfig(initial_team=_team(), priority=_team()[0], run_mode=mode, manual_boss_5=True)
+    data = dict(cfg.to_dict(), manual_boss_4=True, boss_pack_sinner_3="03", boss_pack_sinner_4="05")
     assert AppConfig.from_dict(data) == cfg
     cmd = build_flow_command(cfg)
     assert cmd[cmd.index("--run-mode") + 1] == mode
-    assert "--manual-boss-4" in cmd and "--manual-boss-5" not in cmd
+    assert "--manual-boss-4" not in cmd
+    assert ("--manual-boss-5" in cmd) == (mode == "single")
     assert not any("boss-pack-sinner" in arg for arg in cmd)
 
 

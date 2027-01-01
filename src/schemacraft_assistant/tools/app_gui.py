@@ -44,6 +44,9 @@ from schemacraft_assistant.tools import app_theme
 
 ROOT = paths.root()
 DEFAULT_CONFIG = ROOT / "userdata" / "app_config.json"
+# 仅发布重要公告时更改此标识，普通版本更新不重置用户的选择。
+NOTICE_ID = "v0.1.17"
+RESOLUTION_LABELS = {r: r if r == "2560×1440" else f"{r}（未测试）" for r in RESOLUTIONS}
 DEFAULT_WINDOW = "LimbusCompany"
 DEFAULT_CLASS = "UnityWndClass"
 
@@ -99,7 +102,6 @@ class AppWindow(tk.Tk):
         self._priority_identity = tk.StringVar()
         self._route = tk.StringVar(value=self._config.route_mode)
         self._guard_ryoshu = tk.BooleanVar(value=self._config.guard_ryoshu)
-        self._boss4 = tk.BooleanVar(value=self._config.manual_boss_4)
         self._boss5 = tk.BooleanVar(value=self._config.manual_boss_5)
         self._mode = tk.StringVar()
         self._resolution = tk.StringVar()
@@ -113,6 +115,64 @@ class AppWindow(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         if getattr(sys, "frozen", False):
             self.after_idle(self._check_update)
+
+    def _show_notice(self, *, automatic: bool = False) -> None:
+        saved = ROOT / "userdata" / "dismissed-notice.txt"
+        try:
+            hidden = saved.read_text("utf8").strip() == NOTICE_ID
+        except (OSError, UnicodeError):
+            hidden = False
+        if automatic and hidden:
+            return
+        dialog = tk.Toplevel(self)
+        dialog.withdraw()
+        dialog.title("重要公告")
+        dialog.transient(self)
+        body = ttk.Frame(dialog, padding=20)
+        body.pack(fill="both", expand=True)
+        ttk.Label(body, text=f"{NOTICE_ID}   更新公告", font=("Microsoft YaHei UI", 15, "bold")).pack(anchor="w")
+        sections = (
+            ("配置文件夹调整",
+             "首次安装会创建 SchemacraftAssistantData。旧版目录中若有 data、userdata、failures 以外的文件夹，"
+             "也会启用这个独立目录，保留原文件。原配置正常显示时无需操作。"
+             "若自建策略未显示，请到「高级设置」对应页点击「导入」，从原 data/strategy/weights 下选择 JSON 文件。"
+             "基础设置和续跑记录保存在原 userdata 中，不会自动迁入新目录。"),
+            ("网盘下载与更新",
+             "退出助手后，将网盘中的 SchemacraftAssistant.exe 覆盖到原位置，保留所有数据文件夹。"
+             "网盘提供完整程序。自建策略只补充缺少的条目，已有权重和排序保留。"
+             "使用助手内的「更新」时，匹配到差分包才会增量下载。"),
+            ("首领战与结算",
+             "移除第四层手动接管。第五层手动接管仅在单次构筑生效，勾选后任务会在首领战进入页结束。"
+             "最终结算和经验结算点击未生效时会重试。"),
+        )
+        for heading, text in sections:
+            ttk.Label(body, text=heading, font=("Microsoft YaHei UI", 11, "bold")).pack(anchor="w", pady=(12, 3))
+            ttk.Label(body, text=text, wraplength=530, justify="left").pack(anchor="w")
+        row = ttk.Frame(body)
+        row.pack(fill="x", pady=(18, 0))
+        skip = tk.BooleanVar(dialog, value=hidden)
+        ttk.Checkbutton(row, text="下次重要公告前不再显示", variable=skip).pack(side="left")
+
+        def close() -> None:
+            try:
+                if skip.get():
+                    saved.parent.mkdir(parents=True, exist_ok=True)
+                    saved.write_text(NOTICE_ID, encoding="utf8")
+                elif hidden:
+                    saved.unlink(missing_ok=True)
+            except OSError as exc:
+                self._log(f"无法保存公告偏好，{exc}")
+            dialog.destroy()
+
+        ttk.Button(row, text="知道了", command=close).pack(side="right")
+        dialog.protocol("WM_DELETE_WINDOW", close)
+        dialog.bind("<Escape>", lambda _: close())
+        dialog.update_idletasks()
+        x = max(0, self.winfo_rootx() + (self.winfo_width() - dialog.winfo_reqwidth()) // 2)
+        y = max(0, self.winfo_rooty() + (self.winfo_height() - dialog.winfo_reqheight()) // 2)
+        dialog.geometry(f"+{x}+{y}")
+        dialog.deiconify()
+        dialog.grab_set()
 
     def _apply_theme(self) -> None:
         colors = app_theme.resolve(self._theme.get())
@@ -202,7 +262,7 @@ class AppWindow(tk.Tk):
         settings = ttk.LabelFrame(left, text="脚本设置", padding=8)
         settings.pack(fill="x", pady=(0, 8))
         for label, values, var in (
-            ("游戏画面", RESOLUTIONS, self._resolution),
+            ("游戏画面", tuple(RESOLUTION_LABELS.values()), self._resolution),
             ("作战模式", tuple(RUN_MODES.values()), self._mode),
             ("界面主题", ("跟随系统", "浅色", "深色"), self._theme),
             ("游戏语言", ("中文", "日语（未测试）"), self._language),
@@ -221,6 +281,7 @@ class AppWindow(tk.Tk):
         ttk.Button(row1, text="高级设置", command=self._show_advanced).pack(side="left", padx=8)
         self._update_button = ttk.Button(row1, text="检查更新", command=self._check_update)
         self._update_button.pack(side="left")
+        ttk.Button(row1, text="公告", width=6, command=self._show_notice).pack(side="left", padx=6)
         row3 = ttk.Frame(actions)
         row3.pack(fill="x", pady=(2, 0))
         self._run_button = tk.Button(
@@ -283,11 +344,17 @@ class AppWindow(tk.Tk):
 
         extra = ttk.LabelFrame(left, text="额外选项（连续通关不建议勾选）", padding=8)
         extra.pack(fill="x", pady=(0, 8))
-        ttk.Checkbutton(extra, text="第 4 图式手动进行首领战", variable=self._boss4).pack(anchor="w")
-        ttk.Checkbutton(extra, text="第 5 图式手动进行首领战", variable=self._boss5).pack(anchor="w")
+        boss = ttk.Checkbutton(extra, text="第 5 图式首领战手动接管（仅单次构筑）", variable=self._boss5)
+        boss.pack(anchor="w")
+
+        def sync_boss(*_: str) -> None:
+            boss.configure(state="normal" if self._mode.get() == RUN_MODES["single"] else "disabled")
+
+        self._mode.trace_add("write", sync_boss)
+        sync_boss()
         ttk.Label(
             extra,
-            text="勾选后请手动编队、战斗和重试。战斗结束后请停留在战斗报告页。",
+            text="单次构筑勾选后，助手在第五层首领战进入页结束任务，由你点击进入。",
             wraplength=780,
             justify="left",
             style="Muted.TLabel",
@@ -369,12 +436,11 @@ class AppWindow(tk.Tk):
             )
         self._route.set(config.route_mode if config.route_mode in ("recommended", "custom") else "recommended")
         self._guard_ryoshu.set(config.guard_ryoshu)
-        self._boss4.set(config.manual_boss_4)
         self._boss5.set(config.manual_boss_5)
         self._mode.set(RUN_MODES[config.run_mode])
         self._language.set(config.game_language)
         self._theme.set(config.theme)
-        self._resolution.set(config.resolution if config.resolution in RESOLUTIONS else RESOLUTIONS[0])
+        self._resolution.set(RESOLUTION_LABELS.get(config.resolution, RESOLUTIONS[0]))
         self._refresh_combos(preserve_priority=True)
 
     def _sinner_text(self, sinner: str) -> str:
@@ -397,7 +463,6 @@ class AppWindow(tk.Tk):
             priority=priority,
             route_mode=self._route.get(),
             guard_ryoshu=self._guard_ryoshu.get(),
-            manual_boss_4=bool(self._boss4.get()),
             manual_boss_5=bool(self._boss5.get()),
             ego_strategy=self._advanced.saved_strategy("egos") if self._advanced else self._config.ego_strategy,
             pack_strategy=self._advanced.saved_strategy("packs") if self._advanced else self._config.pack_strategy,
@@ -407,7 +472,7 @@ class AppWindow(tk.Tk):
                 else self._config.strategy
             ),
             run_mode=next(key for key, label in RUN_MODES.items() if label == self._mode.get()),
-            resolution=self._resolution.get() or RESOLUTIONS[0],
+            resolution=self._resolution.get().removesuffix("（未测试）") or RESOLUTIONS[0],
             lock_resolution=True,
             game_language=self._language.get(),
             theme=self._theme.get(),
@@ -573,7 +638,8 @@ class AppWindow(tk.Tk):
             else:
                 self.after(0, self._downloaded, updater.stage(exe, release))
         except Exception as exc:
-            self.after(0, self._end_update, f"更新未完成，{exc}")
+            self.after(0, self._end_update, f"更新未完成，{exc}。"
+                       "可退出助手后用可信来源的同名新版 exe 覆盖原文件，保留 data 和 userdata。")
 
     def _end_update(self, text: str) -> None:
         self._updating = False
@@ -642,6 +708,7 @@ class AppWindow(tk.Tk):
             return
         self._log("启动： " + " ".join(command))
         env = dict(os.environ)
+        env["SCHEMACRAFT_ROOT"] = str(ROOT)
         env["SCHEMACRAFT_LANGUAGE"] = "ja" if config.game_language == "日语（未测试）" else "zh"
         env["SCHEMACRAFT_APP_CONFIG"] = str(self._config_path.resolve())
         src = str(ROOT / "src")
@@ -811,6 +878,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     if args.start:
         app.after(850, app._start)
+    else:
+        app.after(200, partial(app._show_notice, automatic=True))
     app.mainloop()
     return 0
 

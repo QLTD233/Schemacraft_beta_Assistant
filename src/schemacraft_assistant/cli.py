@@ -1012,7 +1012,7 @@ def cmd_flow_boot(args: argparse.Namespace) -> int:
     if not mode or args.dry_run:
         code = start_one()
         return 0 if code == WEEKLY_DONE else code
-    manual = {n for n in (4, 5) if getattr(args, f"manual_boss_{n}", False)}
+    manual = {5} if mode == "single" and getattr(args, "manual_boss_5", False) else set()
     return supervise(
         window, start_one, mode, manual, log,
         lambda command: _node_action(args, command),
@@ -1051,7 +1051,7 @@ def _finish_node(args: argparse.Namespace, window: Any, kind: str = "") -> int:
     from .flow import plane_record, session
 
     cfg = runtime_config(paths.root())
-    manual = {n for n in (4, 5) if getattr(cfg, f"manual_boss_{n}")}
+    manual = {5} if cfg.run_mode == "single" and cfg.manual_boss_5 else set()
     plane = args.plane or plane_record.recorded_plane()
     if not plane:
         _emit("请指定 --plane 或先建立本局记录")
@@ -3910,7 +3910,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_boot.add_argument("--max-weekly-xp", type=int, default=None)
     p_boot.add_argument("--run-mode", choices=("single", "weekly", "continuous"))
     p_boot.add_argument("--route-mode", choices=("recommended", "custom"), default="recommended")
-    p_boot.add_argument("--manual-boss-4", action="store_true")
     p_boot.add_argument("--manual-boss-5", action="store_true")
     p_boot.add_argument("--resolution", default="2560x1440", help="目标画面尺寸，如 2560x1440")
     p_boot.add_argument("--lock-resolution", action="store_true", default=True,

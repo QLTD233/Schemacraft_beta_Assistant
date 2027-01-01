@@ -7,21 +7,33 @@ import pytest
 from schemacraft_assistant.flow import actions, session
 
 
-@pytest.mark.parametrize("floor", [4, 5])
-def test_manual_boss_waits_for_report(floor):
+@pytest.mark.parametrize("mode,floor,stop", [
+    ("single", 5, True), ("single", 4, False), ("weekly", 5, False), ("continuous", 5, False),
+])
+def test_manual_boss_entry(monkeypatch, tmp_path, mode, floor, stop):
+    monkeypatch.setenv("SCHEMACRAFT_RUN_DIR", str(tmp_path))
+    frames = iter(["boss", "result"])
+    monkeypatch.setattr(session, "grab_game", lambda _: next(frames))
+    monkeypatch.setattr(session.time, "sleep", lambda _: None)
+    monkeypatch.setattr(session, "observe", lambda page, **kw: (page, 0))
+    result = session.settlement.Reading("result", "构筑成功", True, (20, 30))
+    monkeypatch.setattr(session.settlement, "read",
+                        lambda frame: result if frame == "result" else session.settlement.Reading())
+    monkeypatch.setattr(session.settlement, "run", Mock(return_value=True))
+    click = Mock()
+    monkeypatch.setattr(session, "_click_scaled", click)
+    assert session.monitor(None, session.Progress(floor), mode, {4, 5}, print, Mock()) == 0
+    assert click.call_count == int(not stop)
+
+
+def test_ordinary_battle():
+    floor = 5
     p = session.Progress(floor)
-    for page in ("boss", "unknown"):
-        assert session.decide(p, (page, floor), {floor}, print) is None
-        assert session.decide(p, ("formation", 8), {floor}, print) is None
-        assert session.decide(p, ("retry", 2), {floor}, print) is None
-        assert session.decide(p, ("formation", 8), {floor}, print) is None
-    assert session.decide(p, ("victory", 0), {floor}, print) == (2275, 1300)
-    assert session.decide(p, ("victory", 0), {floor}, print) is None
-    session.decide(p, ("ordinary", floor), {floor}, print)
-    assert session.decide(p, ("formation", 8), {floor}, print) == (2283, 1297)
-    assert session.decide(p, ("retry", 2), {floor}, print) == (1860, 1314)
-    assert session.decide(p, ("retry", 2), {floor}, print) is None
-    assert session.decide(p, ("exhausted", 0), {floor}, print) == (2275, 1300)
+    session.decide(p, ("ordinary", floor), print)
+    assert session.decide(p, ("formation", 8), print) == (2283, 1297)
+    assert session.decide(p, ("retry", 2), print) == (1860, 1314)
+    assert session.decide(p, ("retry", 2), print) is None
+    assert session.decide(p, ("exhausted", 0), print) == (2275, 1300)
 
 
 def test_checkpoint_across_restart(tmp_path, monkeypatch):
@@ -67,21 +79,16 @@ def test_weekly_gate(weekly, xp, code, monkeypatch):
     assert a.click.called == (code == 0)
 
 
-def test_manual_retry_to_settlement(monkeypatch, tmp_path):
+@pytest.mark.parametrize("page", ["formation", "retry"])
+def test_manual_boss_resume(monkeypatch, tmp_path, page):
     monkeypatch.setenv("SCHEMACRAFT_RUN_DIR", str(tmp_path))
-    frames = iter(["formation", "formation", "retry", "retry", "formation", "formation",
-                   "victory", "victory", "result"])
-    monkeypatch.setattr(session, "grab_game", lambda _: next(frames))
-    monkeypatch.setattr(session.time, "sleep", lambda _: None)
-    monkeypatch.setattr(session, "observe", lambda page, **kw: (page, {"formation": 8, "retry": 2}.get(page, 0)))
-    result = session.settlement.Reading("result", "构筑成功", True, (20, 30))
-    monkeypatch.setattr(session.settlement, "read",
-                        lambda frame: result if frame == "result" else session.settlement.Reading())
-    monkeypatch.setattr(session.settlement, "run", Mock(return_value=True))
+    monkeypatch.setattr(session, "grab_game", lambda _: page)
+    monkeypatch.setattr(session, "observe", lambda page, **kw: (page, 2))
+    monkeypatch.setattr(session.settlement, "read", lambda _: session.settlement.Reading())
     click = Mock()
-    monkeypatch.setattr(session, "click", click)
-    assert session.monitor(None, session.Progress(5, "boss"), "single", {5}, print) == 0
-    click.assert_called_once_with(None, 2275, 1300, managed=True)
+    monkeypatch.setattr(session, "_click_scaled", click)
+    assert session.monitor(None, session.Progress(5, "boss"), "single", {5}, print, Mock()) == 0
+    click.assert_not_called()
 
 
 def test_reward_dispatch_once_per_page(monkeypatch, tmp_path):

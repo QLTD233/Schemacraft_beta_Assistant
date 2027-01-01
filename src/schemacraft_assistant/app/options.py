@@ -161,9 +161,7 @@ def build_flow_command(
     command += ["--run-mode", config.run_mode]
     if config.run_mode != "single":
         command += ["--route-mode", getattr(config, "route_mode", "recommended")]
-    if config.manual_boss_4:
-        command.append("--manual-boss-4")
-    if config.manual_boss_5:
+    if config.run_mode == "single" and config.manual_boss_5:
         command.append("--manual-boss-5")
     command += ["--resolution", config.resolution.replace("×", "x")]
     if getattr(config, "lock_resolution", False):

@@ -91,9 +91,6 @@ class Progress:
     settled_plane: int = 0
     event_kind: str = ""
 
-    def manual(self, floors: set[int]) -> bool:
-        # 编队本身看不到战斗类型。漏掉入口时也保留人工控制。
-        return self.plane in floors and self.encounter != "ordinary"
 
 
 def preview(img: Any) -> Any:
@@ -142,7 +139,7 @@ def restore(img: Any, mode: str, manual: set[int]) -> Progress:
     state = RunState.load()
     progress = Progress(**data["progress"])
     if (state.run_id != data["run"] or state.plane != data["plane"]
-            or data["mode"] != mode or data["manual"] != sorted(manual)):
+            or data["mode"] != mode or (mode == "single" and (5 in data["manual"]) != (5 in manual))):
         raise ValueError("局次、层数或作战选项与暂停时不符，已保留暂停记录")
     diff = cv2.absdiff(preview(img), np.asarray(data["preview"], dtype=np.uint8))
     saved = data.get("map")
@@ -235,7 +232,7 @@ def observe(img: Any, *, after_battle: bool = False, entry_kind: str = "") -> tu
     return "", 0
 
 
-def decide(p: Progress, seen: tuple[str, int], manual: set[int], log: Callable[[str], None]) -> tuple[int, int] | None:
+def decide(p: Progress, seen: tuple[str, int], log: Callable[[str], None]) -> tuple[int, int] | None:
     page, n = seen
     if page in ("ordinary", "boss", "unknown"):
         p.boss_reward = False
@@ -245,18 +242,14 @@ def decide(p: Progress, seen: tuple[str, int], manual: set[int], log: Callable[[
             p.plane = n
     elif page == "formation":
         p.confirmed = p.waiting_clearance = False
-        if p.manual(manual):
-            log(f"第 {p.plane} 层，等待手动编队、战斗及重试")
-        elif not n:
+        if not n:
             log("未核实满编，请手动编队")
         elif not p.started:
             p.started = True
             log("参战人数已满，开始战斗")
             return 2283, 1297
     elif page == "retry":
-        if p.manual(manual):
-            log("等待手动重试")
-        elif 0 < n < p.last_retry:
+        if 0 < n < p.last_retry:
             p.last_retry, p.started = n, False
             log(f"点击重试，剩余 {n} 次")
             return 1860, 1314
@@ -343,6 +336,15 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             quick_map = (hud.dice in ("1", "2", "3") and hud.throws is not None
                          and hud.dice_score >= .78 and hud.throws_score >= .75)
         seen = ("map", 0) if quick_map else observe(img, after_battle=post_battle, entry_kind=entry_kind)
+        if mode == "single" and 5 in manual:
+            entrance = seen[0] in ("boss", "unknown")
+            floor = (seen[1] or p.plane) if entrance else p.plane
+            boss = seen[0] == "boss" or (
+                seen[0] in ("unknown", "formation", "retry") and (entry_kind or p.encounter) == "boss"
+            )
+            if floor == 5 and boss:
+                log("已到第五层首领战，任务结束，请手动接管")
+                return 0
         if post_battle and p.confirmed and seen[0] == "victory" and not last[0]:
             last = seen
         if post_battle and (not seen[0] or seen == last):
@@ -368,7 +370,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
                 repeat = (2275, 1300)
             elif page in entrances:
                 repeat = (2248, 1290)
-            elif page == "formation" and p.started and seen[1] and not p.manual(manual):
+            elif page == "formation" and p.started and seen[1]:
                 repeat = (2283, 1297)
             if repeat and not connecting(img):
                 check = grab_game(window)
@@ -410,7 +412,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             p.waiting_clearance = p.confirmed = p.boss_reward = p.started = False
             p.encounter = ""
             p.last_retry = 3
-        if until_map and active_time() - since > (1800 if p.started or p.manual(manual) else 60):
+        if until_map and active_time() - since > (1800 if p.started else 60):
             log(f"节点未能确认退出，最后识别页面为 {last[0] or '未知'}，停止")
             return 1
         if map_frames == 1 or (until_map and page == "map"):
@@ -428,7 +430,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             if page != "map":
                 since = active_time()
             reform = not seen[1]
-            if page == "formation" and execute_reward and not p.manual(manual):
+            if page == "formation" and execute_reward:
                 run = current()
                 if defense.required(run):
                     reform = True
@@ -459,7 +461,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
             reward_plane = p.plane if p.waiting_clearance else p.plane - 1
             kind = p.encounter
             point = None
-            if execute_reward and page == "formation" and reform and not p.manual(manual):
+            if execute_reward and page == "formation" and reform:
                 if not p.started:
                     if execute_reward(["flow-form", "--plane", str(p.plane), "--force"]):
                         log("编队未通过核对，停止")
@@ -468,7 +470,7 @@ def monitor(window: Any, p: Progress, mode: str, manual: set[int], log: Callable
                     p.confirmed = p.waiting_clearance = False
                     handled = True
             else:
-                point = decide(p, seen, manual, log)
+                point = decide(p, seen, log)
             if execute_reward and page in ("ordinary", "boss", "unknown"):
                 point = (2248, 1290)
                 log("已核对进入表象，点击进入")

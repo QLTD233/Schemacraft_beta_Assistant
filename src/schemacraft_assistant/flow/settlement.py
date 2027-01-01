@@ -8,7 +8,8 @@ from typing import Any
 import cv2
 
 from ..app.diagnostics import settlement_frame
-from ..waiting import polls
+from ..capture.recovery import active_time
+from ..waiting import PAGE_TIMEOUT, polls
 from . import clearance, entry
 from . import rewardpick as rp
 from .labels import ui_matches
@@ -82,33 +83,36 @@ def at_home(frame: Any) -> bool:
 def run(
     state: Reading, grab: Callable[[], Any], click: Callable[[int, int], None], log: Callable[[str], None],
 ) -> bool:
-    """每个按钮只点一次。等待加载时不重复提交，也不自动开始下一局。"""
-    if state.point is None:
-        return False
-    if state.page == "result":
+    """只在仍能确认同一结算页和按钮时补点，经验弹窗独立计时。"""
+    from .session import connecting
+
+    while state.page in ("result", "experience") and state.point:
+        result = state.page == "result"
+        label = "最终战斗结果" if result else "通行证等级提升"
+        log(f"确认{label}")
         click(*state.point)
-        for i, _ in enumerate(polls(0.5)):
+        start = active_time()
+        retry_at = start + 5
+        for i in polls(0.5):
             frame = grab()
-            if i in (0, 1, 2, 3, 5, 8, 12):
+            if result and i in (0, 1, 2, 3, 5, 8, 12):
                 settlement_frame(frame, f"after_result_{i:02d}")
-            state = read(frame)
-            if state.page == "experience":
-                settlement_frame(frame, "experience")
-            if state.page == "experience" and state.point:
-                break
-            if state.page == "unknown" and at_home(frame):
-                log("已直接返回图式构筑首页")
+            if connecting(frame):
+                continue
+            observed = read(frame)
+            if observed.page == "unknown" and at_home(frame):
+                log("已直接返回图式构筑首页" if result else "已返回图式构筑首页")
                 return True
+            if result and observed.page == "experience" and observed.point:
+                settlement_frame(frame, "experience")
+                state = observed
+                break
+            now = active_time()
+            if retry_at <= now < start + PAGE_TIMEOUT and observed == state and observed.point:
+                log(f"{label}仍在原页，重新点击确认")
+                click(*observed.point)
+                retry_at = active_time() + 5
         else:
-            log("未确认进入经验结算页或首页，停止")
+            log(f"{label}确认后未检测到下一页，停止")
             return False
-    if state.page != "experience" or state.point is None:
-        return False
-    log("确认通行证等级提升")
-    click(*state.point)
-    for _ in polls(0.5):
-        if at_home(grab()):
-            log("已返回图式构筑首页")
-            return True
-    log("未确认返回首页，停止")
     return False

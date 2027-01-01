@@ -6,20 +6,60 @@ import hashlib
 import json
 import os
 import sys
+from functools import lru_cache
 from pathlib import Path
+
+_PORTABLE = "SchemacraftAssistantData"
+_MARKER = ".schemacraft-data-v1"
+
+
+@lru_cache(maxsize=1)
+def _frozen_root(folder: Path) -> Path:
+    # 旧版的名册清单和策略格式同时匹配时才沿用平铺目录。
+    isolated = folder / _PORTABLE
+    if not isolated.exists() and not any(
+        item.is_dir() and item.name.lower() not in {"data", "userdata", "failures"}
+        for item in folder.iterdir()
+    ):
+        try:
+            hashes = json.loads((folder / "userdata/default-hashes.json").read_bytes())
+            strategy = json.loads((folder / "data/strategy/base/default.json").read_bytes())
+            if (isinstance(hashes, dict) and "strategy/base/default.json" in hashes
+                    and isinstance(strategy, dict) and strategy.get("schema") == "schemacraft.pack-weights/1"):
+                return folder
+        except (OSError, ValueError):
+            pass
+    return isolated
+
+
+def prepare_storage() -> None:
+    if not getattr(sys, "frozen", False) or os.environ.get("SCHEMACRAFT_ROOT"):
+        return
+    folder = root()
+    if folder != Path(sys.executable).resolve().parent:
+        marker = folder / _MARKER
+        try:
+            folder.mkdir()
+        except FileExistsError:
+            if (folder.is_symlink() or (getattr(folder.lstat(), "st_file_attributes", 0) & 0x400)
+                    or not marker.is_file() or marker.read_bytes() != b"schemacraft/1"):
+                raise FileExistsError(f"{folder} 已被占用，请把助手移至独立的可写目录。") from None
+        else:
+            with marker.open("xb") as stream:
+                stream.write(b"schemacraft/1")
 
 
 def root() -> Path:
     """仓库根目录。
 
-    优先级：``SCHEMACRAFT_ROOT`` 环境变量 → 打包后 exe 所在目录 → 源码 ``src`` 的上三级。
+    优先级：``SCHEMACRAFT_ROOT`` 环境变量 → 打包后助手数据目录 → 源码 ``src`` 的上三级。
     """
 
     env = os.environ.get("SCHEMACRAFT_ROOT")
     if env:
         return Path(env).expanduser().resolve()
     if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent
+        return _frozen_root(Path(sys.executable).resolve().parent)
     return Path(__file__).resolve().parents[3]
 
 

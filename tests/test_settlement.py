@@ -79,10 +79,45 @@ def test_report_to_home(monkeypatch):
     assert [c.args[1:] for c in click.call_args_list[1:]] == [(2241, 1316), (1289, 1023)]
 
 
-def test_no_double_click_on_timeout(monkeypatch):
+def test_no_repeat_when_page_unconfirmed(monkeypatch):
+    monkeypatch.setattr(st, "read", lambda _: st.Reading())
     click = Mock()
     monkeypatch.setattr("time.sleep", Mock())
     monkeypatch.setattr(st, "at_home", Mock(return_value=False))
     state = st.Reading("experience", point=(1289, 1023))
     assert not st.run(state, Mock(), click, Mock())
     click.assert_called_once_with(1289, 1023)
+
+
+def test_retry_each_confirm_until_home(monkeypatch):
+    result = st.Reading("result", "构筑成功", True, (2241, 1316))
+    xp = st.Reading("experience", point=(1289, 1023))
+    frames = iter([(4, result), (5, result), (6, xp), (10, xp), (11, xp), (12, st.Reading())])
+    now = 0
+
+    def grab():
+        nonlocal now
+        now, frame = next(frames)
+        return frame
+
+    monkeypatch.setattr(st, "polls", lambda _: range(12))
+    monkeypatch.setattr(st, "active_time", lambda: now)
+    monkeypatch.setattr(st, "read", lambda frame: frame)
+    monkeypatch.setattr(st, "at_home", lambda frame: frame.page == "unknown")
+    clicks = []
+    assert st.run(result, grab, lambda *point: clicks.append((now, point)), print)
+    assert clicks == [(0, result.point), (5, result.point), (6, xp.point), (11, xp.point)]
+
+
+def test_no_settlement_retry_on_connecting_or_changed_page(monkeypatch):
+    from schemacraft_assistant.flow import session
+
+    result = st.Reading("result", "构筑成功", True, (2241, 1316))
+    monkeypatch.setattr(st, "polls", lambda _: range(4))
+    monkeypatch.setattr(st, "active_time", iter([0, 6, 12, 60]).__next__)
+    monkeypatch.setattr(session, "connecting", lambda f: f == "busy")
+    monkeypatch.setattr(st, "read", lambda frame: frame)
+    frames = iter(["busy", st.Reading("experience"), st.Reading("result"), result])
+    click = Mock()
+    assert not st.run(result, frames.__next__, click, print)
+    click.assert_called_once_with(*result.point)

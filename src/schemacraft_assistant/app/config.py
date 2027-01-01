@@ -52,7 +52,6 @@ class AppConfig:
     initial_team: list[TeamSlot] = field(default_factory=list)
     priority: TeamSlot | None = None
     route_mode: str = "recommended"
-    manual_boss_4: bool = False
     manual_boss_5: bool = False
     strategy: str = "default"
     run_mode: str = "single"
@@ -71,7 +70,6 @@ class AppConfig:
             "priority": self.priority.to_dict() if self.priority else None,
             "route_mode": self.route_mode,
             "guard_ryoshu": self.guard_ryoshu,
-            "manual_boss_4": self.manual_boss_4,
             "manual_boss_5": self.manual_boss_5,
             "strategy": self.strategy,
             "pack_strategy": self.pack_strategy,
@@ -93,7 +91,6 @@ class AppConfig:
             priority=TeamSlot.from_dict(raw_priority) if raw_priority else None,
             route_mode=str(data.get("route_mode") or "recommended"),
             guard_ryoshu=data.get("guard_ryoshu") is True,
-            manual_boss_4=bool(data.get("manual_boss_4")),
             manual_boss_5=bool(data.get("manual_boss_5")),
             ego_strategy=str(data.get("ego_strategy") or "default"),
             pack_strategy=str(data.get("pack_strategy") or "default"),
