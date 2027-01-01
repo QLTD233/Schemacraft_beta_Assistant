@@ -54,7 +54,9 @@ class WeightTable(ttk.Frame):
         on_change: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
-        self.kind = kind  # "identity" | "ego"
+        self.kind = kind
+        self._header = tk.Canvas(self, highlightthickness=0, height=HEADER_H)
+        self._header.pack(side="top", fill="x")
         self._on_change = on_change
         self._canvas = tk.Canvas(self, highlightthickness=0, height=260)
         scroll = ttk.Scrollbar(self, orient="vertical", command=self._canvas.yview)
@@ -70,16 +72,22 @@ class WeightTable(ttk.Frame):
         self._rows: list[dict[str, Any]] = []
         self._drag: int | None = None
         self._hover: int | None = None
-        self._drag_line: int | None = None
+        self._scroll_job: str | None = None
 
     # ---------- 数据 ----------
     def set_rows(self, rows: list[dict[str, Any]]) -> None:
+        if self._scroll_job:
+            self.after_cancel(self._scroll_job)
+            self._scroll_job = None
+        self._drag = self._hover = None
         self._rows = rows
         self._redraw()
 
     # ---------- 绘制 ----------
     def _columns(self) -> dict[str, int]:
-        width = max(self._canvas.winfo_width(), 900)
+        width = max(self._canvas.winfo_width(), 780)
+        if self.kind == "pack":
+            return {"rank": 12, "name": int(width * .15), "rarity": int(width * .56), "drag": int(width * .89)}
         if self.kind == "identity":
             return {
                 "name": 8,
@@ -94,7 +102,7 @@ class WeightTable(ttk.Frame):
             "name": 8,
             "rarity": int(width * 0.56),
             "priority": int(width * 0.64),
-            "drag": int(width * 0.74),
+            "drag": int(width * 0.89),
         }
 
     def _redraw(self) -> None:
@@ -103,29 +111,25 @@ class WeightTable(ttk.Frame):
         canvas.configure(background=colors.field)
         canvas.delete("all")
         col = self._columns()
-        width = max(canvas.winfo_width(), 900)
-        canvas.create_rectangle(0, 0, width, HEADER_H, fill=colors.header, outline="")
+        width = max(canvas.winfo_width(), 780)
+        header = self._header
+        header.delete("all")
+        header.configure(background=colors.header)
         font = ("Microsoft YaHei UI", 9)
         bold = ("Microsoft YaHei UI", 9, "bold")
-        canvas.create_text(col["name"], HEADER_H // 2, text="罪人 + 名字", anchor="w", fill=colors.text, font=bold)
-        canvas.create_text(
-            col["rarity"],
-            HEADER_H // 2,
-            text="稀有度" if self.kind == "identity" else "等级",
-            anchor="w",
-            fill=colors.text,
-            font=bold,
-        )
-        if self.kind == "identity":
-            canvas.create_text(col["cost"], HEADER_H // 2, text="cost", anchor="w", fill=colors.text, font=bold)
-            canvas.create_text(col["weight"], HEADER_H // 2, text="权重", anchor="center", fill=colors.text, font=bold)
-        else:
-            canvas.create_text(col["priority"], HEADER_H // 2, text="优先选取", anchor="w", fill=colors.text, font=bold)
-        canvas.create_text(col["drag"], HEADER_H // 2, text="拖动排序", anchor="w", fill=colors.text, font=bold)
-        total = HEADER_H + ROW_H * len(self._rows)
-        canvas.configure(scrollregion=(0, 0, width, max(total, HEADER_H + 10)))
+        titles = {
+            "identity": {"name": "罪人 + 人格", "rarity": "稀有度", "cost": "cost", "weight": "权重"},
+            "ego": {"name": "罪人 + E.G.O", "rarity": "等级", "priority": "优先选取"},
+            "pack": {"rank": "顺序", "name": "卡包", "rarity": "类型"},
+        }[self.kind]
+        if not self.readonly:
+            titles["drag"] = "拖动排序"
+        for key, title in titles.items():
+            header.create_text(col[key], HEADER_H // 2, text=title, fill=colors.text, font=bold,
+                               anchor="center" if key in {"weight", "priority"} else "w")
+        canvas.configure(scrollregion=(0, 0, width, max(ROW_H * len(self._rows), 1)))
         for index, row in enumerate(self._rows):
-            y0 = HEADER_H + index * ROW_H
+            y0 = index * ROW_H
             y1 = y0 + ROW_H
             if self._drag == index:
                 bg = colors.selected
@@ -164,6 +168,8 @@ class WeightTable(ttk.Frame):
                     col["plus"] - 12, mid - 10, col["plus"] + 12, mid + 10, outline=colors.border, fill=colors.header
                 )
                 canvas.create_text(col["plus"], mid, text="+", fill=colors.text, font=bold)
+            elif self.kind == "pack":
+                canvas.create_text(col["rank"], mid, text=str(index+1), anchor="w", fill=colors.weight, font=bold)
             else:
                 checked = bool(row.get("priority"))
                 bx = col["priority"]
@@ -180,15 +186,15 @@ class WeightTable(ttk.Frame):
             if not self.readonly:
                 canvas.create_text(col["drag"], mid, text="☰", anchor="w", fill=colors.link, font=bold)
         if self._drag is not None and self._hover is not None:
-            y = HEADER_H + self._hover * ROW_H
+            y = (self._hover + int(self._hover > self._drag)) * ROW_H
             canvas.create_line(0, y, width, y, fill="#ff5555", width=2)
 
     # ---------- 交互 ----------
     def _row_at(self, event: tk.Event[Any]) -> int | None:
         y = self._canvas.canvasy(event.y)
-        if y < HEADER_H:
+        if y < 0:
             return None
-        index = int((y - HEADER_H) // ROW_H)
+        index = int(y // ROW_H)
         return index if 0 <= index < len(self._rows) else None
 
     def _on_wheel(self, event: tk.Event[Any]) -> None:
@@ -211,10 +217,10 @@ class WeightTable(ttk.Frame):
             if abs(x - col["plus"]) <= 14:
                 self._change_weight(index, +1)
                 return
-        elif abs(x - col["priority"]) <= 14:
+        elif self.kind == "ego" and abs(x - col["priority"]) <= 14:
             self._toggle_priority(index)
             return
-        if x >= col["drag"] - 6:
+        if self.kind == "pack" or x >= col["drag"] - 6:
             self._drag = index
             self._hover = index
             self._redraw()
@@ -222,8 +228,14 @@ class WeightTable(ttk.Frame):
     def _on_motion(self, event: tk.Event[Any]) -> None:
         if self._drag is None:
             return
+        if self._scroll_job:
+            self.after_cancel(self._scroll_job)
+            self._scroll_job = None
+        if event.y < 12 or event.y > self._canvas.winfo_height() - 12:
+            self._canvas.yview_scroll(-1 if event.y < 12 else 1, "units")
+            self._scroll_job = self.after(100, self._on_motion, event)
         y = self._canvas.canvasy(event.y)
-        hover = int((y - HEADER_H) // ROW_H)
+        hover = int(y // ROW_H)
         hover = max(0, min(len(self._rows) - 1, hover))
         if hover != self._hover:
             self._hover = hover
@@ -235,7 +247,9 @@ class WeightTable(ttk.Frame):
         drag, hover = self._drag, self._hover
         self._drag = None
         self._hover = None
-        self._drag_line = None
+        if self._scroll_job:
+            self.after_cancel(self._scroll_job)
+            self._scroll_job = None
         self._redraw()
         if hover is not None and hover != drag and self._on_move is not None:
             self._on_move(self._rows[drag]["id"], hover)
@@ -284,6 +298,9 @@ class AdvancedPage(ttk.Frame):
         self._weights: PackWeights = PackWeights(name=initial_strategy or "default")
         self._saved_names: dict[str, str] = {}
         self._filter_text = tk.StringVar()
+        self._ego_rows: list[dict[str, Any]] = []
+        self._ego_filter = tk.StringVar()
+        self._ego_grade = tk.StringVar(value="全部")
         self._filter_weight = tk.StringVar(value="全部")
         self._visible_identity_rows: list[dict[str, Any]] = []
 
@@ -317,18 +334,24 @@ class AdvancedPage(ttk.Frame):
             ttk.Button(row, text="新建", command=partial(self._new, kind)).pack(side="left", padx=6)
             button = self._save_buttons[kind] = ttk.Button(row, command=partial(self._save, kind))
             button.pack(side="right")
-            ttk.Label(page, text="【默认】策略只读，随版本更新。需修改请点击“新建”。更新只为自建策略补充新增条目。",
-                      style="Muted.TLabel", wraplength=880).pack(anchor="w", pady=(0, 6))
+            policy = {
+                "identities": "自建策略仅补入新增人格，按初始权重排到同权重末尾，保留原有权重与顺序。",
+                "egos": "自建策略仅在列表末尾追加新增 E.G.O，默认不勾选，保留原有排序和优先选取设置。",
+                "packs": "自建策略保留已保存的选项和顺序。启用卡包排序时，新增卡包追加到末尾。",
+            }[kind]
+            ttk.Label(page, text="【默认】策略只读，更新时会覆盖。如需修改，请点击“新建”。" + policy,
+                      style="Muted.TLabel", wraplength=870).pack(anchor="w", pady=(0, 6))
             ttk.Label(page, text=str(strategy_dir(root, kind)), style="Muted.TLabel").pack(side="bottom", anchor="w")
         self._strategy_var = self._profile_vars["identities"]
         self._combo = self._combos["identities"]
 
         top = ttk.LabelFrame(
             pages["identities"],
-            text="人格权重（0–9，默认策略按人格cost、稀有度、登场日期排序，同权重可拖动，层数为默认选包目标）",
+            text="人格权重（0–9，默认策略按人格cost、稀有度、登场日期排序，同权重可拖动）",
             padding=4,
         )
-        ttk.Label(top, text="请尽可能将需要优先选取的人格分散在高权重列表里").pack(anchor="w")
+        ttk.Label(top, text="层数为各层完成时首领图示通关奖励获取的罪人卡包。"
+                  "请尽可能将需要优先选取的人格分散在高权重列表里。", wraplength=870).pack(anchor="w", pady=(0, 4))
         filter_bar = ttk.Frame(top)
         filter_bar.pack(fill="x", pady=(0, 3))
         ttk.Label(filter_bar, text="筛选：").pack(side="left")
@@ -355,6 +378,19 @@ class AdvancedPage(ttk.Frame):
         top.pack(fill="both", expand=True)
 
         bottom = ttk.LabelFrame(pages["egos"], text="E.G.O 权重（仅优先级排序，靠前优先）", padding=4)
+        search = ttk.Frame(bottom)
+        search.pack(fill="x", pady=(0, 3))
+        ttk.Label(search, text="筛选：").pack(side="left")
+        ttk.Entry(search, textvariable=self._ego_filter, width=22).pack(side="left", padx=(0, 6))
+        ttk.Label(search, text="等级：").pack(side="left")
+        grades = list(dict.fromkeys(e.rarity.upper() for e in self._egos))
+        ttk.Combobox(search, textvariable=self._ego_grade, state="readonly", width=9,
+                     values=["全部", *grades]).pack(side="left", padx=(0, 6))
+        ttk.Button(search, text="清除筛选", command=self._clear_ego_filter).pack(side="left")
+        self._ego_info = ttk.Label(search, style="Muted.TLabel")
+        self._ego_info.pack(side="right")
+        for var in (self._ego_filter, self._ego_grade):
+            var.trace_add("write", self._filter_egos)
         self._ego_table = WeightTable(bottom, kind="ego", on_change=self._mark_dirty)
         self._ego_table._on_move = self._move_ego
         self._ego_table._on_priority = self._toggle_ego_priority
@@ -512,7 +548,28 @@ class AdvancedPage(ttk.Frame):
                     "priority": self._weights.is_ego_priority(ego_id),
                 }
             )
-        self._ego_table.set_rows(ego_rows)
+        self._ego_rows = ego_rows
+        self._filter_egos()
+        self._pack_table.set_rows([
+            {"id": name, "label": name,
+             "rarity_text": "状态" if name in STATUS_PACKS else "组织" if name in FACTION_PACKS else "罪人"}
+            for name in self._pack_rows
+        ])
+
+    def _filter_egos(self, *args: str) -> None:
+        query = self._ego_filter.get().strip().casefold()
+        grade = self._ego_grade.get()
+        rows = [row for row in self._ego_rows
+                if (grade == "全部" or row["rarity_text"] == grade)
+                and (query in row["label"].casefold() or query in row["id"])]
+        self._ego_table.set_rows(rows)
+        if args:
+            self._ego_table._canvas.yview_moveto(0)
+        self._ego_info.configure(text=f"显示 {len(rows)} / {len(self._ego_rows)}")
+
+    def _clear_ego_filter(self) -> None:
+        self._ego_grade.set("全部")
+        self._ego_filter.set("")
 
     def _filter_identity_rows(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         text = self._filter_text.get().strip().lower()
@@ -561,61 +618,29 @@ class AdvancedPage(ttk.Frame):
         self._rebuild()
 
     def _build_packs(self, page: ttk.Frame) -> None:
-        rows = self._pack_rows = pack_order([])
-        enabled = self._pack_enabled = tk.BooleanVar(self)
-        reserve = self._reserve = tk.BooleanVar(self)
-        panel = self._pack_panel = ttk.Frame(page)
+        self._pack_rows = pack_order([])
+        self._pack_enabled = tk.BooleanVar(self, value=True)
+        self._reserve = tk.BooleanVar(self, value=True)
+        panel = self._pack_panel = ttk.LabelFrame(page, text="卡包优先级与残片", padding=4)
         panel.pack(fill="both", expand=True)
-        ttk.Checkbutton(
-            panel, text="同等级、同人格数时优先选靠前的卡包", variable=enabled, command=self._sync_packs
-        ).pack(anchor="w")
-        ttk.Label(panel, text="拖动排序或使用右侧按钮。首领自选罪人仍按人格策略。").pack(anchor="w", pady=5)
-        body = ttk.Frame(panel)
-        body.pack(fill="both", expand=True)
-        box: Any = tk.Listbox(body, height=16, width=38, exportselection=False, activestyle="none")
-        box.pack(side="left", fill="both", expand=True)
-        scroll = ttk.Scrollbar(body, command=box.yview)
-        scroll.pack(side="left", fill="y")
-        box.configure(yscrollcommand=scroll.set)
+        for label, var in (
+            ("同等级、同人格数时优先选靠前的卡包（推荐）", self._pack_enabled),
+            ("为未入队的首领卡包目标预存残片，满 8 枚停止预存（推荐）", self._reserve),
+        ):
+            ttk.Checkbutton(panel, text=label, variable=var, command=self._sync_packs).pack(anchor="w", pady=2)
+        ttk.Label(panel, text="首领自选罪人仍按人格策略。预存期间，低于 4 费的非目标人格分解，目标本人照常领取。",
+                  wraplength=870, style="Muted.TLabel").pack(anchor="w", pady=(2, 6))
+        self._pack_table = WeightTable(panel, kind="pack")
+        self._pack_table._on_move = self._move_pack
+        self._pack_table.pack(fill="both", expand=True)
 
-        def show(index: int) -> None:
-            box.delete(0, "end")
-            for rank, name in enumerate(rows, 1):
-                group = "状态" if name in STATUS_PACKS else "组织" if name in FACTION_PACKS else "罪人"
-                box.insert("end", f"{rank:02d}    {group}    {name}")
-            box.selection_set(index)
-            box.see(index)
-
-        def move(target: int) -> None:
-            selected = box.curselection()
-            if not selected or is_builtin(self.current_strategy("packs")):
-                return
-            i = selected[0]
-            j = max(0, min(len(rows) - 1, target))
-            if i != j:
-                rows.insert(j, rows.pop(i))
-                enabled.set(True)
-                self._sync_packs()
-                show(j)
-
-        def drag(event: tk.Event[Any]) -> str:
-            move(box.nearest(event.y))
-            return "break"
-
-        def shift(delta: int) -> None:
-            if box.curselection():
-                move(box.curselection()[0] + delta)
-
-        box.bind("<B1-Motion>", drag)
-        self._show_pack = show
-        show(0)
-        for label, delta in (("置顶", -100), ("上移", -1), ("下移", 1), ("置底", 100)):
-            ttk.Button(body, text=label, command=partial(shift, delta)).pack(padx=(8, 0), pady=3)
-        ttk.Checkbutton(
-            panel, text="为未入队的首领卡包目标预存残片（满 8 枚停止预存）",
-            variable=reserve, command=self._sync_packs,
-        ).pack(anchor="w", pady=(10, 0))
-        ttk.Label(panel, text="预存期间，低于 4 费的非目标人格分解。目标本人照常领取。").pack(anchor="w")
+    def _move_pack(self, name: str, target: int) -> None:
+        if is_builtin(self.current_strategy("packs")) or not 0 <= target < len(self._pack_rows):
+            return
+        self._pack_rows.insert(target, self._pack_rows.pop(self._pack_rows.index(name)))
+        self._pack_enabled.set(True)
+        self._sync_packs()
+        self._rebuild()
 
     def _sync_packs(self) -> None:
         if is_builtin(self.current_strategy("packs")):
@@ -629,12 +654,17 @@ class AdvancedPage(ttk.Frame):
         self._pack_rows[:] = pack_order(self._weights.packs)
         self._pack_enabled.set(bool(self._weights.packs))
         self._reserve.set(self._weights.reserve_shards)
-        self._show_pack(0)
 
     def _move_ego(self, ego_id: str, target: int) -> None:
         if is_builtin(self.current_strategy("egos")):
             return
-        self._weights.move_ego(ego_id, target)
+        visible = [row["id"] for row in self._ego_table._rows]
+        if ego_id not in visible or not 0 <= target < len(visible):
+            return
+        visible.insert(target, visible.pop(visible.index(ego_id)))
+        filtered = set(visible)
+        ordered = iter(visible)
+        self._weights.egos = [next(ordered) if item in filtered else item for item in self._weights.egos]
         self._mark_dirty()
         self._rebuild()
 
@@ -748,7 +778,7 @@ class AdvancedPage(ttk.Frame):
     def _update_tabs(self) -> None:
         self._identity_table.readonly = is_builtin(self.current_strategy())
         self._ego_table.readonly = is_builtin(self.current_strategy("egos"))
-        locked = is_builtin(self.current_strategy("packs"))
+        locked = self._pack_table.readonly = is_builtin(self.current_strategy("packs"))
         for container in [self._pack_panel, *self._pack_panel.winfo_children()]:
             for child in container.winfo_children():
                 if isinstance(child, (ttk.Button, ttk.Checkbutton)):
@@ -808,6 +838,6 @@ class AdvancedPage(ttk.Frame):
         rows = self._identity_table._rows
         for index, row in enumerate(rows):
             if row["id"] == identity_id:
-                fraction = (index * ROW_H) / (HEADER_H + ROW_H * len(rows))
+                fraction = (index * ROW_H) / (ROW_H * len(rows))
                 self._identity_table._canvas.yview_moveto(max(0.0, fraction))
                 break

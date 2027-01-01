@@ -10,7 +10,8 @@ import struct
 import subprocess
 import tempfile
 import time
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, BinaryIO
 from urllib.error import HTTPError
@@ -51,6 +52,58 @@ class Release:
     full: Asset
     delta: Asset | None
     base: str
+    previous: tuple[Release, ...] = ()
+
+    @property
+    def download_size(self) -> int:
+        return sum((step.delta or step.full).size for step in (*self.previous, self))
+
+    @property
+    def package(self) -> str:
+        if self.previous:
+            return f"增量更新（{len(self.previous) + 1} 个补丁）"
+        return "增量补丁" if self.delta else "完整程序"
+
+
+def with_history(latest: Release, history: list[dict[str, Any]], version: str = __version__) -> Release:
+    """仅使用可由本机文件逐步验证到最新正式版的补丁。中间版本不执行。"""
+    if latest.delta:
+        return latest
+    candidates = []
+    for item in history:
+        tag = item.get("tag_name", "")
+        if (not item.get("draft") and not item.get("prerelease") and re.fullmatch(r"v\d+\.\d+\.\d+", tag)
+                and public_version(version) < public_version(tag) <= public_version(latest.tag)):
+            candidates.append(item)
+    paths: dict[str, tuple[int, tuple[Release, ...]]] = {latest.base: (0, ())}
+    for item in sorted(candidates, key=lambda item: public_version(item["tag_name"])):
+        assets = {a["name"]: a for a in item["assets"]}
+        if EXE not in assets:
+            continue
+        full = _asset(assets[EXE])
+        for name, raw in assets.items():
+            match = re.fullmatch(r"update-([a-f0-9]{64})\.scd", name)
+            if not match or match[1] not in paths:
+                continue
+            cost, steps = paths[match[1]]
+            delta = _asset(raw)
+            total = cost + delta.size
+            if total >= latest.full.size or total >= paths.get(full.sha, (MAX_SIZE, ()))[0]:
+                continue
+            step = Release(item["tag_name"], full, delta, match[1])
+            paths[full.sha] = (total, (*steps, step))
+    if latest.full.sha in paths:
+        chain = paths[latest.full.sha][1]
+        if chain and chain[-1].tag == latest.tag and chain[-1].full == latest.full:
+            return replace(latest, delta=chain[-1].delta, previous=chain[:-1])
+    return latest
+
+
+def _asset(raw: dict[str, Any]) -> Asset:
+    checksum = raw.get("digest") or ""
+    if not re.fullmatch("sha256:[a-f0-9]{64}", checksum) or not 0 < raw["size"] <= MAX_SIZE:
+        raise ValueError("发布附件大小或校验值无效")
+    return Asset(raw["name"], raw["size"], checksum[7:])
 
 
 def select_release(data: dict[str, Any], exe: Path, version: str = __version__) -> Release | None:
@@ -62,18 +115,11 @@ def select_release(data: dict[str, Any], exe: Path, version: str = __version__) 
     base = digest(exe)
     assets = {a["name"]: a for a in data["assets"]}
 
-    def read(name: str) -> Asset:
-        raw = assets[name]
-        checksum = raw.get("digest") or ""
-        if not re.fullmatch("sha256:[a-f0-9]{64}", checksum) or not 0 < raw["size"] <= MAX_SIZE:
-            raise ValueError("发布附件大小或校验值无效")
-        return Asset(name, raw["size"], checksum[7:])
-
     if EXE not in assets:
         raise ValueError("该版本未提供 Windows 程序")
-    full = read(EXE)
+    full = _asset(assets[EXE])
     name = f"update-{base}.scd"
-    delta = read(name) if name in assets else None
+    delta = _asset(assets[name]) if name in assets else None
     return Release(tag, full, delta if delta and delta.size < full.size else None, base)
 
 
@@ -89,7 +135,14 @@ def _open(url: str) -> Any:
 def check(exe: Path) -> Release | None:
     try:
         with _open(API) as response:
-            return select_release(json.loads(response.read(2 * CHUNK)), exe)
+            latest = select_release(json.loads(response.read(2 * CHUNK)), exe)
+        if latest is None or latest.delta:
+            return latest
+        try:
+            with _open(API.removesuffix("/latest") + "?per_page=30") as response:
+                return with_history(latest, json.loads(response.read(4 * CHUNK)))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return latest
     except HTTPError as err:
         if err.code == 404:
             raise ValueError("暂未找到公开的正式发布版本。") from err
@@ -128,30 +181,53 @@ def reconstruct(old: Path, delta: Path, output: Path, size: int) -> None:
             raise ValueError("补丁包含多余数据")
 
 
-def stage(exe: Path, release: Release) -> Path:
+Progress = Callable[[int, int, str], None]
+
+
+def stage(exe: Path, release: Release, progress: Progress | None = None) -> Path:
     if exe.name != EXE or digest(exe) != release.base:
         raise ValueError("当前程序已改变或被重命名，请重新检查更新")
     target = exe.with_name(f".sca-update-{release.full.sha}.exe")
     if target.is_file() and digest(target) == release.full.sha:
         return target
-    asset = release.delta or release.full
-    url = f"https://github.com/{REPO}/releases/download/{release.tag}/{asset.name}"
+    total = release.download_size
+    received = 0
+    ready = exe
     with tempfile.TemporaryDirectory(dir=exe.parent, prefix=".sca-") as folder:
-        download = Path(folder) / "download"
-        with _open(url) as response, download.open("xb") as dest:
-            _copy(response, dest, asset.size)
-            if response.read(1):
-                raise ValueError("下载大小与发布信息不符")
-        if digest(download) != asset.sha:
-            raise ValueError("下载校验失败")
-        ready = download
-        if release.delta:
-            ready = Path(folder) / "reconstructed"
-            reconstruct(exe, download, ready, release.full.size)
-            if digest(ready) != release.full.sha:
-                raise ValueError("增量合成结果校验失败")
+        for index, step in enumerate((*release.previous, release)):
+            asset = step.delta or step.full
+            url = f"https://github.com/{REPO}/releases/download/{step.tag}/{asset.name}"
+            download = Path(folder) / "download"
+            with _open(url) as response, download.open("xb") as dest:
+                remaining = asset.size
+                while remaining:
+                    part = response.read(min(128 * 1024, remaining))
+                    if not part:
+                        raise ValueError("下载或补丁数据不完整")
+                    dest.write(part)
+                    remaining -= len(part)
+                    received += len(part)
+                    if progress:
+                        progress(received, total, f"下载 {step.tag}")
+                if response.read(1):
+                    raise ValueError("下载大小与发布信息不符")
+            if progress:
+                progress(received, total, f"校验 {step.tag}")
+            if digest(download) != asset.sha:
+                raise ValueError("下载校验失败")
+            if step.delta:
+                output = Path(folder) / f"part-{index}"
+                reconstruct(ready, download, output, step.full.size)
+                if digest(output) != step.full.sha:
+                    raise ValueError("增量合成结果校验失败")
+                if index:
+                    ready.unlink()
+                download.unlink()
+                ready = output
+            else:
+                ready = download
         os.replace(ready, target)
-        return target
+    return target
 
 
 def launch(path: Path, *args: str) -> None:

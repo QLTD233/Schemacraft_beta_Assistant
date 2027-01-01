@@ -95,3 +95,36 @@ def test_update_deferred_until_idle(monkeypatch, tmp_path):
     confirm.assert_called_once()
     app._update_button.configure.assert_called_with(text="重启更新", state="normal")
     app.destroy.assert_not_called()
+
+
+def test_cross_version_download_and_progress(tmp_path, monkeypatch):
+    exe = tmp_path / u.EXE
+    original = b"a" * 200
+    exe.write_bytes(original)
+    blobs = {}
+    history = []
+    data = original
+    for n in (2, 3):
+        patch = u.MAGIC + u.BLOCK.pack(b"C", 0, len(data)) + u.BLOCK.pack(b"D", 0, 1) + bytes([n])
+        name = f"update-{sha256(data).hexdigest()}.scd"
+        blobs[name] = patch
+        data += bytes([n])
+        history.append(dict(metadata(data, [(name, patch)]), tag_name=f"v0.1.{n}"))
+    latest = u.select_release(history[-1], exe, "0.1.1")
+    assert not latest.delta
+    assert u.with_history(latest, history[1:], "0.1.1") == latest
+    plan = u.with_history(latest, history[::-1], "0.1.1")
+    assert len(plan.previous) == 1
+    assert plan.download_size == sum(map(len, blobs.values())) < len(data)
+    monkeypatch.setattr(u, "_open", lambda url: BytesIO(blobs[url.rsplit("/", 1)[1]]))
+    events = []
+    ready = u.stage(exe, plan, lambda *args: events.append(args))
+    assert ready.read_bytes() == data
+    assert exe.read_bytes() == original
+    assert events[-1][:2] == (plan.download_size, plan.download_size)
+    assert [e[0] for e in events] == sorted(e[0] for e in events)
+    ready.unlink()
+    blobs[name] = b"!" * len(patch)
+    with pytest.raises(ValueError, match="下载校验失败"):
+        u.stage(exe, plan)
+    assert exe.read_bytes() == original and not ready.exists()

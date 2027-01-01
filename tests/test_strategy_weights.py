@@ -346,18 +346,22 @@ def test_merge_roster_appends_new_identity_to_weight_group_end() -> None:
 
 
 def test_pack_priority_tab(tk_master, tmp_path):
-    from tkinter import Listbox, ttk
+    from types import SimpleNamespace
 
     from schemacraft_assistant.app.strategy import PACK_NAMES
+    from schemacraft_assistant.tools.app_advanced import ROW_H
 
     window, page = _make_advanced_page(tk_master, tmp_path)
     page._tabs.select(2)
-    widgets = _all_widgets(page)
-    box = next(w for w in widgets if isinstance(w, Listbox))
-    buttons = {w.cget("text"): w for w in widgets if isinstance(w, ttk.Button)}
-    assert box.size() == len(set(PACK_NAMES)) == 50
-    buttons["置底"].invoke()
-    assert "应用" not in buttons
+    window.update_idletasks()
+    table = page._pack_table
+    assert len(table._rows) == len(set(PACK_NAMES)) == 50
+    assert page._pack_enabled.get() and page._reserve.get()
+    table._on_press(SimpleNamespace(x=100, y=ROW_H // 2))
+    table._canvas.yview_moveto(1)
+    drag = SimpleNamespace(x=100, y=table._canvas.winfo_height()-1)
+    table._on_motion(drag)
+    table._on_release(drag)
     assert page._weights.packs[-1] == "烧伤"
     assert page.is_dirty()
     assert page._save()
@@ -463,3 +467,38 @@ def test_initial_team_event_updates_priority(tmp_path, monkeypatch):
         assert app._priority_sinner.get() == app._priority_identity.get() == ""
     finally:
         app.destroy()
+
+
+def test_ego_search_drag_and_pinned_headers(tk_master, tmp_path):
+    window, page = _make_advanced_page(tk_master, tmp_path)
+    before = page._weights.egos.copy()
+    page._ego_filter.set(page._egos[0].sinner_zh)
+    ids = [row["id"] for row in page._ego_table._rows]
+    assert 1 < len(ids) < len(before)
+    page._move_ego(ids[0], 1)
+    i, j = before.index(ids[0]), before.index(ids[1])
+    before[i], before[j] = before[j], before[i]
+    assert page._weights.egos == before
+    page._ego_grade.set(page._egos[0].rarity.upper())
+    assert all(r["rarity_text"] == page._ego_grade.get() for r in page._ego_table._rows)
+    page._clear_ego_filter()
+    assert len(page._ego_table._rows) == len(before)
+    for index, table in enumerate((page._identity_table, page._ego_table, page._pack_table)):
+        page._tabs.select(index)
+        window.update_idletasks()
+        pos = table._header.winfo_y()
+        table._canvas.yview_moveto(1)
+        window.update_idletasks()
+        assert table._header.winfo_y() == pos and table._canvas.canvasy(0) > 0
+    window.destroy()
+
+
+def test_custom_pack_choices_stay_disabled(tk_master, tmp_path):
+    window, page = _make_advanced_page(tk_master, tmp_path)
+    page._pack_enabled.set(False)
+    page._reserve.set(False)
+    page._sync_packs()
+    assert page._save("packs")
+    page.open_initial("default")
+    assert not page._pack_enabled.get() and not page._reserve.get()
+    window.destroy()

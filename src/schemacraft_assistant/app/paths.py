@@ -163,6 +163,7 @@ def _sync_profiles(source: Path) -> None:
     if not standard.is_file():
         return
     data = json.loads(standard.read_bytes())
+    data.update(packs=list(PACK_NAMES), reserve_shards=True)
     for kind, keys in PARTS.items():
         folder = strategy_dir(root(), kind)
         part = {"schema": data["schema"], "kind": kind, "name": STANDARD,

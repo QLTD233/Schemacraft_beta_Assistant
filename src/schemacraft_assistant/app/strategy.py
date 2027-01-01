@@ -333,8 +333,11 @@ def load_base_weights(
     if path.exists():
         weights = load_weights(path, roster, egos)
         weights.name = name
-        return weights
-    return default_weights(name, roster, egos)
+    else:
+        weights = default_weights(name, roster, egos)
+    weights.packs = pack_order([])
+    weights.reserve_shards = True
+    return weights
 
 
 def default_weights(

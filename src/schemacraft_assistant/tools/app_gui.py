@@ -303,6 +303,11 @@ class AppWindow(tk.Tk):
 
         log_box = ttk.LabelFrame(right, text="日志", padding=6)
         log_box.pack(fill="both", expand=True)
+        self._download_panel = ttk.Frame(log_box, padding=(8, 5))
+        self._download_label = ttk.Label(self._download_panel)
+        self._download_label.pack(anchor="w")
+        self._download_bar = ttk.Progressbar(self._download_panel, maximum=100)
+        self._download_bar.pack(fill="x", pady=(4, 0))
         self._tips = ttk.Label(
             log_box, wraplength=440, justify="left", padding=10, style="Info.TLabel",
             text=(
@@ -627,8 +632,22 @@ class AppWindow(tk.Tk):
         self._updating = True
         self._update_button.configure(state="disabled", text="下载中…" if self._release else "检查中…")
         if self._release:
+            self._download_progress(0, self._release.download_size, "准备下载")
             self._log(f"正在下载并校验 {self._release.tag}，不会中断当前任务。")
         threading.Thread(target=self._download, args=(self._release,), daemon=True).start()
+
+    def _download_progress(self, received: int, total: int, status: str) -> None:
+        if not self._release or not self._updating:
+            return
+        if not self._download_panel.winfo_manager():
+            first = self._tips if self._tips.winfo_manager() else self._log_text.master
+            self._download_panel.pack(fill="x", before=first)
+        percent = 100 * received / total
+        self._download_bar.configure(value=percent)
+        self._download_label.configure(
+            text=f"{self._release.package}  ·  {status}  ·  {int(percent)}%  "
+                 f"{received/1048576:.2f} / {total/1048576:.2f} MiB"
+        )
 
     def _download(self, release: updater.Release | None) -> None:
         try:
@@ -636,12 +655,22 @@ class AppWindow(tk.Tk):
             if release is None:
                 self.after(0, self._offer_update, updater.check(exe))
             else:
-                self.after(0, self._downloaded, updater.stage(exe, release))
+                last = 0.
+
+                def progress(received: int, total: int, status: str) -> None:
+                    nonlocal last
+                    now = time.monotonic()
+                    if now - last >= .1 or received == total or status.startswith("校验"):
+                        self.after(0, self._download_progress, received, total, status)
+                        last = now
+
+                self.after(0, self._downloaded, updater.stage(exe, release, progress))
         except Exception as exc:
             self.after(0, self._end_update, f"更新未完成，{exc}。"
                        "可退出助手后用可信来源的同名新版 exe 覆盖原文件，保留 data 和 userdata。")
 
     def _end_update(self, text: str) -> None:
+        self._download_panel.pack_forget()
         self._updating = False
         self._update_button.configure(state="normal", text="更新" if self._release else "检查更新")
         self._log(text)
@@ -654,12 +683,11 @@ class AppWindow(tk.Tk):
             self._end_update(f"发现 {release.tag}。请从 GitHub Releases 下载，在线安装仅支持原名 EXE。")
             return
         self._release = release
-        asset = release.delta or release.full
-        mode = "增量补丁" if release.delta else "完整程序"
-        self._end_update(f"发现新版 {release.tag}，{mode}约 {asset.size/1048576:.1f} MiB。"
+        self._end_update(f"发现新版 {release.tag}，{release.package}约 {release.download_size/1048576:.2f} MiB。"
                          "点击「更新」下载，任务结束后可重启安装。")
 
     def _downloaded(self, path: Path) -> None:
+        self._download_panel.pack_forget()
         self._ready = path
         self._updating = False
         self._deferred = self._process is not None
