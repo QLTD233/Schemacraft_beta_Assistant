@@ -48,3 +48,32 @@ def test_ja_identity_shards(monkeypatch):
     assert read_shard_info(crop) == (1, True)
     monkeypatch.setattr(ja, "raw", lambda img: "欠片+29")
     assert read_shard_info(crop) == (None, None)
+
+
+def test_ja_wrapped_devyat_name(monkeypatch):
+    narrow, wider = object(), object()
+    monkeypatch.setattr(ja, "raw", lambda line: line)
+    for parts in (["北部", "ヂェーヴィチ協会3課"], ["北部ヂェーヴィチ", "協会3課"],
+                  ["SEASON", "北部ヂェーヴィチ協会", "3課"]):
+        def rows(image, threshold, lines=parts):
+            return [(0, 30, line) for line in (lines if image is wider else ["3課"])]
+
+        monkeypatch.setattr(ja, "rows", rows)
+        assert ja.card(narrow, ["Девять协会 北部3科"], extended=wider) == "Девять协会 北部3科"
+
+
+def test_three_line_card_margin_retry(monkeypatch):
+    import numpy as np
+
+    from schemacraft_assistant.flow import rewardpick as rp
+
+    monkeypatch.setenv("SCHEMACRAFT_LANGUAGE", "ja")
+    img = np.zeros((160, 300, 3), np.uint8)
+    for start in (15, 50, 93):
+        img[start:start+12, 50:150] = 255
+    lines = {15: "北部ヂェ", 50: "ーヴィチ協", 93: "会3課"}
+    for i, start in enumerate(lines):
+        img[start:start+12, 50:150] = 220+i
+    monkeypatch.setattr(ja, "raw", lambda line: list(lines.values())[int(line.max())-220])
+    name = "Девять协会 北部3科"
+    assert rp.read_card_name(img, (10, 20, 240, 80), lexicon=[name]) == name

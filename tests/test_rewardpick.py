@@ -214,3 +214,22 @@ def test_he_label_on_dimmed_card():
     crop = np.zeros((42, 124, 3), np.uint8)
     crop[2:39, 35:80] = tpl[:, :, None] // 2
     assert rp.read_rarity(crop) == "he"
+
+
+def test_retry_card_name_vertical_margin(monkeypatch):
+    monkeypatch.delenv("SCHEMACRAFT_LANGUAGE", raising=False)
+    image = np.zeros((140, 200, 3), np.uint8)
+    image[15:105, 12:132] = 255
+    shapes = []
+
+    def read(crop, **kwargs):
+        shapes.append(crop.shape[:2])
+        return "裴廓德号船长" if crop.shape[0] == 90 else ""
+
+    monkeypatch.setattr(rp, "_ocr_name", read)
+    lexicon = ["裴廓德号 船长"]
+    assert rp.read_card_name(image, (12, 20, 120, 80), lexicon=lexicon) == "裴廓德号船长"
+    assert shapes == [(80, 120), (90, 120)]
+    shapes.clear()
+    assert rp.read_card_name(image, (12, 15, 120, 90), lexicon=lexicon) == "裴廓德号船长"
+    assert shapes == [(90, 120)]

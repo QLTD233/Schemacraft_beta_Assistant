@@ -192,7 +192,7 @@ def _read_card(
     cost_rect = rp._expand_rect(rp._sub_rect(rect, rel["cost"], ref), 10)
     cost, cost_score = rp.read_cost_digit(rp._crop(bgr, cost_rect))
     name_rect = rp._sub_rect(rect, rel["name"], ref)
-    name = rp._ocr_name(rp._crop(bgr, name_rect), reader=reader, lexicon=lexicon)
+    name = rp.read_card_name(bgr, name_rect, reader=reader, lexicon=lexicon)
     # 精锐奖励页卡面 cost 可能与名册登记不一致（例：剑契组杀手 显示3 / 名册1），
     # 因此先按名字匹配，cost 只在同名候选里做优先筛选，不做硬过滤。
     matches = _match_by_name(name, roster, cost)
@@ -284,7 +284,8 @@ def _read_enlist(
     reader: Any,
     scale: float,
 ) -> tuple[EliteCard, str]:
-    text_crop = rp._crop(bgr, _scale(CARD2_TEXT, scale))
+    name_rect = _scale(CARD2_TEXT, scale)
+    text_crop = rp._crop(bgr, name_rect)
     from . import japanese
 
     sinner_hint = ""
@@ -294,9 +295,11 @@ def _read_enlist(
             heading = japanese.raw(lines[0][2]).replace("フアウスト", "ファウスト")
             sinner_hint = next((zh for jp, zh in japanese.data()["罪人"].items() if heading.endswith(jp)), "")
             if sinner_hint:
-                text_crop = text_crop[lines[0][1]+1:]
+                x, y, w, h = japanese.box(name_rect)
+                offset = lines[0][1] + 1
+                name_rect = (x, y + offset, w, h - offset)
                 lexicon = [c.name for c in roster if c.sinner_zh == sinner_hint]
-    text = rp._ocr_name(text_crop, reader=reader, lexicon=lexicon)
+    text = rp.read_card_name(bgr, name_rect, reader=reader, lexicon=lexicon)
     cost_crop = rp._crop(bgr, rp._expand_rect(_scale(CARD2_COST, scale), 8))
     cost, cost_score = rp.read_cost_digit(cost_crop)
     matches = _match_by_name(text, roster, cost)
@@ -967,8 +970,8 @@ def read_detail_cards(bgr: Any, sinner: str, *, reader: Any = None) -> list[Elit
             return []
         crop = rp._crop(bgr, _scale((cx - 51, 469, 102, 105), scale))
         cost, score = rp.read_cost_digit(cv2.resize(crop, (61, 63)))
-        name_box = rp._crop(bgr, _scale((cx - 341, 794, 351, 93), scale))
-        text = rp._ocr_name(name_box, reader=reader, lexicon=lexicon)
+        name_box = _scale((cx - 341, 794, 351, 93), scale)
+        text = rp.read_card_name(bgr, name_box, reader=reader, lexicon=lexicon)
         matches = rp.match_identities(_elite_name(text), roster=roster)
         candidates = [c for c, _ in matches]
         cards.append(EliteCard(

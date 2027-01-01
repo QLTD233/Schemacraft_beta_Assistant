@@ -335,6 +335,30 @@ def _ocr_name(
     return _choose_name_candidate(texts, lexicon)
 
 
+def read_card_name(
+    bgr: Any, rect: tuple[int, int, int, int], *, lexicon: Sequence[str], reader: Any = None,
+    extended: Any = None,
+) -> str:
+    """先读原框。失败时仅向上下各借 5 像素，并按白字行顺序合并。"""
+    x, y, w, h = japanese.box(rect)
+    original = bgr[max(0, y):max(0, y+h), max(0, x):max(0, x+w)]
+    retry = bgr[max(0, y-5):max(0, y+h+5), max(0, x):max(0, x+w)]
+    if japanese.enabled() and reader is None:
+        return japanese.card(original, lexicon, retry=retry, extended=extended)
+    first = _ocr_name(original, reader=reader, lexicon=lexicon)
+    if first and (not lexicon or _lexicon_best(first, lexicon) >= .90):
+        return first
+    second = _ocr_name(retry, reader=reader, lexicon=lexicon)
+    choices = [first, second]
+    if retry.size and _lexicon_best(second, lexicon) < .90:
+        # 单独送入 OCR，避免行距过大时只留下较长的一行。
+        lines = japanese.rows(_white_rgb(retry), 145)
+        if 2 <= len(lines) <= 3:
+            choices.append("".join(_call_reader(reader, cv2.copyMakeBorder(
+                line, 8, 8, 12, 12, cv2.BORDER_CONSTANT)) for _, _, line in lines))
+    return _choose_name_candidate(choices, lexicon)
+
+
 def _compact(text: str) -> str:
     return "".join(str(text).split())
 
@@ -406,41 +430,60 @@ def _card_template(name: str) -> Any:
     return cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_GRAYSCALE)
 
 
-def devyat_name(card: Any) -> bool:
-    """只匹配两行俄文混排名称的白色字形，不据此判断罪人。"""
+def devyat_name(card: Any, text: str = "") -> bool:
+    """按阅读顺序匹配俄文混排名称的白色字形，不据此判断罪人。"""
     tpl = _card_template("devyat_name")
     if not card.size or tpl is None:
         return False
     # 2 人格等布局的卡框较窄，按固定宽度拉伸会改变俄文的字距。
-    # 先按高度等比还原，匹配完整两行，再兼容旧模板的分段匹配。
+    # 以俄文前缀为锚点，独立核对「协会」「北部3」「科」。实际换行间距有 35 和 48 像素。
     width = round(card.shape[1] * IDENTITY_REF[1] / card.shape[0])
-    if width >= tpl.shape[1]:
-        band = cv2.resize(card, (width, IDENTITY_REF[1]))[395:564]
-        binary = cv2.threshold(cv2.cvtColor(band, cv2.COLOR_BGR2GRAY), 145, 255, cv2.THRESH_BINARY)[1]
-        _, full_score, _, (tx, ty) = cv2.minMaxLoc(cv2.matchTemplate(binary, tpl, cv2.TM_CCOEFF_NORMED))
-        if full_score >= 0.78:
-            # 只有首行或相同科室后缀也可能得到高总分，分别核对俄文前缀与第二行。
-            hit = binary[ty:ty + tpl.shape[0], tx:tx + tpl.shape[1]]
-            if all(cv2.matchTemplate(hit[part], tpl[part], cv2.TM_CCOEFF_NORMED)[0, 0] > 0.45
-                   for part in (np.s_[:34, :114], np.s_[35:, 110:155])):
-                return True
-    # 有 SEASON 标记时名字下移约 34px。先定位 Девять，再允许中文部分
-    # 相对锚点有少量字距变化，避免整行模板因几个像素的偏移失配。
-    region = cv2.resize(card, IDENTITY_REF)[395:564, 8:330]
-    gray = cv2.cvtColor(region, cv2.COLOR_BGR2GRAY)
-    mask = cv2.threshold(gray, 145, 255, cv2.THRESH_BINARY)[1]
-    prefix = tpl[:34, :114]
-    _, score, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(mask, prefix, cv2.TM_CCOEFF_NORMED))
-    if score < 0.76:
+    for w in dict.fromkeys((width, IDENTITY_REF[0])):
+        if w < tpl.shape[1]:
+            continue
+        band = cv2.resize(card, (w, IDENTITY_REF[1]))[395:564]
+        mask = cv2.threshold(cv2.cvtColor(band, cv2.COLOR_BGR2GRAY), 145, 255, cv2.THRESH_BINARY)[1]
+        _, score, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(mask, tpl[:34, :114], cv2.TM_CCOEFF_NORMED))
+        if score < 0.76:
+            continue
+        for dx, top, bottom, glyph in (
+            (114, -3, 3, tpl[:34, 114:174]),
+            (178, -3, 3, tpl[:34, 178:]),
+            (110, 32, 51, tpl[35:, 110:155]),
+        ):
+            h, gw = glyph.shape
+            area = mask[max(0, y+top):y+bottom+h, x+dx-10:x+dx+gw+10]
+            if area.shape[0] < h or area.shape[1] < gw:
+                break
+            if cv2.matchTemplate(area, glyph, cv2.TM_CCOEFF_NORMED).max() < 0.70:
+                break
+        else:
+            return True
+    # 字号改变时可能整行显示或在「协会」后换行。保留纵横比，
+    # 俄文前缀与中文后缀必须同时成立，不能只凭「北部3科」猜人格。
+    if width < 150 or width > 600:
         return False
-    for dx, dy, glyph in ((114, 0, tpl[:34, 114:]), (110, 35, tpl[35:, 110:155])):
-        h, w = glyph.shape
-        area = mask[max(0, y+dy-3):y+dy+h+3, x+dx-6:x+dx+w+6]
-        if area.shape[0] < h or area.shape[1] < w:
-            return False
-        if cv2.matchTemplate(area, glyph, cv2.TM_CCOEFF_NORMED).max() < 0.70:
-            return False
-    return True
+    region = cv2.resize(card, (width, IDENTITY_REF[1]))[384:562]
+    gray = cv2.cvtColor(region, cv2.COLOR_BGR2GRAY)
+    suffix = "协会北部3科" in clean_name(text)
+    for factor in (1., .95, .90, .85, .80, .75, 1.05, 1.10, 1.15, 1.20):
+        scaled = cv2.resize(gray, None, fx=1 / factor, fy=1 / factor)
+        mask = cv2.threshold(scaled, 145, 255, cv2.THRESH_BINARY)[1]
+        _, score, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(mask, tpl[:34, :114], cv2.TM_CCOEFF_NORMED))
+        if score < .72:
+            continue
+        if suffix:
+            return True
+        # 按阅读顺序检查三段，允许任意两段之间换行。
+        end = x + 114
+        for part in (tpl[:34, 114:174], tpl[:34, 178:], tpl[35:, 110:155]):
+            _, confidence, _, (left, top) = cv2.minMaxLoc(cv2.matchTemplate(mask, part, cv2.TM_CCOEFF_NORMED))
+            if confidence < .69 or not ((abs(top-y) <= 5 and -12 <= left-end <= 28) or top >= y + part.shape[0] - 6):
+                break
+            end, y = left + part.shape[1], top
+        else:
+            return True
+    return False
 
 
 def match_identities(
@@ -926,13 +969,16 @@ def read_reward_screen(
             if card.shard_verified:
                 card.shard = card.shard_raw
         if not skip_names:
-            name_crop = _crop(bgr, _sub_rect(rect, IDENTITY_REL["name"], IDENTITY_REF))
-            card.name = _ocr_name(name_crop, reader=reader, lexicon=identity_lexicon)
+            extended = None
+            if japanese.enabled() and reader is None:
+                extended = _crop(bgr, _sub_rect(rect, (12, 395, 315, 144), IDENTITY_REF))
+            card.name = read_card_name(bgr, _sub_rect(rect, IDENTITY_REL["name"], IDENTITY_REF),
+                                       reader=reader, lexicon=identity_lexicon, extended=extended)
             cost_crop = _crop(
                 bgr, _expand_rect(_sub_rect(rect, IDENTITY_REL["cost"], IDENTITY_REF), round(8 * scale))
             )
             card.cost, card.cost_score = read_cost_digit(cost_crop)
-            if devyat_name(_crop(bgr, rect)):
+            if not japanese.enabled() and devyat_name(_crop(bgr, rect), card.name):
                 card.name = "Девять协会 北部3科"
             matches = match_identities(card.name, roster=roster, cost=card.cost)
             card.candidates = [c for c, _s in matches]
@@ -953,8 +999,8 @@ def read_reward_screen(
         )
 
         if not skip_names:
-            name_crop = _crop(bgr, _sub_rect(rect, EGO_REL["name"], EGO_REF))
-            ecard.name = _ocr_name(name_crop, reader=reader, lexicon=ego_lexicon)
+            ecard.name = read_card_name(bgr, _sub_rect(rect, EGO_REL["name"], EGO_REF),
+                                        reader=reader, lexicon=ego_lexicon)
             rar_crop = _crop(bgr, _sub_rect(rect, EGO_REL["rarity"], EGO_REF))
             ecard.rarity = read_rarity(rar_crop, reader=reader)
             ematches = match_egos(ecard.name, roster=egos, rarity=ecard.rarity)

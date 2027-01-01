@@ -146,6 +146,8 @@ def probe(header: sinnerpack.Header, kind: str, slot: int, grab: Grab, click: Cl
         restored = undo(text)
     log(f"{label} 所选项目 {text!r}，试选已取消")
     if action not in valid or not sinner:
+        if kind == "identity":
+            return restored, ""
         raise RunStateError(f"{label} 未读到对应的罪人和动作，停止选卡")
     return restored, sinner
 
@@ -177,6 +179,10 @@ def resolve(frame: Any, header: sinnerpack.Header, screen: rp.RewardScreen, grab
             if (card.replace and not owned) or (ui_matches("编入", card.label) and owned):
                 log(f"人格 {card.slot} 顶栏与本局编队矛盾，试选核对罪人")
                 frame, sinner = probe(header, "identity", card.slot, grab, click, log)
+                if not sinner:
+                    card.candidates.clear()
+                    log(f"人格 {card.slot} 试选未读清罪人，记为 unknown，跳过")
+                    continue
                 roster = [c for c in load_choices() if c.sinner_zh == sinner]
                 matches = rp.match_identities(card.name, roster=roster, cost=card.cost)
                 card.candidates = [c for c, _ in matches if c.cost == card.cost]
@@ -191,7 +197,9 @@ def resolve(frame: Any, header: sinnerpack.Header, screen: rp.RewardScreen, grab
         if isinstance(card, rp.IdentityCard):
             identities = [c for c in card.candidates if c.sinner_zh == sinner]
             if len(identities) != 1:
-                raise RunStateError(f"人格 {card.slot} 底栏罪人 {sinner} 无法唯一匹配候选，停止")
+                card.candidates.clear()
+                log(f"人格 {card.slot} 底栏罪人 {sinner or '未读清'} 无法唯一匹配候选，记为 unknown，跳过")
+                continue
             card.candidates = identities
         else:
             egos = [e for e in card.candidates if e.sinner_zh == sinner]

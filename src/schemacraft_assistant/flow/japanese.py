@@ -111,7 +111,7 @@ def rows(img: Any, threshold: int) -> list[tuple[int, int, Any]]:
     return parts
 
 
-def card(img: Any, lexicon: Sequence[str]) -> str:
+def card(img: Any, lexicon: Sequence[str], *, retry: Any = None, extended: Any = None) -> str:
     allowed = {key(n): n for n in lexicon}
     names = {jp: allowed[key(zh)] for group in ("人格", "E.G.O")
              for jp, zh in data()[group].items() if key(zh) in allowed}
@@ -123,6 +123,19 @@ def card(img: Any, lexicon: Sequence[str]) -> str:
             best = candidate
         if best[1] >= .90:
             break
+    for view in (retry, extended):
+        if view is None or best[1] >= 1.:
+            continue
+        for threshold in (145, 110):
+            lines = [raw(line) for _, _, line in rows(view, threshold)]
+            # 先尝试完整三行，再排除顶部的赛季行或底部的同步文字。
+            for count in range(min(3, len(lines)), 0, -1):
+                for start in range(len(lines) - count + 1):
+                    candidate = nearest("".join(lines[start:start+count]), names, .64)
+                    if candidate[1] > best[1]:
+                        best = candidate
+            if best[1] >= .90:
+                break
     return best[0]
 
 

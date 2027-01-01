@@ -74,9 +74,8 @@ def test_identity_choice_and_cancel(monkeypatch, tmp_path, sinner, expected):
         run()
         assert card.chosen.identity_id == expected
     else:
-        with pytest.raises(RunStateError):
-            run()
-        assert card.ambiguous
+        run()
+        assert not card.candidates and card.chosen is None
     assert clicks == [rp.identity_center(2)] * 2
     assert not list(tmp_path.glob("*.json"))
 
@@ -296,3 +295,32 @@ def test_named_pack_skips_all_probes(monkeypatch):
     assert ego.chosen and ego.chosen.sinner == "09"
     grab.assert_not_called()
     click.assert_not_called()
+
+
+@pytest.mark.parametrize("gap", [35, 48, 65, 78])
+def test_devyat_narrow_card_with_wider_spacing(gap):
+    tpl = rp._card_template("devyat_name")
+    card = np.zeros((729, 313, 3), np.uint8)
+    card[451:485, 22:136] = tpl[:34, :114, None]
+    card[451:485, 139:199] = tpl[:34, 114:174, None]
+    card[451:485, 207:294] = tpl[:34, 178:, None]
+    card[451+gap:483+gap, 135:180] = tpl[35:, 110:155, None]
+    assert rp.devyat_name(card)
+    card[451:485, 207:294] = 0
+    assert not rp.devyat_name(card)
+
+
+@pytest.mark.parametrize("factor", [.75, .85, 1., 1.1, 1.2])
+def test_devyat_wrap_after_association(factor):
+    import cv2
+
+    tpl = rp._card_template("devyat_name")
+    line = np.zeros((100, 270), np.uint8)
+    line[5:39, 25:199] = tpl[:34, :174]
+    line[49:83, 90:177] = tpl[:34, 178:]
+    line[49:81, 178:223] = tpl[35:, 110:155]
+    sample = cv2.resize(line, None, fx=factor, fy=factor)
+    card = np.zeros((731, 339, 3), np.uint8)
+    h, w = sample.shape
+    card[414:414+h, :w] = sample[:, :, None]
+    assert rp.devyat_name(card)
